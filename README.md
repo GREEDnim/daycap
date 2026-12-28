@@ -1,56 +1,75 @@
-# Welcome to your Expo app 👋
+# Daycap
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+A calm, native Android app that enforces per-app daily limits and quiet-hour
+schedules with an immediate full-screen block. Built for personal use on a
+Nothing Phone (2a), with no account, no network permission, no polling loop,
+and no root or Device Owner requirements.
 
-## Get started
+## Stack
 
-1. Install dependencies
+- Kotlin + Jetpack Compose for the app UI
+- Native XML Views for the accessibility overlay and strict block screen
+- Room over SQLite for structured data (planned for the data layer milestone)
+- DataStore Preferences for small settings and the PIN hash (planned)
+- `AccessibilityService` (`typeWindowStateChanged` only) for foreground detection
+- `UsageStatsManager` for historical usage, limits, schedules, and streaks
+- Gradle + AGP, compile/target SDK 36, minSdk 29
 
-   ```bash
-   npm install
-   ```
+## Status
 
-2. Start the app
+Milestone 0 — native project foundation. The Compose host, shared theme
+resources, and a placeholder Today screen build and run. Enforcement, storage,
+limits, schedules, insights, and the strict block screen land in the following
+milestones.
 
-   ```bash
-   npx expo start
-   ```
+See [`docs/PLAN.md`](docs/PLAN.md) for the full product and architecture plan.
 
-In the output, you'll find options to open the app in a
+## Build
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+Requirements: JDK 17+ (JDK 21 is used locally) and the Android SDK with
+platform 36 and build-tools 36. Point `local.properties` at your SDK:
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
+```properties
+sdk.dir=/path/to/Android/sdk
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Build the debug APK:
 
-### Other setup steps
+```bash
+./gradlew assembleDebug
+```
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+Run unit tests:
 
-## Learn more
+```bash
+./gradlew testDebugUnitTest
+```
 
-To learn more about developing your project with Expo, look at the following resources:
+Install on a connected device:
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+```bash
+adb -d install -r app/build/outputs/apk/debug/app-debug.apk
+```
 
-## Join the community
+## How it will work
 
-Join our community of developers creating universal apps.
+- **Daily limits** — per-app minute budget, reset at local midnight.
+- **Schedules** — 15-minute steps, day selector, overnight windows.
+- **Emergency pass** — 5 minutes, once per day, one app, daily limits only.
+- **Strict mode** — optional 4–6 digit PIN, native `BlockActivity` hard block,
+  pass hidden and cleared, optional auto-return Home.
+- **Today & insights** — setup checklist, streak, 7/30-day charts, per-app
+  detail.
+- **Blocking** — event-driven through `AccessibilityService`, with exact
+  one-shot timers for remaining allowance, schedule boundaries, midnight, and
+  pass expiry. Normal mode uses a trusted `TYPE_ACCESSIBILITY_OVERLAY` with
+  **Go home** and **Use 5-min pass**; strict mode uses a full-screen native
+  `BlockActivity`.
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+Daycap is not tamper-proof: the user can still force-stop it, revoke
+Accessibility or Usage Access, clear app data, or uninstall it. Strict mode
+adds friction, not security.
+
+## License
+
+MIT — see [`LICENSE`](LICENSE).

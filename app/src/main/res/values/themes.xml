@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Shared by Compose host, accessibility overlay, and strict BlockActivity. -->
+    <style name="Theme.Daycap" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/daycap_background</item>
+        <item name="android:colorAccent">@color/daycap_accent</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+</resources>

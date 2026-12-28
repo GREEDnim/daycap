@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Light -->
+    <color name="daycap_background">#F8F7F4</color>
+    <color name="daycap_surface">#FFFFFF</color>
+    <color name="daycap_surface_variant">#EFEDE7</color>
+    <color name="daycap_ink">#1C1B19</color>
+    <color name="daycap_muted">#6E6A63</color>
+    <color name="daycap_outline">#C9C4BA</color>
+    <color name="daycap_accent">#2F6B57</color>
+    <color name="daycap_on_accent">#FFFFFF</color>
+    <color name="daycap_coral">#C95644</color>
+
+    <!-- Dark -->
+    <color name="daycap_dark_background">#121412</color>
+    <color name="daycap_dark_surface">#1B1F1C</color>
+    <color name="daycap_dark_surface_variant">#252B27</color>
+    <color name="daycap_dark_ink">#F1F0EB</color>
+    <color name="daycap_dark_muted">#A9A69E</color>
+    <color name="daycap_dark_outline">#454C47</color>
+    <color name="daycap_dark_accent">#7FC4A8</color>
+    <color name="daycap_dark_on_accent">#0C1F17</color>
+    <color name="daycap_dark_coral">#EE8A79</color>
+</resources>
