@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/block_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/daycap_background"
+    android:clickable="true"
+    android:focusable="true"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:paddingHorizontal="@dimen/block_padding_horizontal"
+    android:paddingVertical="@dimen/block_padding_vertical"
+    tools:ignore="Overdraw">
+
+    <TextView
+        android:id="@+id/block_label"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="sans-serif-medium"
+        android:letterSpacing="0.14"
+        android:text="@string/block_label"
+        android:textColor="@color/daycap_accent"
+        android:textSize="12sp" />
+
+    <ImageView
+        android:id="@+id/block_app_icon"
+        android:layout_width="64dp"
+        android:layout_height="64dp"
+        android:layout_marginTop="24dp"
+        android:contentDescription="@null" />
+
+    <TextView
+        android:id="@+id/block_app_name"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:fontFamily="sans-serif-medium"
+        android:gravity="center"
+        android:textColor="@color/daycap_ink"
+        android:textSize="28sp" />
+
+    <TextView
+        android:id="@+id/block_reason"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:gravity="center"
+        android:lineSpacingExtra="3dp"
+        android:textColor="@color/daycap_ink"
+        android:textSize="17sp" />
+
+    <TextView
+        android:id="@+id/block_usage"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:gravity="center"
+        android:textColor="@color/daycap_muted"
+        android:textSize="14sp" />
+
+    <Button
+        android:id="@+id/block_go_home"
+        android:layout_width="match_parent"
+        android:layout_height="52dp"
+        android:layout_marginTop="32dp"
+        android:backgroundTint="@color/daycap_accent"
+        android:text="@string/action_go_home"
+        android:textAllCaps="false"
+        android:textColor="@color/daycap_on_accent"
+        android:textSize="16sp" />
+
+    <Button
+        android:id="@+id/block_use_pass"
+        android:layout_width="match_parent"
+        android:layout_height="52dp"
+        android:layout_marginTop="12dp"
+        android:backgroundTint="@color/daycap_surface_variant"
+        android:text="@string/action_use_pass"
+        android:textAllCaps="false"
+        android:textColor="@color/daycap_ink"
+        android:textSize="16sp" />
+</LinearLayout>

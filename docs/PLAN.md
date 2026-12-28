@@ -379,10 +379,14 @@ usageMs <= limitMinutes * 60_000
 ## 11. Current workspace state
 
 - `/Users/greednim/Developer/projects/daycap` is a native Kotlin + Jetpack Compose Android project; the stale Expo scaffold has been removed.
-- Milestone 0 complete: package `dev.greednim.daycap`, compile/target SDK 36, minSdk 29, Gradle wrapper (8.14.5), AGP 8.12.0, Kotlin 2.1.20, Compose BOM 2025.06.01, shared theme resources, launcher icon, and placeholder Today screen.
-- `./gradlew assembleDebug` succeeds and produces `app/build/outputs/apk/debug/app-debug.apk`.
-- Git repo exists on `main`; private GitHub repo `GREEDnim/daycap` is the remote.
-- No enforcement, data layer, or UI feature code yet — next is Milestone 1.
+- Toolchain: package `dev.greednim.daycap`, compile/target SDK 36, minSdk 29, Gradle wrapper 8.14.5, AGP 8.12.0, Kotlin 2.1.20, Compose BOM 2025.06.01, Room 2.7.2, DataStore 1.1.7.
+- Milestone 0 complete: native project foundation, shared theme resources, launcher icon, and placeholder Today screen; builds `app/build/outputs/apk/debug/app-debug.apk`.
+- Milestone 1 slice 1 complete (commit `04445e1`): domain models, `TimeMath`/`ScheduleMath`/`RuleEngine`/`BoundaryScheduler`, Room schema v1 (exported schema), entities/DAOs/mappers, DataStore settings + `PinHasher`, `ProfileRepository`, `RuleRepository`, `EmergencyPassRepository`, and `AppContainer`; 42 unit tests pass.
+- Milestone 1 slice 2 implemented: `UsageStatsRepository` (UsageEvents aggregation, midnight split, overlay subtraction, `usage_daily` cache), `SessionTracker` (live foreground accounting, midnight rollover, block pause/resume), `OverlayIntervalRepository`, `PermissionChecker`, `InstalledAppsCatalog`, `BlockContent` + `OverlayController` (`TYPE_ACCESSIBILITY_OVERLAY` XML layout), `BlockActivity` (strict native screen), `Diagnostics`, `BlockCoordinator` (normal overlay, strict `BlockActivity`, strict auto-Home, fallbacks, single generation-guarded timer, Go home/pass handling), and `DaycapAccessibilityService` (foreground event filtering, screen on/off/unlock receiver, stale overlay-interval cleanup, lifecycle shutdown).
+- Verified locally: `./gradlew testDebugUnitTest assembleDebug lintDebug` succeeds; 42 unit tests pass; lint reports 0 errors and 16 warnings (all dependency-version or M0 mipmap notices).
+- Device QA on the Nothing Phone (2a) is pending: no device was attached (`adb devices` empty) and the exact Nothing OS/Android version still needs to be confirmed on device.
+- Git repo is on `main`; private GitHub repo `GREEDnim/daycap` is the remote.
+- Next: install `app-debug.apk` on the target device, run the Milestone 1 manual QA checklist, then start Milestone 2 (Compose navigation shell, onboarding/permission checklist, Today dashboard, app picker, rule/schedule editor, pass/strict UI).
 
 ---
 

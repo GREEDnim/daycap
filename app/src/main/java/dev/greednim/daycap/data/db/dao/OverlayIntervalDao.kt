@@ -16,6 +16,14 @@ interface OverlayIntervalDao {
     @Query("UPDATE overlay_intervals SET ended_at = :endedAt WHERE profile_id = :profileId AND ended_at IS NULL")
     suspend fun closeOpen(profileId: String, endedAt: Long)
 
+    /**
+     * A service process killed mid-overlay leaves an open row. We do not know
+     * when the window actually disappeared, so close it at its start (zero
+     * duration) rather than over-subtracting usage on the next service connect.
+     */
+    @Query("UPDATE overlay_intervals SET ended_at = started_at WHERE profile_id = :profileId AND ended_at IS NULL")
+    suspend fun closeStaleOpen(profileId: String)
+
     @Query(
         "SELECT * FROM overlay_intervals " +
             "WHERE profile_id = :profileId AND package_name = :packageName AND ended_at IS NULL " +

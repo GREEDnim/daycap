@@ -158,3 +158,10 @@ sealed interface BlockDecision {
         val appName: String,
     ) : BlockDecision
 }
+
+enum class BlockPresentation {
+    OVERLAY,
+    STRICT_BLOCK_ACTIVITY,
+    STRICT_AUTO_HOME,
+    STRICT_OVERLAY_FALLBACK,
+}
