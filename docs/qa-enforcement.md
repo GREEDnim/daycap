@@ -106,7 +106,23 @@ Date: 2026-12-29.
 - [x] Test Chrome rule/artifacts removed; the user's Instagram rule was preserved
       untouched.
 
-## 7. Accessibility & adaptation pass
+## 7. Overlay accounting fix (after fresh-start QA)
+
+- [x] Reproduced on the phone: with a fresh 1-min Instagram rule, blocking worked
+      (overlay intervals at 21:54) but Today showed `1 MIN LEFT · 0 OF 1 MIN USED`
+      and a partial progress bar. Root cause: overlay intervals were subtracted
+      wholesale even though auto-Home moves the blocked app out of the foreground;
+      the overlay sits above the launcher, so its time was double-subtracted and
+      shrank Instagram's tracked usage below the limit.
+- [x] `OverlayAccounting` now subtracts only the overlap between overlay intervals
+      and the same package's raw UsageStats foreground segments; day and range
+      refreshes pass overlay intervals into event aggregation. 6 new unit tests.
+- [x] After installing the fix, Instagram's stored usage recovered the missing
+      ~22 s (`6,282,452` → `6,304,329` ms, baseline `6,241,769`); Today shows
+      `OVER LIMIT`, full progress bar, `0 MIN LEFT · 1M OVER LIMIT`, streak `0 days`
+      (`Over limit today`), and opening Instagram blocks immediately.
+
+## 8. Accessibility & adaptation pass
 
 - [x] **Font scale 1.3**: Insights, Settings, all four onboarding steps (Welcome,
       Usage access, Accessibility, Optional) and RuleEditor render without clipping

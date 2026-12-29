@@ -58,7 +58,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 ./gradlew testDebugUnitTest lintDebug
 ```
 
-82 JVM unit tests cover rule evaluation, schedules, boundary timers, streaks, fresh-start usage baselines, usage filtering, formatting, and PIN hashing; lint reports no issues.
+88 JVM unit tests cover rule evaluation, schedules, boundary timers, streaks, fresh-start usage baselines, overlay accounting, usage filtering, formatting, and PIN hashing; lint reports no issues.
 
 ## How it works
 
@@ -76,7 +76,7 @@ AccessibilityService (TYPE_WINDOW_STATE_CHANGED)
 ```
 
 - **No polling loop, no foreground service, no boot receiver.** Work only happens on accessibility events, exact one-shot timers, and screen on/off/unlock.
-- **Live usage** — `UsageStatsManager` provides the baseline; locally tracked foreground sessions make limit enforcement exact despite UsageStats write lag. Time spent under a Daycap overlay is subtracted from the blocked app's usage.
+- **Live usage** — `UsageStatsManager` provides the baseline; locally tracked foreground sessions make limit enforcement exact despite UsageStats write lag. Only overlay time that actually overlaps the blocked app's foreground is subtracted from usage; with auto-Home the overlay sits above the launcher, so it no longer erodes the blocked app's counted usage.
 - **Normal mode block** — an accessibility overlay (`TYPE_ACCESSIBILITY_OVERLAY`, inflated once from `view_block_overlay.xml`) is shown, the blocked app is sent Home so media stops, and the overlay remains pinned above Home until **Go home** or **Use 5-min pass**. The pass closes the overlay and relaunches the app. A pass never bypasses quiet hours.
 - **Strict mode block** — `BlockActivity` is a native XML full-screen activity in its own excluded task; Back and **Go home** return Home. Enabling strict mode clears active passes; changing rules requires the PIN. Optional **Auto-return Home** calls Home immediately instead of showing the block screen.
 - **Persistence** — Room over SQLite (`profiles`, `rules`, `schedules`, `usage_daily`, `overlay_intervals`, `daily_limit_snapshots`, `emergency_passes`) and DataStore Preferences (settings + PBKDF2 PIN hash). No network code.
