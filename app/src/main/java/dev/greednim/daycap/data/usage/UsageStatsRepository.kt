@@ -4,6 +4,7 @@ import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
 import android.content.Context
 import androidx.room.withTransaction
+import dev.greednim.daycap.MainActivity
 import dev.greednim.daycap.data.db.DaycapDatabase
 import dev.greednim.daycap.data.db.entity.UsageDailyEntity
 import dev.greednim.daycap.domain.TimeMath
@@ -178,8 +179,14 @@ class UsageStatsRepository(
         while (events.hasNextEvent()) {
             events.getNextEvent(event)
             when (event.eventType) {
-                UsageEvents.Event.ACTIVITY_RESUMED ->
-                    event.packageName?.toString()?.takeIf { it.isNotBlank() }?.let { foreground = it }
+                UsageEvents.Event.ACTIVITY_RESUMED -> {
+                    val resumedPackage = event.packageName?.toString()?.takeIf { it.isNotBlank() }
+                    val ownOverlayResumed = resumedPackage == ownPackage &&
+                        event.className?.toString() != MainActivity::class.java.name
+                    if (!ownOverlayResumed) {
+                        resumedPackage?.let { foreground = it }
+                    }
+                }
 
                 UsageEvents.Event.ACTIVITY_PAUSED ->
                     if (event.packageName?.toString() == foreground) foreground = null

@@ -36,6 +36,17 @@ interface DailyLimitSnapshotDao {
     @Upsert
     suspend fun upsert(snapshot: DailyLimitSnapshotEntity)
 
+    /**
+     * Drops snapshots for days after [day] for one package. A clock/timezone
+     * rollback can create future-day snapshots; rule edits/deletes must not
+     * leave those stale snapshots behind for when that day arrives.
+     */
+    @Query(
+        "DELETE FROM daily_limit_snapshots " +
+            "WHERE profile_id = :profileId AND package_name = :packageName AND day > :day",
+    )
+    suspend fun deleteAfter(profileId: String, day: String, packageName: String)
+
     /** First-write-wins for the day so an existing snapshot is never overwritten. */
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertIgnore(snapshot: DailyLimitSnapshotEntity): Long

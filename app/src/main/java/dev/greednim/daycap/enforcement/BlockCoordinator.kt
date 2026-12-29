@@ -65,6 +65,7 @@ class BlockCoordinator(
     private var overlayIntervalId: Long? = null
     private var strictActivityActive = false
     private var screenOff = false
+    private var lastKnownForegroundPackage: String? = null
     private var destroyed = false
 
     private var timerGeneration = 0
@@ -83,6 +84,7 @@ class BlockCoordinator(
         this.settings = initialSettings
         this.lastHandledDay = null
         screenOff = false
+        lastKnownForegroundPackage = null
         diagnostics.serviceConnected(profileId)
         diagnostics.rulesCount(initialRules.size)
         ensureDayStateLocked(nowMs)
@@ -116,7 +118,16 @@ class BlockCoordinator(
     }
 
     suspend fun onForeground(packageName: String, nowMs: Long = clock()) = mutex.withLock {
-        if (destroyed || screenOff || profileId == null) return@withLock
+        if (destroyed || profileId == null) return@withLock
+        if (screenOff) {
+            // A window event can only reach us while interactive and unlocked,
+            // so self-heal if USER_PRESENT was missed or raced with keyguard.
+            if (!isInteractiveAndUnlocked()) return@withLock
+            screenOff = false
+            sessionTracker.onScreenOnOrUnlock(nowMs)
+            ensureDayStateLocked(nowMs)
+        }
+        lastKnownForegroundPackage = packageName
         diagnostics.foreground(packageName, nowMs)
         sessionTracker.onForeground(packageName, nowMs)
         // Always evaluate, even when the foreground package is unchanged:
@@ -140,8 +151,12 @@ class BlockCoordinator(
         screenOff = false
         sessionTracker.onScreenOnOrUnlock(nowMs)
         ensureDayStateLocked(nowMs)
-        val packageName = lastForegroundProvider()
+        // UsageStats may not emit a fresh ACTIVITY_RESUMED when unlocking back
+        // into the already-top activity, so fall back to the last foreground
+        // app observed by accessibility events before lock.
+        val packageName = lastForegroundProvider() ?: lastKnownForegroundPackage
         if (packageName != null) {
+            lastKnownForegroundPackage = packageName
             sessionTracker.onForeground(packageName, nowMs)
             diagnostics.foreground(packageName, nowMs)
             evaluateLocked(packageName, nowMs)
@@ -156,6 +171,7 @@ class BlockCoordinator(
         clearBlockUiLocked(nowMs, resumeSession = false)
         if (performHomeAction()) {
             sessionTracker.clearForeground(nowMs)
+            lastKnownForegroundPackage = null
         } else {
             // Home failed; make sure the blocked app is covered again.
             evaluateCurrentLocked(nowMs)
@@ -260,6 +276,7 @@ class BlockCoordinator(
             diagnostics.removeDegraded(DEGRADED_STRICT_LAUNCH_FAILED)
             if (performHomeAction()) {
                 sessionTracker.clearForeground(nowMs)
+                lastKnownForegroundPackage = null
                 diagnostics.removeDegraded(DEGRADED_AUTO_HOME_FAILED)
             } else {
                 diagnostics.addDegraded(DEGRADED_AUTO_HOME_FAILED)
@@ -314,6 +331,7 @@ class BlockCoordinator(
             diagnostics.addDegraded(DEGRADED_OVERLAY_SHOW_FAILED)
             if (performHomeAction()) {
                 sessionTracker.clearForeground(nowMs)
+                lastKnownForegroundPackage = null
                 clearBlockUiLocked(nowMs, resumeSession = false)
             }
         }
@@ -337,6 +355,7 @@ class BlockCoordinator(
             diagnostics.addDegraded(DEGRADED_OVERLAY_SHOW_FAILED)
             if (performHomeAction()) {
                 sessionTracker.clearForeground(nowMs)
+                lastKnownForegroundPackage = null
                 clearBlockUiLocked(nowMs, resumeSession = false)
             }
         }
@@ -495,9 +514,13 @@ class BlockCoordinator(
         blockedDecision = null
         presentation = null
         currentContent = null
+        lastKnownForegroundPackage = null
         diagnostics.overlayClosed()
         diagnostics.serviceDisconnected()
     }
+
+    private fun isInteractiveAndUnlocked(): Boolean =
+        permissionChecker.isInteractive() && !permissionChecker.isKeyguardLocked()
 
     companion object {
         const val DEGRADED_STRICT_OVERLAY_MISSING =

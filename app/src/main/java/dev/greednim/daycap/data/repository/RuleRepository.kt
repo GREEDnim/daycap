@@ -151,6 +151,7 @@ class RuleRepository(
                 updatedAt = nowMs,
             ),
         )
+        snapshotDao.deleteAfter(profileId, dayKey, packageName)
 
         ruleEntity.toDomain(activeScheduleEntities)
     }
@@ -183,6 +184,7 @@ class RuleRepository(
                     updatedAt = nowMs,
                 ),
             )
+            snapshotDao.deleteAfter(profileId, dayKey, rule.packageName)
         }
     }
 

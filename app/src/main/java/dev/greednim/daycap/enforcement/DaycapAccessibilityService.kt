@@ -5,6 +5,8 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.os.Handler
+import android.os.Looper
 import android.view.accessibility.AccessibilityEvent
 import android.view.inputmethod.InputMethodManager
 import androidx.core.content.ContextCompat
@@ -38,14 +40,15 @@ class DaycapAccessibilityService : AccessibilityService() {
     private var screenReceiverRegistered = false
     private var bootstrapped = false
     private var serviceShutDown = false
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val unlockRetry = Runnable { recheckForeground() }
 
     private val screenReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             when (intent?.action) {
                 Intent.ACTION_SCREEN_OFF -> onScreenOffBroadcast()
-                Intent.ACTION_SCREEN_ON,
-                Intent.ACTION_USER_PRESENT,
-                -> recheckForeground()
+                Intent.ACTION_SCREEN_ON -> recheckForeground()
+                Intent.ACTION_USER_PRESENT -> recheckForeground(retryIfLocked = true)
             }
         }
     }
@@ -197,23 +200,34 @@ class DaycapAccessibilityService : AccessibilityService() {
             addAction(Intent.ACTION_SCREEN_ON)
             addAction(Intent.ACTION_USER_PRESENT)
         }
+        // USER_PRESENT is sent by SystemUI's app process on some OEM builds
+        // (including Nothing OS), so a NOT_EXPORTED receiver never sees it.
+        // These are protected system actions and cannot be spoofed by apps.
         ContextCompat.registerReceiver(
             this,
             screenReceiver,
             filter,
-            ContextCompat.RECEIVER_NOT_EXPORTED,
+            ContextCompat.RECEIVER_EXPORTED,
         )
         screenReceiverRegistered = true
     }
 
     private fun onScreenOffBroadcast() {
+        mainHandler.removeCallbacks(unlockRetry)
         val coordinator = coordinator ?: return
         val scope = serviceScope ?: return
         scope.launch { coordinator.onScreenOff() }
     }
 
-    private fun recheckForeground() {
-        if (!isInteractiveAndUnlocked()) return
+    private fun recheckForeground(retryIfLocked: Boolean = false) {
+        if (!isInteractiveAndUnlocked()) {
+            if (retryIfLocked && container.permissionChecker.isInteractive()) {
+                mainHandler.removeCallbacks(unlockRetry)
+                mainHandler.postDelayed(unlockRetry, UNLOCK_RETRY_MS)
+            }
+            return
+        }
+        mainHandler.removeCallbacks(unlockRetry)
         val coordinator = coordinator ?: return
         val scope = serviceScope ?: return
         refreshUsageAccessDiagnostics()
@@ -261,6 +275,7 @@ class DaycapAccessibilityService : AccessibilityService() {
         if (serviceShutDown) return
         serviceShutDown = true
         bootstrapped = false
+        mainHandler.removeCallbacks(unlockRetry)
         if (screenReceiverRegistered) {
             try {
                 unregisterReceiver(screenReceiver)
@@ -294,5 +309,6 @@ class DaycapAccessibilityService : AccessibilityService() {
             "Usage access missing; daily limits cannot count accurately."
         const val REASON_BOOTSTRAP_FAILED =
             "Enforcement service failed to initialize; check permissions and restart Daycap."
+        const val UNLOCK_RETRY_MS = 300L
     }
 }

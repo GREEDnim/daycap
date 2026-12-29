@@ -89,9 +89,19 @@ class PermissionChecker(private val context: Context) {
             "package:${appContext.packageName}".toUri(),
         ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
-    fun batteryOptimizationSettingsIntent(): Intent =
-        Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+    fun batteryOptimizationSettingsIntent(): Intent {
+        if (!isIgnoringBatteryOptimizations()) {
+            val directRequest = Intent(
+                Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                "package:${appContext.packageName}".toUri(),
+            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            if (directRequest.resolveActivity(appContext.packageManager) != null) {
+                return directRequest
+            }
+        }
+        return Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
 
     fun appDetailsSettingsIntent(): Intent =
         Intent(
