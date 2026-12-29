@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Night variant of the shared theme for the overlay and strict BlockActivity. -->
+    <style name="Theme.Daycap" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/daycap_background</item>
+        <item name="android:colorAccent">@color/daycap_accent</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>
