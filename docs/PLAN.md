@@ -1,7 +1,7 @@
 # Daycap — App Plan
 
 **Status:** Decision-complete  
-**Updated:** 2026-12-28  
+**Updated:** 2026-12-29
 **Platform:** Android only  
 **Target device:** Nothing Phone (2a) — Nothing OS (confirm exact Android version on device)  
 **Stack:** Kotlin + Jetpack Compose + native Android Views/XML for the block UI  
@@ -379,14 +379,17 @@ usageMs <= limitMinutes * 60_000
 ## 11. Current workspace state
 
 - `/Users/greednim/Developer/projects/daycap` is a native Kotlin + Jetpack Compose Android project; the stale Expo scaffold has been removed.
-- Toolchain: package `dev.greednim.daycap`, compile/target SDK 36, minSdk 29, Gradle wrapper 8.14.5, AGP 8.12.0, Kotlin 2.1.20, Compose BOM 2025.06.01, Room 2.7.2, DataStore 1.1.7.
+- Toolchain: package `dev.greednim.daycap`, compile/target SDK 36, minSdk 29, Gradle wrapper 8.14.5, AGP 8.12.0, Kotlin 2.1.20, Compose BOM 2025.06.01, Room 2.7.2, DataStore 1.1.7, navigation-compose 2.9.1, lifecycle-viewmodel-compose 2.9.1.
 - Milestone 0 complete: native project foundation, shared theme resources, launcher icon, and placeholder Today screen; builds `app/build/outputs/apk/debug/app-debug.apk`.
-- Milestone 1 slice 1 complete (commit `04445e1`): domain models, `TimeMath`/`ScheduleMath`/`RuleEngine`/`BoundaryScheduler`, Room schema v1 (exported schema), entities/DAOs/mappers, DataStore settings + `PinHasher`, `ProfileRepository`, `RuleRepository`, `EmergencyPassRepository`, and `AppContainer`; 42 unit tests pass.
-- Milestone 1 slice 2 implemented: `UsageStatsRepository` (UsageEvents aggregation, midnight split, overlay subtraction, `usage_daily` cache), `SessionTracker` (live foreground accounting, midnight rollover, block pause/resume), `OverlayIntervalRepository`, `PermissionChecker`, `InstalledAppsCatalog`, `BlockContent` + `OverlayController` (`TYPE_ACCESSIBILITY_OVERLAY` XML layout), `BlockActivity` (strict native screen), `Diagnostics`, `BlockCoordinator` (normal overlay, strict `BlockActivity`, strict auto-Home, fallbacks, single generation-guarded timer, Go home/pass handling), and `DaycapAccessibilityService` (foreground event filtering, screen on/off/unlock receiver, stale overlay-interval cleanup, lifecycle shutdown).
-- Verified locally: `./gradlew testDebugUnitTest assembleDebug lintDebug` succeeds; 42 unit tests pass; lint reports 0 errors and 16 warnings (all dependency-version or M0 mipmap notices).
-- Device QA on the Nothing Phone (2a) is pending: no device was attached (`adb devices` empty) and the exact Nothing OS/Android version still needs to be confirmed on device.
-- Git repo is on `main`; private GitHub repo `GREEDnim/daycap` is the remote.
-- Next: install `app-debug.apk` on the target device, run the Milestone 1 manual QA checklist, then start Milestone 2 (Compose navigation shell, onboarding/permission checklist, Today dashboard, app picker, rule/schedule editor, pass/strict UI).
+- Milestone 1 complete: domain models, `TimeMath`/`ScheduleMath`/`RuleEngine`/`BoundaryScheduler`, Room schema v1 (exported schema), entities/DAOs/mappers, DataStore settings + `PinHasher`, `ProfileRepository`, `RuleRepository`, `EmergencyPassRepository`, `UsageStatsRepository` (UsageEvents aggregation, midnight split, overlay subtraction, `usage_daily` cache), `SessionTracker`, `OverlayIntervalRepository`, `PermissionChecker`, `InstalledAppsCatalog`, `BlockContent` + `OverlayController`, `BlockActivity`, `Diagnostics`, `BlockCoordinator`, and `DaycapAccessibilityService`.
+- Milestone 2 complete: Compose navigation shell (Today/Limits/Settings plus picker and rule editor routes), onboarding gate and permission checklist, Today dashboard, Limits list, installed-app picker with non-blockable exclusions, rule editor with daily limit presets and schedule editor (15-minute windows, day selector, overnight), emergency-pass status, PIN set/change/remove and PIN-gated strict-mode/save/delete flows, Settings strict toggle/auto-Home/diagnostics/About, and app-level `AppViewModel`.
+- Milestone 2 fixes and data additions: `EmergencyPassRepository.grantPass`/`BlockCoordinator` enforce one pass per calendar day; rollover now calls `EmergencyPassDao.deleteBeforeDay` (`day < today`) so today's expired pass row still records usage; `DaycapAccessibilityService.onServiceConnected` can re-bootstrap after an unbind/rebind and `shutdownService` resets `bootstrapped`; `PinHasher` hashing/verification runs off the main thread; `DaycapFormat` formatting + unit tests; `InstalledAppsCatalog.labelForPackage`.
+- Verified locally: `./gradlew testDebugUnitTest lintDebug` passes; 47 unit tests pass; lint reports 0 errors and 18 warnings (all tool/dependency-version or M0 mipmap notices).
+- Emulator QA on Android 16 (API 36) passed: onboarding/permission checklist, Today/Limits/Settings visuals, rule create/edit/delete, app picker exclusions and configured pill, normal overlay limit block with Go home + Use 5-min pass, pass grant/expiry/re-block, once-per-day cross-app pass status, quiet-hours block with pass hidden, schedule auto-block at window start and auto-unblock at window end while the app stayed foreground, strict `BlockActivity` with Back/Go home, strict auto-Home, strict screen off/on persistence, PIN set/change/remove and PIN gates for strict toggle/save/delete, overlay/usage/accessibility revocation warnings and degraded strict fallback, service disable/re-enable recovery, and rule/PIN/strict-mode/permission persistence across reboot with service auto-rebind.
+- Known emulator limitation: the emulator does not allow setting the system clock (`date` is not permitted). A host/emulator overnight clock jump produced inconsistent OS UsageStats totals for Dec 29 (suspected emulator UsageStats/clock artifact, not confirmed as an app bug); verify real midnight/timezone behavior on the physical device.
+- Physical Nothing Phone (2a) QA is pending: exact Nothing OS/Android version still needs to be confirmed on device, along with reboot/timezone/screen-lock and restricted-settings onboarding checks.
+- Git repo is on `main`; private GitHub repo `GREEDnim/daycap` is the remote. Milestone 0/1 commits: `87e50fd`, `04445e1`, `4358fdf`; Milestone 2 is committed on `main`.
+- Next: Milestone 3 — `UsageStatsRepository`/`StreakCalculator` history aggregation with overlay subtraction, limit snapshots, streak/best streak/averages/per-app stats, Compose Canvas 7/30-day charts, per-app detail, and Today streak presentation.
 
 ---
 

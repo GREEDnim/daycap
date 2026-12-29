@@ -30,6 +30,17 @@ class InstalledAppsCatalog(private val context: Context) {
             .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.label })
     }
 
+    fun labelForPackage(packageName: String): String {
+        val pm = appContext.packageManager
+        return try {
+            pm.getApplicationLabel(pm.getApplicationInfo(packageName, 0))
+                .toString()
+                .ifBlank { packageName }
+        } catch (_: PackageManager.NameNotFoundException) {
+            packageName
+        }
+    }
+
     fun nonBlockablePackages(): Set<String> {
         val pm = appContext.packageManager
         val packages = mutableSetOf(

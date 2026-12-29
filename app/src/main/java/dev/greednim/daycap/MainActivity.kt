@@ -4,17 +4,26 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import dev.greednim.daycap.ui.screens.TodayScreen
+import androidx.activity.viewModels
+import dev.greednim.daycap.ui.AppViewModel
+import dev.greednim.daycap.ui.DaycapApp
 import dev.greednim.daycap.ui.theme.DaycapTheme
 
 class MainActivity : ComponentActivity() {
+    private val viewModel: AppViewModel by viewModels()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
             DaycapTheme {
-                TodayScreen()
+                DaycapApp(viewModel)
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        viewModel.onResume()
     }
 }

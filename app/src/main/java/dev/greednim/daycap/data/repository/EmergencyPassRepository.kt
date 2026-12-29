@@ -29,9 +29,12 @@ class EmergencyPassRepository(
         day: LocalDate,
     ): EmergencyPass? = passDao.getForDay(profileId, day.toString(), packageName)?.toDomain()
 
+    suspend fun passesForDay(profileId: String, day: LocalDate): List<EmergencyPass> =
+        passDao.getAllForDay(profileId, day.toString()).map { it.toDomain() }
+
     /**
-     * Grants one 5-minute pass for [packageName] on the current local day, or
-     * returns null when a pass was already used for that app today.
+     * Grants the day's single 5-minute pass to [packageName], or returns null
+     * when a pass has already been used today (on this app or any other app).
      */
     suspend fun grantPass(
         profileId: String,
@@ -39,7 +42,7 @@ class EmergencyPassRepository(
         nowMs: Long = clock(),
     ): EmergencyPass? = db.withTransaction {
         val day = TimeMath.localDateAt(nowMs, zoneId()).toString()
-        if (passDao.getForDay(profileId, day, packageName) != null) return@withTransaction null
+        if (passDao.getAllForDay(profileId, day).isNotEmpty()) return@withTransaction null
 
         val entity = EmergencyPassEntity(
             id = uuid(),
@@ -57,7 +60,7 @@ class EmergencyPassRepository(
         passDao.clearActive(profileId, nowMs)
     }
 
-    suspend fun deleteExpired(profileId: String, nowMs: Long = clock()) {
-        passDao.deleteExpired(profileId, nowMs)
+    suspend fun deleteBeforeDay(profileId: String, day: LocalDate) {
+        passDao.deleteBeforeDay(profileId, day.toString())
     }
 }

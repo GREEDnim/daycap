@@ -22,11 +22,18 @@ interface EmergencyPassDao {
     )
     suspend fun getForDay(profileId: String, day: String, packageName: String): EmergencyPassEntity?
 
+    @Query("SELECT * FROM emergency_passes WHERE profile_id = :profileId AND day = :day ORDER BY granted_at ASC")
+    suspend fun getAllForDay(profileId: String, day: String): List<EmergencyPassEntity>
+
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insert(pass: EmergencyPassEntity)
 
-    @Query("DELETE FROM emergency_passes WHERE profile_id = :profileId AND expires_at <= :now")
-    suspend fun deleteExpired(profileId: String, now: Long): Int
+    /**
+     * Drops pass history from days before [day]. Today's rows are kept even
+     * after expiry because their existence is what marks today's pass as used.
+     */
+    @Query("DELETE FROM emergency_passes WHERE profile_id = :profileId AND day < :day")
+    suspend fun deleteBeforeDay(profileId: String, day: String): Int
 
     @Query("DELETE FROM emergency_passes WHERE profile_id = :profileId AND expires_at > :now")
     suspend fun clearActive(profileId: String, now: Long): Int

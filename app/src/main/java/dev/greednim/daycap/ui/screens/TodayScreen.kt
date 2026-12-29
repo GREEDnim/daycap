@@ -1,9 +1,7 @@
 package dev.greednim.daycap.ui.screens
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -11,169 +9,312 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import dev.greednim.daycap.ui.theme.DaycapTheme
-
-private data class NextStep(
-    val title: String,
-    val detail: String,
-)
-
-private val nextSteps = listOf(
-    NextStep("Enforcement core", "Accessibility events, exact timers, block overlay"),
-    NextStep("Limits & schedules", "Daily caps, quiet hours, emergency passes"),
-    NextStep("Insights", "7/30-day charts, per-app detail, streaks"),
-)
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.greednim.daycap.domain.model.Rule
+import dev.greednim.daycap.enforcement.ProtectionStatus
+import dev.greednim.daycap.ui.AppViewModel
+import dev.greednim.daycap.ui.DaycapFormat
+import dev.greednim.daycap.ui.PermissionTarget
+import dev.greednim.daycap.ui.components.DaycapCard
+import dev.greednim.daycap.ui.components.DaycapPrimaryButton
+import dev.greednim.daycap.ui.components.PermissionChecklist
+import dev.greednim.daycap.ui.components.RuleCard
+import dev.greednim.daycap.ui.components.SectionHeader
+import dev.greednim.daycap.ui.components.StatusPill
+import dev.greednim.daycap.ui.components.StatusTone
+import java.time.LocalDate
 
 @Composable
-fun TodayScreen(modifier: Modifier = Modifier) {
-    Surface(
-        modifier = modifier.fillMaxSize(),
-        color = MaterialTheme.colorScheme.background,
+fun TodayScreen(
+    viewModel: AppViewModel,
+    onAddLimit: () -> Unit,
+    onOpenRule: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val rules by viewModel.rules.collectAsStateWithLifecycle()
+    val usage by viewModel.todayUsage.collectAsStateWithLifecycle()
+    val passesToday by viewModel.todayPasses.collectAsStateWithLifecycle()
+    val permissions by viewModel.permissions.collectAsStateWithLifecycle()
+    val diagnostics by viewModel.diagnostics.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val currentSettings = settings ?: return
+
+    LaunchedEffect(Unit) { viewModel.refreshToday() }
+
+    val protection = remember(permissions, diagnostics) {
+        ProtectionStatus(permissions = permissions, runtime = diagnostics)
+    }
+    val strictOverlayMissing = currentSettings.isStrictArmed && !permissions.overlayGranted
+    val needsAttention = !protection.blockingActive || protection.degraded || strictOverlayMissing
+    val today = usage?.day ?: LocalDate.now()
+    val usageMap = usage?.usageByPackage.orEmpty()
+    val passPackages = remember(passesToday) { passesToday.map { it.packageName }.toSet() }
+    val sortedRules = remember(rules, usageMap) {
+        rules.sortedWith(
+            compareByDescending<Rule> { it.enabled }
+                .thenByDescending { usageMap[it.packageName] ?: 0L }
+                .thenBy { it.appName.lowercase() },
+        )
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .statusBarsPadding()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 16.dp),
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .systemBarsPadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 20.dp),
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = "DAYCAP",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-                Spacer(Modifier.weight(1f))
-                Surface(
-                    shape = RoundedCornerShape(100),
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)),
-                ) {
-                    Text(
-                        text = "v0.1.0",
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-
-            Spacer(Modifier.height(32.dp))
-
             Text(
-                text = "Quiet the noise.\nKeep your day.",
-                style = MaterialTheme.typography.displaySmall,
-                color = MaterialTheme.colorScheme.onBackground,
-            )
-
-            Spacer(Modifier.height(12.dp))
-
-            Text(
-                text = "A calm, native Android guard for the apps that eat your time.",
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-
-            Spacer(Modifier.height(28.dp))
-
-            Surface(
-                shape = RoundedCornerShape(24.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)),
-            ) {
-                Column(modifier = Modifier.padding(20.dp)) {
-                    Text(
-                        text = "Foundation ready",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        text = "Native Kotlin and Jetpack Compose are wired up. " +
-                            "Enforcement, limits, schedules, and insights come next.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Spacer(Modifier.height(18.dp))
-
-                    nextSteps.forEachIndexed { index, step ->
-                        NextStepRow(step)
-                        if (index != nextSteps.lastIndex) {
-                            HorizontalDivider(
-                                modifier = Modifier.padding(vertical = 14.dp),
-                                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f),
-                            )
-                        }
-                    }
-                }
-            }
-
-            Spacer(Modifier.height(24.dp))
-
-            Text(
-                text = "No account. No network. No polling loop.",
-                modifier = Modifier.fillMaxWidth(),
+                text = "DAYCAP",
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.primary,
-                textAlign = TextAlign.Center,
             )
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.weight(1f))
+            StatusPill(
+                text = if (currentSettings.isStrictArmed) "STRICT MODE" else "STANDARD",
+                tone = if (currentSettings.isStrictArmed) StatusTone.WARNING else StatusTone.POSITIVE,
+            )
         }
+
+        Spacer(Modifier.height(14.dp))
+        Text(
+            text = "Today",
+            style = MaterialTheme.typography.headlineMedium,
+            color = MaterialTheme.colorScheme.onBackground,
+        )
+        Text(
+            text = DaycapFormat.formatDay(today),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+
+        Spacer(Modifier.height(18.dp))
+
+        DaycapCard {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                StatusPill(
+                    text = if (protection.blockingActive && !needsAttention) "PROTECTED" else "ATTENTION",
+                    tone = if (protection.blockingActive && !needsAttention) {
+                        StatusTone.POSITIVE
+                    } else {
+                        StatusTone.WARNING
+                    },
+                )
+                Spacer(Modifier.weight(1f))
+                Text(
+                    text = if (currentSettings.isStrictArmed) "Strict enforcement" else "Overlay enforcement",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Spacer(Modifier.height(12.dp))
+            Text(
+                text = protection.summary,
+                style = MaterialTheme.typography.titleMedium,
+                color = if (needsAttention) {
+                    MaterialTheme.colorScheme.error
+                } else {
+                    MaterialTheme.colorScheme.onSurface
+                },
+            )
+            if (strictOverlayMissing) {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = "Strict mode is degraded: allow Display over other apps for the hard block screen.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+            diagnostics.degradedReasons.forEach { reason ->
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = reason,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+        }
+
+        Spacer(Modifier.height(12.dp))
+
+        val overlayReady = permissions.overlayGranted || !currentSettings.isStrictArmed
+        val setupComplete = permissions.blockingReady &&
+            overlayReady &&
+            diagnostics.serviceConnected
+        if (setupComplete) {
+            DaycapCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Setup complete",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = when {
+                                currentSettings.isStrictArmed && !permissions.ignoringBatteryOptimizations ->
+                                    "Strict mode is ready. Battery exemption is optional."
+                                !permissions.ignoringBatteryOptimizations && !permissions.overlayGranted ->
+                                    "Required permissions are ready. Overlay and battery exemption are optional."
+                                !permissions.ignoringBatteryOptimizations ->
+                                    "Required permissions are ready. Battery exemption is optional."
+                                !permissions.overlayGranted ->
+                                    "Required permissions are ready. Overlay is optional unless you enable strict mode."
+                                else -> "All permissions and battery exemption are ready."
+                            },
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    StatusPill("Ready", StatusTone.POSITIVE)
+                }
+            }
+        } else {
+            DaycapCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "Finish setup",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f),
+                    )
+                    StatusPill("Action needed", StatusTone.WARNING)
+                }
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = "Tap an item to open the right settings screen, then come back.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(6.dp))
+                PermissionChecklist(
+                    permissions = permissions,
+                    strictArmed = currentSettings.isStrictArmed,
+                    onPermissionClick = { target: PermissionTarget ->
+                        context.startActivity(viewModel.settingsIntent(target))
+                    },
+                    onAppInfoClick = {
+                        context.startActivity(viewModel.settingsIntent(PermissionTarget.APP_DETAILS))
+                    },
+                )
+            }
+        }
+
+        Spacer(Modifier.height(14.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            val totalMs = usageMap.values.sum()
+            val limitedMs = rules.sumOf { usageMap[it.packageName] ?: 0L }
+            StatCard(
+                label = "Tracked today",
+                value = DaycapFormat.formatDuration(totalMs),
+                modifier = Modifier.weight(1f),
+            )
+            StatCard(
+                label = "In limited apps",
+                value = DaycapFormat.formatDuration(limitedMs),
+                modifier = Modifier.weight(1f),
+            )
+        }
+
+        Spacer(Modifier.height(18.dp))
+
+        SectionHeader(
+            title = "Your limits",
+            actionLabel = "Add app",
+            onAction = onAddLimit,
+        )
+
+        if (sortedRules.isEmpty()) {
+            DaycapCard {
+                Text(
+                    text = "No limits yet",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = "Pick an app to set a daily cap or quiet hours. Blocks happen instantly when a limit is reached.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(16.dp))
+                DaycapPrimaryButton(text = "Choose an app", onClick = onAddLimit)
+            }
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                sortedRules.forEach { rule ->
+                    RuleCard(
+                        rule = rule,
+                        usageMs = usageMap[rule.packageName] ?: 0L,
+                        passUsed = rule.packageName in passPackages,
+                        onClick = { onOpenRule(rule.packageName) },
+                    )
+                }
+            }
+        }
+
+        Spacer(Modifier.height(24.dp))
+        Text(
+            text = "No account. No network. No polling loop.",
+            modifier = Modifier.fillMaxWidth(),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(8.dp))
     }
 }
 
 @Composable
-private fun NextStepRow(step: NextStep) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.Top,
+private fun StatCard(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surface,
     ) {
-        Box(
-            modifier = Modifier
-                .padding(top = 6.dp)
-                .size(8.dp)
-                .background(MaterialTheme.colorScheme.primary, CircleShape),
-        )
-        Column(modifier = Modifier.weight(1f)) {
+        Column(modifier = Modifier.padding(16.dp)) {
             Text(
-                text = step.title,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Spacer(Modifier.height(2.dp))
-            Text(
-                text = step.detail,
-                style = MaterialTheme.typography.bodyMedium,
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = value,
+                style = MaterialTheme.typography.headlineMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
         }
-    }
-}
-
-@Preview(showBackground = true, widthDp = 390, heightDp = 844)
-@Composable
-private fun TodayScreenPreview() {
-    DaycapTheme {
-        TodayScreen()
     }
 }

@@ -1,0 +1,539 @@
+package dev.greednim.daycap.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.greednim.daycap.domain.model.Rule
+import dev.greednim.daycap.domain.model.ScheduleDraft
+import dev.greednim.daycap.ui.AppViewModel
+import dev.greednim.daycap.ui.DaycapFormat
+import dev.greednim.daycap.ui.components.AppIcon
+import dev.greednim.daycap.ui.components.DaycapCard
+import dev.greednim.daycap.ui.components.DaycapOutlinedButton
+import dev.greednim.daycap.ui.components.DaycapPrimaryButton
+import dev.greednim.daycap.ui.components.DaycapTopBar
+import dev.greednim.daycap.ui.components.PinVerifyDialog
+import dev.greednim.daycap.ui.components.ScheduleEditor
+import dev.greednim.daycap.ui.components.ScheduleUiState
+import dev.greednim.daycap.ui.components.StatusPill
+import dev.greednim.daycap.ui.components.StatusTone
+
+private val LIMIT_PRESETS = listOf(15, 30, 45, 60, 90, 120)
+private const val MAX_DAILY_LIMIT_MINUTES = 1440
+
+private val ScheduleUiStateSaver: Saver<ScheduleUiState, Any> = listSaver(
+    save = { state ->
+        listOf(state.exists, state.enabled, state.startMinute, state.endMinute, state.daysMask)
+    },
+    restore = { values ->
+        ScheduleUiState(
+            exists = values[0] as Boolean,
+            enabled = values[1] as Boolean,
+            startMinute = values[2] as Int,
+            endMinute = values[3] as Int,
+            daysMask = values[4] as Int,
+        )
+    },
+)
+
+@Composable
+fun RuleEditorScreen(
+    viewModel: AppViewModel,
+    packageName: String,
+    onBack: () -> Unit,
+    onDone: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val rules by viewModel.rules.collectAsStateWithLifecycle()
+    val rulesLoaded by viewModel.rulesLoaded.collectAsStateWithLifecycle()
+
+    LaunchedEffect(packageName) { viewModel.refreshToday() }
+
+    if (!rulesLoaded) {
+        Box(
+            modifier = modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background),
+            contentAlignment = Alignment.Center,
+        ) {
+            CircularProgressIndicator()
+        }
+        return
+    }
+
+    val existing = rules.firstOrNull { it.packageName == packageName }
+    val appName = existing?.appName ?: viewModel.appLabel(packageName)
+    key(packageName, existing?.id) {
+        RuleEditorContent(
+            viewModel = viewModel,
+            packageName = packageName,
+            appName = appName,
+            existing = existing,
+            onBack = onBack,
+            onDone = onDone,
+            modifier = modifier,
+        )
+    }
+}
+
+@Composable
+private fun RuleEditorContent(
+    viewModel: AppViewModel,
+    packageName: String,
+    appName: String,
+    existing: Rule?,
+    onBack: () -> Unit,
+    onDone: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val passesToday by viewModel.todayPasses.collectAsStateWithLifecycle()
+    val strictArmed = settings?.isStrictArmed == true
+
+    val initialSchedule = remember(existing?.id) {
+        existing?.schedules?.firstOrNull()?.let { schedule ->
+            ScheduleUiState(
+                exists = true,
+                enabled = schedule.enabled,
+                startMinute = schedule.startMinute,
+                endMinute = schedule.endMinute,
+                daysMask = schedule.daysMask,
+            )
+        } ?: ScheduleUiState()
+    }
+    var enabled by rememberSaveable { mutableStateOf(existing?.enabled ?: true) }
+    var limitText by rememberSaveable {
+        mutableStateOf(existing?.dailyLimitMinutes?.toString() ?: "30")
+    }
+    var schedule by rememberSaveable(stateSaver = ScheduleUiStateSaver) {
+        mutableStateOf(initialSchedule)
+    }
+    var showErrors by remember { mutableStateOf(false) }
+    var saving by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf(false) }
+    var actionError by remember { mutableStateOf<String?>(null) }
+    var showSavePin by remember { mutableStateOf(false) }
+    var showDeleteConfirm by remember { mutableStateOf(false) }
+    var showDeletePin by remember { mutableStateOf(false) }
+
+    val limitValue = limitText.toIntOrNull()
+    val limitOutOfRange = limitValue != null && limitValue > MAX_DAILY_LIMIT_MINUTES
+    val limitMissing = limitValue == null
+    val scheduleInvalid = schedule.enabled && !schedule.isValid
+    val noEffect = limitValue == 0 && !schedule.enabled
+    val canSave = !saving && !deleting &&
+        limitValue != null &&
+        limitValue in 0..MAX_DAILY_LIMIT_MINUTES &&
+        !scheduleInvalid &&
+        !noEffect
+
+    val limitErrorText = when {
+        limitOutOfRange -> "Max 1440 minutes (24 hours)."
+        showErrors && limitMissing -> "Enter minutes, or 0 for no daily cap."
+        showErrors && noEffect -> "Add quiet hours or set a daily limit."
+        showErrors && scheduleInvalid -> "Start and end times must differ."
+        else -> null
+    }
+    val limitHint = when {
+        limitValue == 0 && schedule.enabled -> "No daily cap — quiet hours only."
+        else -> "0 means no daily cap."
+    }
+
+    fun performSave(minutes: Int, draft: ScheduleDraft?) {
+        saving = true
+        actionError = null
+        viewModel.saveRule(
+            packageName = packageName,
+            appName = appName,
+            enabled = enabled,
+            dailyLimitMinutes = minutes,
+            schedule = draft,
+        ) { ok ->
+            saving = false
+            if (ok) onDone() else actionError = "Could not save this limit. Try again."
+        }
+    }
+
+    fun performDelete() {
+        val ruleId = existing?.id ?: return
+        deleting = true
+        actionError = null
+        viewModel.deleteRule(ruleId) { ok ->
+            deleting = false
+            if (ok) onDone() else actionError = "Could not delete this limit. Try again."
+        }
+    }
+
+    fun requestSave() {
+        if (saving || deleting) return
+        actionError = null
+        if (!canSave) {
+            showErrors = true
+            return
+        }
+        val minutes = limitValue ?: return
+        val draft = schedule.toDraftOrNull()
+        if (schedule.enabled && draft == null) {
+            showErrors = true
+            return
+        }
+        if (strictArmed) {
+            showSavePin = true
+        } else {
+            performSave(minutes, draft)
+        }
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .imePadding()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp),
+    ) {
+        DaycapTopBar(
+            onBack = {
+                if (!saving && !deleting) onBack()
+            },
+        )
+        Text(
+            text = if (existing == null) "New limit" else "Edit limit",
+            style = MaterialTheme.typography.headlineMedium,
+            color = MaterialTheme.colorScheme.onBackground,
+        )
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = if (existing == null) {
+                "Decide when $appName gets blocked."
+            } else {
+                "Changes apply right away."
+            },
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(16.dp))
+
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            AppIcon(packageName = packageName, size = 52.dp)
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = 14.dp),
+            ) {
+                Text(
+                    text = appName,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = packageName,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+
+        Spacer(Modifier.height(16.dp))
+
+        DaycapCard {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Rule active",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = if (enabled) {
+                            "Limits and quiet hours are enforced."
+                        } else {
+                            "Paused: this app is not blocked by this rule."
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Spacer(Modifier.width(12.dp))
+                Switch(
+                    checked = enabled,
+                    enabled = !saving && !deleting,
+                    onCheckedChange = {
+                        enabled = it
+                        actionError = null
+                    },
+                )
+            }
+        }
+
+        Spacer(Modifier.height(12.dp))
+
+        DaycapCard {
+            Text(
+                text = "Daily limit",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = "Minutes this app can be used each day before Daycap blocks it.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(12.dp))
+            OutlinedTextField(
+                value = limitText,
+                onValueChange = { input ->
+                    if (input.length <= 4 && input.all(Char::isDigit)) {
+                        limitText = input
+                        actionError = null
+                    }
+                },
+                label = { Text("Daily limit (minutes)") },
+                singleLine = true,
+                enabled = !saving && !deleting,
+                isError = limitErrorText != null,
+                supportingText = { Text(limitErrorText ?: limitHint) },
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Number,
+                    imeAction = ImeAction.Done,
+                ),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(Modifier.height(8.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                LIMIT_PRESETS.forEach { preset ->
+                    FilterChip(
+                        selected = limitValue == preset,
+                        onClick = {
+                            limitText = preset.toString()
+                            actionError = null
+                        },
+                        enabled = !saving && !deleting,
+                        label = { Text("${preset}m") },
+                    )
+                }
+            }
+        }
+
+        Spacer(Modifier.height(12.dp))
+
+        DaycapCard {
+            ScheduleEditor(
+                state = schedule,
+                onStateChange = {
+                    schedule = it
+                    actionError = null
+                },
+            )
+        }
+
+        if (existing != null) {
+            Spacer(Modifier.height(12.dp))
+            val passToday = passesToday.firstOrNull { it.packageName == packageName }
+            val passElsewhere = passesToday.firstOrNull { it.packageName != packageName }
+            val anyPass = passToday ?: passElsewhere
+            val now = System.currentTimeMillis()
+            DaycapCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "Emergency pass",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f),
+                    )
+                    when {
+                        strictArmed -> StatusPill("Off", StatusTone.NEUTRAL)
+                        anyPass == null -> StatusPill("Available", StatusTone.POSITIVE)
+                        passToday?.isActiveAt(now) == true -> StatusPill("Active", StatusTone.POSITIVE)
+                        else -> StatusPill("Used", StatusTone.NEUTRAL)
+                    }
+                }
+                Spacer(Modifier.height(6.dp))
+                val passTime = anyPass?.let {
+                    "${DaycapFormat.formatClockTime(it.grantedAtEpochMs)}–" +
+                        DaycapFormat.formatClockTime(it.expiresAtEpochMs)
+                }
+                Text(
+                    text = when {
+                        strictArmed ->
+                            "Strict mode disables emergency passes. A block cannot be bypassed."
+                        passToday == null && passElsewhere == null ->
+                            "One 5-minute pass per day can bypass a daily limit on one app. " +
+                                "Quiet hours are never bypassed."
+                        passToday != null && passToday.isActiveAt(now) ->
+                            "Active now until ${DaycapFormat.formatClockTime(passToday.expiresAtEpochMs)}. " +
+                                "Quiet hours still apply."
+                        passToday != null ->
+                            "Used today $passTime for $appName. Your next pass is available tomorrow."
+                        else ->
+                            "Today's pass was used $passTime on " +
+                                "${viewModel.appLabel(passElsewhere?.packageName.orEmpty())}. " +
+                                "Only one pass is available per day."
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+
+        Spacer(Modifier.height(18.dp))
+
+        if (strictArmed) {
+            Text(
+                text = "Strict mode is on — saving or deleting requires your PIN.",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(10.dp))
+        }
+
+        actionError?.let { message ->
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+            )
+            Spacer(Modifier.height(10.dp))
+        }
+
+        DaycapPrimaryButton(
+            text = when {
+                saving -> "Saving…"
+                existing == null -> "Save limit"
+                else -> "Save changes"
+            },
+            onClick = ::requestSave,
+            enabled = !saving && !deleting,
+        )
+
+        if (existing != null) {
+            Spacer(Modifier.height(12.dp))
+            DaycapOutlinedButton(
+                text = if (deleting) "Removing…" else "Delete limit",
+                onClick = { showDeleteConfirm = true },
+                enabled = !saving && !deleting,
+                destructive = true,
+            )
+        }
+
+        Spacer(Modifier.height(28.dp))
+    }
+
+    if (showSavePin) {
+        PinVerifyDialog(
+            title = "Confirm change",
+            message = "Enter your PIN to save changes for $appName.",
+            confirmLabel = "Save",
+            onDismiss = { showSavePin = false },
+            onVerified = {
+                showSavePin = false
+                val minutes = limitValue ?: return@PinVerifyDialog
+                performSave(minutes, schedule.toDraftOrNull())
+            },
+            verify = viewModel::verifyPin,
+        )
+    }
+
+    if (showDeleteConfirm) {
+        AlertDialog(
+            onDismissRequest = { showDeleteConfirm = false },
+            title = { Text("Delete limit?", style = MaterialTheme.typography.titleMedium) },
+            text = {
+                Text(
+                    text = "Daycap will stop blocking $appName. Its daily limit and quiet hours are removed.",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showDeleteConfirm = false
+                        if (strictArmed) {
+                            showDeletePin = true
+                        } else {
+                            performDelete()
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError,
+                    ),
+                ) {
+                    Text("Delete")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteConfirm = false }) { Text("Cancel") }
+            },
+        )
+    }
+
+    if (showDeletePin) {
+        PinVerifyDialog(
+            title = "Confirm delete",
+            message = "Enter your PIN to remove the limit for $appName.",
+            confirmLabel = "Delete",
+            onDismiss = { showDeletePin = false },
+            onVerified = {
+                showDeletePin = false
+                performDelete()
+            },
+            verify = viewModel::verifyPin,
+        )
+    }
+}

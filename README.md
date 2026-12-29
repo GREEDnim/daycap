@@ -9,18 +9,29 @@ and no root or Device Owner requirements.
 
 - Kotlin + Jetpack Compose for the app UI
 - Native XML Views for the accessibility overlay and strict block screen
-- Room over SQLite for structured data (planned for the data layer milestone)
-- DataStore Preferences for small settings and the PIN hash (planned)
+- Room over SQLite for structured data (profiles, rules, schedules, usage cache, overlay intervals, passes, limit snapshots)
+- DataStore Preferences for small settings and the PBKDF2 PIN hash
 - `AccessibilityService` (`typeWindowStateChanged` only) for foreground detection
 - `UsageStatsManager` for historical usage, limits, schedules, and streaks
 - Gradle + AGP, compile/target SDK 36, minSdk 29
 
 ## Status
 
-Milestone 0 — native project foundation. The Compose host, shared theme
-resources, and a placeholder Today screen build and run. Enforcement, storage,
-limits, schedules, insights, and the strict block screen land in the following
-milestones.
+Milestone 2 — rules UI and setup — is implemented. The app has onboarding and
+permission checklist, Today dashboard, Limits list, searchable app picker,
+rule/schedule editor, emergency-pass status, strict mode with PIN-gated
+changes, and a Settings screen with live diagnostics. Milestone 1 enforcement
+(normal accessibility overlay, strict native `BlockActivity`, timers, passes)
+is wired to that UI.
+
+Verified on an Android 16 (API 36) emulator: rule create/edit/delete, app
+picker exclusions, normal overlay limits and quiet-hours blocks, pass grant
+and expiry, once-per-day cross-app pass, strict block screen, strict
+auto-Home, PIN-gated strict toggle/save/delete, overlay/usage/accessibility
+permission revocation warnings, and service reconnect. Physical Nothing Phone
+(2a) QA is still pending.
+
+Milestone 3 — insights, 7/30-day charts, streak, and per-app detail — is next.
 
 See [`docs/PLAN.md`](docs/PLAN.md) for the full product and architecture plan.
 
@@ -43,6 +54,12 @@ Run unit tests:
 
 ```bash
 ./gradlew testDebugUnitTest
+```
+
+Run Android lint:
+
+```bash
+./gradlew lintDebug
 ```
 
 Install on a connected device:

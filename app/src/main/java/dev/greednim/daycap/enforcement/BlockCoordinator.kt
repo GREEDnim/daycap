@@ -224,7 +224,7 @@ class BlockCoordinator(
             val today = TimeMath.localDateAt(nowMs, zoneId())
             val passAvailable = decision is BlockDecision.BlockLimit &&
                 !settings.isStrictArmed &&
-                passRepository.passForDay(profile, packageName, today) == null
+                passRepository.passesForDay(profile, today).isEmpty()
             presentBlockLocked(decision, passAvailable, nowMs)
         }
         scheduleNextBoundaryLocked(packageName, rule, usageMs, pass, nowMs)
@@ -421,7 +421,7 @@ class BlockCoordinator(
         if (lastHandledDay == today) return
         lastHandledDay = today
         ruleRepository.ensureDailySnapshots(profile, today, nowMs)
-        passRepository.deleteExpired(profile, nowMs)
+        passRepository.deleteBeforeDay(profile, today)
         onDayChanged(today)
     }
 

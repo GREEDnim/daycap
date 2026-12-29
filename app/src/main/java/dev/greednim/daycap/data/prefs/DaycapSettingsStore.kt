@@ -10,10 +10,12 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import java.io.IOException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 
 private val Context.daycapSettingsDataStore: DataStore<Preferences> by preferencesDataStore(
     name = "daycap_settings",
@@ -77,7 +79,8 @@ class DaycapSettingsStore(private val context: Context) {
         require(PinHasher.isValidPin(pin)) { "PIN must be 4-6 ASCII digits" }
         require(iterations > 0) { "Iterations must be positive" }
         val salt = PinHasher.generateSalt()
-        val hash = PinHasher.hash(pin, salt, iterations)
+        // PBKDF2 is intentionally expensive; never run it on the main thread.
+        val hash = withContext(Dispatchers.Default) { PinHasher.hash(pin, salt, iterations) }
         val encodedSalt = PinHasher.encode(salt)
         val encodedHash = PinHasher.encode(hash)
         dataStore.edit { prefs ->
@@ -100,12 +103,14 @@ class DaycapSettingsStore(private val context: Context) {
         val encodedHash = current.pinHash ?: return false
         val encodedSalt = current.pinSalt ?: return false
         return try {
-            PinHasher.verify(
-                pin = pin,
-                salt = PinHasher.decode(encodedSalt),
-                expectedHash = PinHasher.decode(encodedHash),
-                iterations = current.pinIterations,
-            )
+            withContext(Dispatchers.Default) {
+                PinHasher.verify(
+                    pin = pin,
+                    salt = PinHasher.decode(encodedSalt),
+                    expectedHash = PinHasher.decode(encodedHash),
+                    iterations = current.pinIterations,
+                )
+            }
         } catch (_: IllegalArgumentException) {
             false
         }

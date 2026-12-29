@@ -58,9 +58,11 @@ class DaycapAccessibilityService : AccessibilityService() {
 
     override fun onServiceConnected() {
         super.onServiceConnected()
-        if (bootstrapped || serviceShutDown) return
+        if (coordinator != null || bootstrapped) return
+        serviceShutDown = false
         bootstrapped = true
-        val scope = serviceScope ?: return
+        val scope = serviceScope ?: CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+            .also { serviceScope = it }
 
         val overlayController = OverlayController(
             service = this,
@@ -258,6 +260,7 @@ class DaycapAccessibilityService : AccessibilityService() {
     private fun shutdownService() {
         if (serviceShutDown) return
         serviceShutDown = true
+        bootstrapped = false
         if (screenReceiverRegistered) {
             try {
                 unregisterReceiver(screenReceiver)

@@ -1,0 +1,187 @@
+package dev.greednim.daycap.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavHostController
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import dev.greednim.daycap.ui.screens.AppPickerScreen
+import dev.greednim.daycap.ui.screens.LimitsScreen
+import dev.greednim.daycap.ui.screens.OnboardingScreen
+import dev.greednim.daycap.ui.screens.RuleEditorScreen
+import dev.greednim.daycap.ui.screens.SettingsScreen
+import dev.greednim.daycap.ui.screens.TodayScreen
+
+private object Routes {
+    const val TODAY = "today"
+    const val LIMITS = "limits"
+    const val SETTINGS = "settings"
+    const val PICKER = "picker"
+    const val RULE_PATTERN = "rule/{packageName}"
+
+    fun rule(packageName: String): String = "rule/$packageName"
+}
+
+private enum class TopLevelDestination(
+    val route: String,
+    val label: String,
+    val icon: ImageVector,
+) {
+    TODAY(Routes.TODAY, "Today", Icons.Filled.Home),
+    LIMITS(Routes.LIMITS, "Limits", Icons.AutoMirrored.Filled.List),
+    SETTINGS(Routes.SETTINGS, "Settings", Icons.Filled.Settings),
+}
+
+@Composable
+fun DaycapApp(viewModel: AppViewModel) {
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val current = settings
+
+    when {
+        current == null -> {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.background),
+                contentAlignment = Alignment.Center,
+            ) {
+                CircularProgressIndicator()
+            }
+        }
+
+        !current.onboardingComplete -> {
+            OnboardingScreen(
+                viewModel = viewModel,
+                onDone = { viewModel.completeOnboarding() },
+            )
+        }
+
+        else -> {
+            MainShell(viewModel)
+        }
+    }
+}
+
+@Composable
+private fun MainShell(viewModel: AppViewModel) {
+    val navController = rememberNavController()
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = backStackEntry?.destination?.route
+    val topLevelRoutes = TopLevelDestination.entries.map { it.route }.toSet()
+    val showBottomBar = currentRoute == null || currentRoute in topLevelRoutes
+
+    Scaffold(
+        modifier = Modifier.fillMaxSize(),
+        containerColor = MaterialTheme.colorScheme.background,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        bottomBar = {
+            if (showBottomBar) {
+                NavigationBar(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                ) {
+                    TopLevelDestination.entries.forEach { destination ->
+                        NavigationBarItem(
+                            selected = currentRoute == destination.route,
+                            onClick = { navController.navigateTopLevel(destination) },
+                            icon = {
+                                Icon(
+                                    imageVector = destination.icon,
+                                    contentDescription = null,
+                                )
+                            },
+                            label = { Text(destination.label) },
+                        )
+                    }
+                }
+            }
+        },
+    ) { innerPadding ->
+        NavHost(
+            navController = navController,
+            startDestination = Routes.TODAY,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
+        ) {
+            composable(Routes.TODAY) {
+                TodayScreen(
+                    viewModel = viewModel,
+                    onAddLimit = { navController.navigate(Routes.PICKER) },
+                    onOpenRule = { packageName ->
+                        navController.navigate(Routes.rule(packageName))
+                    },
+                )
+            }
+            composable(Routes.LIMITS) {
+                LimitsScreen(
+                    viewModel = viewModel,
+                    onAddApp = { navController.navigate(Routes.PICKER) },
+                    onOpenRule = { packageName ->
+                        navController.navigate(Routes.rule(packageName))
+                    },
+                )
+            }
+            composable(Routes.SETTINGS) {
+                SettingsScreen(viewModel = viewModel)
+            }
+            composable(Routes.PICKER) {
+                AppPickerScreen(
+                    viewModel = viewModel,
+                    onBack = { navController.popBackStack() },
+                    onAppSelected = { packageName ->
+                        navController.navigate(Routes.rule(packageName)) {
+                            popUpTo(Routes.PICKER) { inclusive = true }
+                        }
+                    },
+                )
+            }
+            composable(
+                route = Routes.RULE_PATTERN,
+                arguments = listOf(navArgument("packageName") { type = NavType.StringType }),
+            ) { entry ->
+                val packageName = entry.arguments?.getString("packageName").orEmpty()
+                RuleEditorScreen(
+                    viewModel = viewModel,
+                    packageName = packageName,
+                    onBack = { navController.popBackStack() },
+                    onDone = { navController.popBackStack() },
+                )
+            }
+        }
+    }
+}
+
+private fun NavHostController.navigateTopLevel(destination: TopLevelDestination) {
+    navigate(destination.route) {
+        popUpTo(graph.findStartDestination().id) {
+            saveState = true
+        }
+        launchSingleTop = true
+        restoreState = true
+    }
+}
