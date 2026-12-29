@@ -27,6 +27,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -57,6 +58,7 @@ fun AppPickerScreen(
     modifier: Modifier = Modifier,
 ) {
     val apps by viewModel.installedApps.collectAsStateWithLifecycle()
+    val appsFailed by viewModel.installedAppsFailed.collectAsStateWithLifecycle()
     val rules by viewModel.rules.collectAsStateWithLifecycle()
     var query by rememberSaveable { mutableStateOf("") }
 
@@ -121,6 +123,33 @@ fun AppPickerScreen(
         Spacer(Modifier.height(Space.md))
 
         when {
+            apps == null && appsFailed -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            text = "Couldn't load apps.",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Spacer(Modifier.height(Space.xs))
+                        Text(
+                            text = "Something went wrong while reading installed apps.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Spacer(Modifier.height(Space.sm))
+                        TextButton(onClick = { viewModel.loadInstalledApps(force = true) }) {
+                            Text("TRY AGAIN", style = DaycapType.MonoLabel)
+                        }
+                    }
+                }
+            }
+
             apps == null -> {
                 Box(
                     modifier = Modifier

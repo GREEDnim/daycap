@@ -15,14 +15,17 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import dev.greednim.daycap.enforcement.PermissionStatus
 import dev.greednim.daycap.ui.PermissionTarget
+import dev.greednim.daycap.ui.theme.DaycapType
 
 @Composable
 fun PermissionChecklist(
     permissions: PermissionStatus,
     strictArmed: Boolean,
+    serviceConnected: Boolean,
     onPermissionClick: (PermissionTarget) -> Unit,
     onAppInfoClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -36,11 +39,20 @@ fun PermissionChecklist(
             onClick = { onPermissionClick(PermissionTarget.USAGE_ACCESS) },
         )
         ChecklistDivider()
+        val accessibilityReady = permissions.accessibilityEnabled && serviceConnected
         PermissionRow(
             title = "Accessibility",
-            detail = "Sees which app is open so blocks appear right away. Never reads screen content.",
-            statusText = if (permissions.accessibilityEnabled) "Ready" else "Needed",
-            tone = if (permissions.accessibilityEnabled) StatusTone.POSITIVE else StatusTone.WARNING,
+            detail = if (permissions.accessibilityEnabled && !serviceConnected) {
+                "Accessibility is enabled. Waiting for the blocking service to connect."
+            } else {
+                "Sees which app is open so blocks appear right away. Never reads screen content."
+            },
+            statusText = when {
+                !permissions.accessibilityEnabled -> "Needed"
+                !serviceConnected -> "Not connected"
+                else -> "Ready"
+            },
+            tone = if (accessibilityReady) StatusTone.POSITIVE else StatusTone.WARNING,
             onClick = { onPermissionClick(PermissionTarget.ACCESSIBILITY) },
         )
         if (!permissions.accessibilityEnabled) {
@@ -102,16 +114,28 @@ private fun PermissionRow(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clickable(
+                role = Role.Button,
+                onClickLabel = "Open settings",
+                onClick = onClick,
+            )
             .padding(vertical = 12.dp),
     ) {
         StatusPill(text = statusText, tone = tone)
         Spacer(Modifier.height(6.dp))
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                text = "OPEN",
+                style = DaycapType.MonoCaption,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         Spacer(Modifier.height(2.dp))
         Text(
             text = detail,

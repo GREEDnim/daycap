@@ -12,6 +12,7 @@ import dev.greednim.daycap.domain.StreakCalculator
 import dev.greednim.daycap.domain.UsageFilter
 import dev.greednim.daycap.enforcement.DiagnosticsSnapshot
 import dev.greednim.daycap.enforcement.PermissionStatus
+import dev.greednim.daycap.enforcement.ProtectionStatus
 import dev.greednim.daycap.domain.TimeMath
 import dev.greednim.daycap.domain.model.DailyLimitSnapshot
 import dev.greednim.daycap.domain.model.EmergencyPass
@@ -25,6 +26,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.onEach
@@ -60,6 +62,26 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     val diagnostics: StateFlow<DiagnosticsSnapshot> = container.diagnostics.snapshot
 
+    val protection: StateFlow<ProtectionStatus> = combine(
+        permissions,
+        diagnostics,
+        settings,
+    ) { permissions, diagnostics, settings ->
+        ProtectionStatus(
+            permissions = permissions,
+            runtime = diagnostics,
+            strictArmed = settings?.isStrictArmed == true,
+            strictAutoHome = settings?.strictAutoHome == true,
+        )
+    }.stateIn(
+        viewModelScope,
+        SharingStarted.Eagerly,
+        ProtectionStatus(
+            permissions = container.permissionChecker.status(),
+            runtime = container.diagnostics.snapshot.value,
+        ),
+    )
+
     private val _todayUsage = MutableStateFlow<DayUsage?>(null)
     val todayUsage: StateFlow<DayUsage?> = _todayUsage.asStateFlow()
 
@@ -68,6 +90,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _installedApps = MutableStateFlow<List<InstalledApp>?>(null)
     val installedApps: StateFlow<List<InstalledApp>?> = _installedApps.asStateFlow()
+
+    private val _installedAppsFailed = MutableStateFlow(false)
+    val installedAppsFailed: StateFlow<Boolean> = _installedAppsFailed.asStateFlow()
 
     private val _insights = MutableStateFlow<InsightsData?>(null)
     val insights: StateFlow<InsightsData?> = _insights.asStateFlow()
@@ -208,12 +233,18 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun loadInstalledApps(force: Boolean = false) {
-        if (!force && _installedApps.value != null) return
+        if (!force && (_installedApps.value != null || _installedAppsFailed.value)) return
         viewModelScope.launch {
-            val apps = withContext(Dispatchers.Default) {
-                container.installedAppsCatalog.launchableApps()
+            _installedAppsFailed.value = false
+            try {
+                val apps = withContext(Dispatchers.Default) {
+                    container.installedAppsCatalog.launchableApps()
+                }
+                _installedApps.value = apps
+            } catch (_: Throwable) {
+                _installedApps.value = null
+                _installedAppsFailed.value = true
             }
-            _installedApps.value = apps
         }
     }
 

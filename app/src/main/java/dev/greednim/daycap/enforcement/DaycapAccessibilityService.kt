@@ -141,6 +141,7 @@ class DaycapAccessibilityService : AccessibilityService() {
         container.sessionTracker.connect(profile.id, now)
         coordinator.start(profile.id, initialRules, initialSettings, now)
         refreshUsageAccessDiagnostics()
+        container.diagnostics.removeDegraded(REASON_BOOTSTRAP_FAILED)
 
         if (!isInteractiveAndUnlocked()) {
             coordinator.onScreenOff(now)

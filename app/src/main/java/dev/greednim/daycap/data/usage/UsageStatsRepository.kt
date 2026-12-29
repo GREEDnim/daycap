@@ -62,6 +62,7 @@ class UsageStatsRepository(
         val overlayIntervals = overlayIntervals(profileId, dayStart, dayEnd, nowMs)
         val overlay = overlayDurationsByPackage(overlayIntervals)
         val usage = queryRawDayUsageMs(day, nowMs, overlayIntervals)
+            ?: return@withContext cachedDayUsage(profileId, day)
         val packages = usage.keys + overlay.keys
 
         for (packageName in packages) {
@@ -100,6 +101,7 @@ class UsageStatsRepository(
         val rangeEnd = minOf(TimeMath.startOfDayEpochMs(endDay.plusDays(1), zone), nowMs)
         val overlayIntervals = overlayIntervals(profileId, rangeStart, rangeEnd, nowMs)
         val usageByDay = queryRawRangeUsageMs(rangeStart, rangeEnd, zone, overlayIntervals)
+            ?: return@withContext cachedRangeUsage(profileId, startDay, endDay)
         val overlayByDay = overlayDurationsByDay(overlayIntervals, rangeStart, rangeEnd, zone)
 
         val dayUsages = ArrayList<DayUsage>(days.size)
@@ -208,15 +210,15 @@ class UsageStatsRepository(
         rangeEnd: Long,
         zone: ZoneId,
         overlayIntervals: List<OverlayAccounting.Interval>,
-    ): Map<LocalDate, Map<String, Long>> {
+    ): Map<LocalDate, Map<String, Long>>? {
         if (rangeEnd <= rangeStart) return emptyMap()
-        val manager = usageStatsManager ?: return emptyMap()
+        val manager = usageStatsManager ?: return null
         val queryStart = (rangeStart - LOOKBACK_MS).coerceAtLeast(0L)
         val events = try {
             manager.queryEvents(queryStart, rangeEnd)
         } catch (_: SecurityException) {
-            return emptyMap()
-        } ?: return emptyMap()
+            return null
+        } ?: return null
 
         val totals = mutableMapOf<LocalDate, MutableMap<String, Long>>()
 
@@ -279,18 +281,18 @@ class UsageStatsRepository(
         day: LocalDate,
         nowMs: Long,
         overlayIntervals: List<OverlayAccounting.Interval>,
-    ): Map<String, Long> {
+    ): Map<String, Long>? {
         val zone = zoneId()
         val dayStart = TimeMath.startOfDayEpochMs(day, zone)
         val dayEnd = minOf(TimeMath.startOfDayEpochMs(day.plusDays(1), zone), nowMs)
         if (dayEnd <= dayStart) return emptyMap()
-        val manager = usageStatsManager ?: return emptyMap()
+        val manager = usageStatsManager ?: return null
         val queryStart = (dayStart - LOOKBACK_MS).coerceAtLeast(0L)
         val events = try {
             manager.queryEvents(queryStart, dayEnd)
         } catch (_: SecurityException) {
-            return emptyMap()
-        } ?: return emptyMap()
+            return null
+        } ?: return null
 
         val totals = mutableMapOf<String, Long>()
         var foregroundPackage: String? = null

@@ -41,6 +41,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import dev.greednim.daycap.enforcement.ProtectionStatus
 import dev.greednim.daycap.ui.theme.DaycapTheme
 import dev.greednim.daycap.ui.theme.DaycapType
 import dev.greednim.daycap.ui.theme.Space
@@ -169,6 +170,26 @@ fun StatusPill(
             color = foreground,
             maxLines = 1,
         )
+    }
+}
+
+/** Shared top row: wordmark + one protection status across the main tabs. */
+@Composable
+fun DaycapHeader(
+    status: ProtectionStatus,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = "DAYCAP",
+            style = DaycapType.MonoLabel,
+            color = MaterialTheme.colorScheme.onBackground,
+        )
+        Spacer(Modifier.weight(1f))
+        StatusDot(label = status.headerLabel, active = status.headerActive)
     }
 }
 

@@ -298,11 +298,16 @@ private fun MainShell(viewModel: AppViewModel) {
                 arguments = listOf(navArgument("packageName") { type = NavType.StringType }),
             ) { entry ->
                 val packageName = entry.arguments?.getString("packageName").orEmpty()
+                val popRuleIfTop = {
+                    if (navController.currentBackStackEntry?.destination?.route == Routes.RULE_PATTERN) {
+                        navController.popBackStack()
+                    }
+                }
                 RuleEditorScreen(
                     viewModel = viewModel,
                     packageName = packageName,
-                    onBack = { navController.popBackStack() },
-                    onDone = { navController.popBackStack() },
+                    onBack = popRuleIfTop,
+                    onDone = popRuleIfTop,
                 )
             }
             composable(

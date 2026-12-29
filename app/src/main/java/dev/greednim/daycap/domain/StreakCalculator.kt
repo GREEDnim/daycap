@@ -21,8 +21,12 @@ data class StreakSummary(
     val bestStreak: Int,
     val todayKept: Boolean?,
     val firstRuleDay: LocalDate?,
+    /** Today's day status; SKIPPED means no daily limit is active today. */
+    val todayStatus: DayStatus? = null,
 ) {
     val hasStarted: Boolean get() = todayKept != null
+
+    val todayExempt: Boolean get() = hasStarted && todayStatus == DayStatus.SKIPPED
 }
 
 data class InsightsDay(
@@ -127,14 +131,20 @@ object StreakCalculator {
                 DayStatus.SKIPPED
             } else {
                 val limits = effectiveLimits(day, snapshotsByDay[day].orEmpty(), rules, zoneId)
-                val usage = usageByDay[day].orEmpty()
-                val overLimit = limits.any { (packageName, limit) ->
-                    UsageBaseline.countedUsageMs(
-                        rawUsageMs = usage[packageName] ?: 0L,
-                        baselineUsageMs = limit.baselineUsageMs,
-                    ) > limit.minutes.toLong() * MS_PER_MINUTE
+                if (limits.isEmpty()) {
+                    // A day with no enabled daily limit cannot be kept or broken;
+                    // paused/removed rules must not grow or reset the streak.
+                    DayStatus.SKIPPED
+                } else {
+                    val usage = usageByDay[day].orEmpty()
+                    val overLimit = limits.any { (packageName, limit) ->
+                        UsageBaseline.countedUsageMs(
+                            rawUsageMs = usage[packageName] ?: 0L,
+                            baselineUsageMs = limit.baselineUsageMs,
+                        ) > limit.minutes.toLong() * MS_PER_MINUTE
+                    }
+                    if (overLimit) DayStatus.BROKEN else DayStatus.KEPT
                 }
-                if (overLimit) DayStatus.BROKEN else DayStatus.KEPT
             }
             result += DayStreak(day = day, status = status)
             day = day.plusDays(1)
@@ -163,6 +173,7 @@ object StreakCalculator {
                 bestStreak = 0,
                 todayKept = null,
                 firstRuleDay = firstDay,
+                todayStatus = null,
             )
         }
 
@@ -181,11 +192,13 @@ object StreakCalculator {
                 run = 0
             }
         }
+        val todayStatus = statuses.lastOrNull()?.status
         return StreakSummary(
             currentStreak = current,
             bestStreak = best,
-            todayKept = statuses.lastOrNull()?.status == DayStatus.KEPT,
+            todayKept = todayStatus == DayStatus.KEPT,
             firstRuleDay = firstDay,
+            todayStatus = todayStatus,
         )
     }
 

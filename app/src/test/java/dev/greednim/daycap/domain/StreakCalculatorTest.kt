@@ -247,9 +247,71 @@ class StreakCalculatorTest {
 
         val statuses = StreakCalculator.dayStatuses(dec27, today, usage, snapshots, listOf(rule), UTC)
         assertEquals(
-            listOf(DayStatus.BROKEN, DayStatus.KEPT, DayStatus.KEPT),
+            listOf(DayStatus.BROKEN, DayStatus.SKIPPED, DayStatus.KEPT),
             statuses.map { it.status },
         )
+        val report = StreakCalculator.insightsReport(dec27, today, usage, snapshots, listOf(rule), UTC)
+        assertEquals(1, report.keptDays)
+        assertEquals(2, report.applicableDays)
+    }
+
+    @Test
+    fun daysWithNoActiveDailyLimitsAreSkippedNotKept() {
+        val dec27 = d(12, 27)
+        val dec28 = d(12, 28)
+        val today = d(12, 29)
+        val rule = ruleFrom(d(12, 27), limitMinutes = 30)
+        val snapshots = listOf(
+            snapshot(dec27, limitMinutes = 30, enabled = true),
+            snapshot(dec28, limitMinutes = 30, enabled = false),
+            snapshot(today, limitMinutes = 30, enabled = true),
+        )
+        val usage = mapOf(
+            dec27 to mapOf(instagram to 10 * 60_000L),
+            dec28 to mapOf(instagram to 10 * 60_000L),
+            today to mapOf(instagram to 10 * 60_000L),
+        )
+
+        val statuses = StreakCalculator.dayStatuses(dec27, today, usage, snapshots, listOf(rule), UTC)
+        assertEquals(
+            listOf(DayStatus.KEPT, DayStatus.SKIPPED, DayStatus.KEPT),
+            statuses.map { it.status },
+        )
+        val streak = StreakCalculator.streakSummary(today, usage, snapshots, listOf(rule), UTC)
+        assertEquals(1, streak.currentStreak)
+        assertEquals(1, streak.bestStreak)
+        assertEquals(DayStatus.KEPT, streak.todayStatus)
+        assertFalse(streak.todayExempt)
+    }
+
+    @Test
+    fun pausedTodayIsExemptAndDoesNotClaimKeptToday() {
+        val dec27 = d(12, 27)
+        val dec28 = d(12, 28)
+        val today = d(12, 29)
+        val rule = ruleFrom(dec27, limitMinutes = 30)
+        val snapshots = listOf(
+            snapshot(dec27, limitMinutes = 30, enabled = true),
+            snapshot(dec28, limitMinutes = 30, enabled = false),
+            snapshot(today, limitMinutes = 30, enabled = false),
+        )
+        val usage = mapOf(
+            dec27 to mapOf(instagram to 10 * 60_000L),
+            dec28 to mapOf(instagram to 10 * 60_000L),
+            today to mapOf(instagram to 10 * 60_000L),
+        )
+
+        val streak = StreakCalculator.streakSummary(today, usage, snapshots, listOf(rule), UTC)
+        assertTrue(streak.hasStarted)
+        assertEquals(DayStatus.SKIPPED, streak.todayStatus)
+        assertTrue(streak.todayExempt)
+        assertFalse(streak.todayKept == true)
+        assertEquals(0, streak.currentStreak)
+
+        val report = StreakCalculator.insightsReport(dec27, today, usage, snapshots, listOf(rule), UTC)
+        assertEquals(DayStatus.SKIPPED, report.days.last().status)
+        assertEquals(1, report.applicableDays)
+        assertEquals(1, report.keptDays)
     }
 
     @Test

@@ -2,7 +2,6 @@ package dev.greednim.daycap.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,15 +16,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.greednim.daycap.domain.model.Rule
 import dev.greednim.daycap.ui.AppViewModel
+import dev.greednim.daycap.ui.components.DaycapHeader
 import dev.greednim.daycap.ui.components.DaycapPrimaryButton
 import dev.greednim.daycap.ui.components.RuleCard
-import dev.greednim.daycap.ui.components.StatusDot
 import dev.greednim.daycap.ui.theme.DaycapType
 import dev.greednim.daycap.ui.theme.Space
 
@@ -37,8 +35,10 @@ fun LimitsScreen(
     modifier: Modifier = Modifier,
 ) {
     val rules by viewModel.rules.collectAsStateWithLifecycle()
+    val rulesLoaded by viewModel.rulesLoaded.collectAsStateWithLifecycle()
     val usage by viewModel.todayUsage.collectAsStateWithLifecycle()
     val passesToday by viewModel.todayPasses.collectAsStateWithLifecycle()
+    val protection by viewModel.protection.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) { viewModel.refreshToday() }
 
@@ -49,7 +49,6 @@ fun LimitsScreen(
                 .thenBy { it.appName.lowercase() },
         )
     }
-    val activeCount = rules.count { it.enabled }
 
     Column(
         modifier = modifier
@@ -59,18 +58,7 @@ fun LimitsScreen(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 16.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = "DAYCAP",
-                style = DaycapType.MonoLabel,
-                color = MaterialTheme.colorScheme.onBackground,
-            )
-            Spacer(Modifier.weight(1f))
-            StatusDot(
-                label = if (activeCount == 0) "No limits" else "$activeCount active",
-                active = activeCount > 0,
-            )
-        }
+        DaycapHeader(status = protection)
         Spacer(Modifier.height(Space.xl))
         Text(
             text = "Limits",
@@ -85,7 +73,13 @@ fun LimitsScreen(
 
         Spacer(Modifier.height(Space.xl))
 
-        if (sortedRules.isEmpty()) {
+        if (!rulesLoaded) {
+            Text(
+                text = "Loading limits…",
+                style = DaycapType.MonoCaption,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        } else if (sortedRules.isEmpty()) {
             Text(
                 text = "No app limits yet",
                 style = MaterialTheme.typography.titleMedium,

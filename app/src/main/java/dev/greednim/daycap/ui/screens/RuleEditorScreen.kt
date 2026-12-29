@@ -1,5 +1,6 @@
 package dev.greednim.daycap.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -176,6 +177,30 @@ private fun RuleEditorContent(
     var showSavePin by remember { mutableStateOf(false) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
     var showDeletePin by remember { mutableStateOf(false) }
+    var showDiscardConfirm by remember { mutableStateOf(false) }
+
+    val initialEnabled = existing?.enabled ?: true
+    val initialLimitText = existing?.dailyLimitMinutes?.toString() ?: "30"
+    val initialStartFromNow = existing == null || existingFreshToday
+    val dirty = enabled != initialEnabled ||
+        limitText != initialLimitText ||
+        schedule != initialSchedule ||
+        startFromNow != initialStartFromNow
+
+    fun requestBack() {
+        if (saving || deleting) return
+        if (dirty) {
+            showDiscardConfirm = true
+        } else {
+            onBack()
+        }
+    }
+
+    BackHandler(
+        enabled = !showSavePin && !showDeleteConfirm && !showDeletePin && !showDiscardConfirm,
+    ) {
+        requestBack()
+    }
 
     val limitValue = limitText.toIntOrNull()
     val limitOutOfRange = limitValue != null && limitValue > MAX_DAILY_LIMIT_MINUTES
@@ -274,9 +299,7 @@ private fun RuleEditorContent(
             .padding(horizontal = 20.dp),
     ) {
         DaycapTopBar(
-            onBack = {
-                if (!saving && !deleting) onBack()
-            },
+            onBack = ::requestBack,
         )
         Text(
             text = if (existing == null) "New limit" else "Edit limit",
@@ -632,6 +655,36 @@ private fun RuleEditorContent(
                 performDelete()
             },
             verify = viewModel::verifyPin,
+        )
+    }
+
+    if (showDiscardConfirm) {
+        AlertDialog(
+            onDismissRequest = { showDiscardConfirm = false },
+            title = { Text("Discard changes?", style = MaterialTheme.typography.titleMedium) },
+            text = {
+                Text(
+                    text = "Your changes to this limit won't be saved.",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showDiscardConfirm = false
+                        onBack()
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError,
+                    ),
+                ) {
+                    Text("Discard")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDiscardConfirm = false }) { Text("Keep editing") }
+            },
         )
     }
 }

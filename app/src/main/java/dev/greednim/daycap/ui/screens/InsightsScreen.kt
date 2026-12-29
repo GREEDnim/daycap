@@ -45,6 +45,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.greednim.daycap.domain.AppUsageInsight
+import dev.greednim.daycap.domain.DayStatus
 import dev.greednim.daycap.domain.DayStreak
 import dev.greednim.daycap.domain.StreakCalculator
 import dev.greednim.daycap.domain.StreakSummary
@@ -54,9 +55,9 @@ import dev.greednim.daycap.ui.InsightsData
 import dev.greednim.daycap.ui.PermissionTarget
 import dev.greednim.daycap.ui.components.AppIcon
 import dev.greednim.daycap.ui.components.ChartDay
+import dev.greednim.daycap.ui.components.DaycapHeader
 import dev.greednim.daycap.ui.components.SectionHeader
 import dev.greednim.daycap.ui.components.StatCard
-import dev.greednim.daycap.ui.components.StatusDot
 import dev.greednim.daycap.ui.components.StatusPill
 import dev.greednim.daycap.ui.components.StatusTone
 import dev.greednim.daycap.ui.components.StreakDots
@@ -115,6 +116,7 @@ fun InsightsScreen(
     modifier: Modifier = Modifier,
 ) {
     val insights by viewModel.insights.collectAsStateWithLifecycle()
+    val protection by viewModel.protection.collectAsStateWithLifecycle()
     var rangeDays by rememberSaveable { mutableStateOf(7) }
     val context = LocalContext.current
 
@@ -172,18 +174,7 @@ fun InsightsScreen(
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
     ) {
         item(key = "header") {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = "DAYCAP",
-                    style = DaycapType.MonoLabel,
-                    color = MaterialTheme.colorScheme.onBackground,
-                )
-                Spacer(Modifier.weight(1f))
-                StatusDot(
-                    label = if (rangeDays == 1) "1 day" else "$rangeDays days",
-                    active = true,
-                )
-            }
+            DaycapHeader(status = protection)
             Spacer(Modifier.height(Space.xl))
             Text(
                 text = "Insights",
@@ -369,6 +360,7 @@ private fun StreakHistoryBlock(
         )
         when {
             !streak.hasStarted -> StatusPill("Not started", StatusTone.NEUTRAL)
+            streak.todayStatus == DayStatus.SKIPPED -> StatusPill("No active limit", StatusTone.NEUTRAL)
             streak.todayKept == true -> StatusPill("Kept today", StatusTone.POSITIVE)
             else -> StatusPill("Over limit today", StatusTone.WARNING)
         }
@@ -401,11 +393,14 @@ private fun StreakHistoryBlock(
         StreakLegend()
         Spacer(Modifier.height(Space.sm))
         Text(
-            text = if (streak.todayKept == true) {
-                "Today counts while every limited app stays within its limit."
-            } else {
-                "A daily limit was exceeded today, so the streak resets. " +
-                    "Tomorrow starts fresh."
+            text = when {
+                streak.todayStatus == DayStatus.SKIPPED ->
+                    "No daily limit is active today, so today doesn't affect your streak."
+                streak.todayKept == true ->
+                    "Today counts while every limited app stays within its limit."
+                else ->
+                    "A daily limit was exceeded today, so the streak resets. " +
+                        "Tomorrow starts fresh."
             },
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,

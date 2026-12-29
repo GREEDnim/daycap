@@ -34,12 +34,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.greednim.daycap.ui.AppViewModel
 import dev.greednim.daycap.ui.DaycapFormat
 import dev.greednim.daycap.ui.PermissionTarget
+import dev.greednim.daycap.ui.components.DaycapHeader
 import dev.greednim.daycap.ui.components.DaycapOutlinedButton
 import dev.greednim.daycap.ui.components.PermissionChecklist
 import dev.greednim.daycap.ui.components.PinSetDialog
 import dev.greednim.daycap.ui.components.PinVerifyDialog
 import dev.greednim.daycap.ui.components.SectionHeader
-import dev.greednim.daycap.ui.components.StatusDot
 import dev.greednim.daycap.ui.theme.DaycapTheme
 import dev.greednim.daycap.ui.theme.DaycapType
 import dev.greednim.daycap.ui.theme.Space
@@ -52,6 +52,7 @@ fun SettingsScreen(
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val permissions by viewModel.permissions.collectAsStateWithLifecycle()
     val diagnostics by viewModel.diagnostics.collectAsStateWithLifecycle()
+    val protection by viewModel.protection.collectAsStateWithLifecycle()
     val rules by viewModel.rules.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val current = settings ?: return
@@ -69,15 +70,7 @@ fun SettingsScreen(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 16.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = "DAYCAP",
-                style = DaycapType.MonoLabel,
-                color = MaterialTheme.colorScheme.onBackground,
-            )
-            Spacer(Modifier.weight(1f))
-            StatusDot(label = "v0.1.0", active = true)
-        }
+        DaycapHeader(status = protection)
         Spacer(Modifier.height(Space.xl))
         Text(
             text = "Settings",
@@ -96,6 +89,7 @@ fun SettingsScreen(
         PermissionChecklist(
             permissions = permissions,
             strictArmed = current.isStrictArmed,
+            serviceConnected = diagnostics.serviceConnected,
             onPermissionClick = { target: PermissionTarget ->
                 context.startActivity(viewModel.settingsIntent(target))
             },
@@ -125,7 +119,7 @@ fun SettingsScreen(
                     text = if (current.hasPin) {
                         "Full-screen block with no emergency pass. Rule changes need your PIN."
                     } else {
-                        "Set a 4–6 digit PIN to turn on strict mode."
+                        "Set a 4–6 digit PIN, then turn on strict mode."
                     },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -193,7 +187,7 @@ fun SettingsScreen(
                     ),
                 )
             }
-            if (!permissions.overlayGranted) {
+            if (protection.requiresOverlayForStrict) {
                 Spacer(Modifier.height(Space.sm))
                 Text(
                     text = "Display over other apps is off. Strict mode will fall back to " +
@@ -234,12 +228,14 @@ fun SettingsScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Spacer(Modifier.height(Space.xs))
-        Text(
-            text = "Forgot PIN? Clear Daycap's app data or reinstall to reset it.",
-            style = DaycapType.MonoCaption,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        if (current.hasPin) {
+            Spacer(Modifier.height(Space.xs))
+            Text(
+                text = "Forgot PIN? Clear Daycap's app data or reinstall to reset it.",
+                style = DaycapType.MonoCaption,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
 
         Spacer(Modifier.height(Space.xl))
         SectionHeader(title = "Service status")
@@ -260,7 +256,7 @@ fun SettingsScreen(
             value = diagnostics.rulesCount.toString(),
         )
         DiagnosticRow(
-            label = "Saved active rules",
+            label = "Saved rules",
             value = rules.size.toString(),
         )
         DiagnosticRow(

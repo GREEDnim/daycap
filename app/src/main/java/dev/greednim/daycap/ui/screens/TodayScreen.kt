@@ -31,16 +31,15 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.greednim.daycap.domain.StreakCalculator
-import dev.greednim.daycap.enforcement.ProtectionStatus
 import dev.greednim.daycap.ui.AppViewModel
 import dev.greednim.daycap.ui.DaycapFormat
 import dev.greednim.daycap.ui.PermissionTarget
 import dev.greednim.daycap.ui.components.DaycapCard
+import dev.greednim.daycap.ui.components.DaycapHeader
 import dev.greednim.daycap.ui.components.DaycapPrimaryButton
 import dev.greednim.daycap.ui.components.PermissionChecklist
 import dev.greednim.daycap.ui.components.SectionHeader
 import dev.greednim.daycap.ui.components.StatCard
-import dev.greednim.daycap.ui.components.StatusDot
 import dev.greednim.daycap.ui.components.StatusPill
 import dev.greednim.daycap.ui.components.StatusTone
 import dev.greednim.daycap.ui.components.TimeMatrix
@@ -59,9 +58,11 @@ fun TodayScreen(
 ) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val rules by viewModel.rules.collectAsStateWithLifecycle()
+    val rulesLoaded by viewModel.rulesLoaded.collectAsStateWithLifecycle()
     val usage by viewModel.todayUsage.collectAsStateWithLifecycle()
     val permissions by viewModel.permissions.collectAsStateWithLifecycle()
     val diagnostics by viewModel.diagnostics.collectAsStateWithLifecycle()
+    val protection by viewModel.protection.collectAsStateWithLifecycle()
     val insights by viewModel.insights.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val currentSettings = settings ?: return
@@ -83,15 +84,13 @@ fun TodayScreen(
         }
     }
 
-    val protection = remember(permissions, diagnostics) {
-        ProtectionStatus(permissions = permissions, runtime = diagnostics)
-    }
-    val strictOverlayMissing = currentSettings.isStrictArmed && !permissions.overlayGranted
-    val needsAttention = !protection.blockingActive || protection.degraded || strictOverlayMissing
-    val overlayReady = permissions.overlayGranted || !currentSettings.isStrictArmed
-    val setupComplete = permissions.blockingReady && overlayReady && diagnostics.serviceConnected
+    val needsAttention = protection.needsAttention
+    val setupComplete = permissions.blockingReady &&
+        diagnostics.serviceConnected &&
+        !protection.requiresOverlayForStrict
     val today = usage?.day ?: LocalDate.now()
     val usageMap = usage?.usageByPackage.orEmpty()
+    val usageLoaded = usage != null
     val totalMs = usageMap.values.sum()
     val limitedMs = rules.sumOf { usageMap[it.packageName] ?: 0L }
     val activeCount = rules.count { it.enabled }
@@ -100,18 +99,15 @@ fun TodayScreen(
         val now = java.time.LocalDateTime.now(ZoneId.systemDefault())
         (now.hour * 60 + now.minute) / (24f * 60f)
     }
-    val statusLabel = when {
-        needsAttention -> "PROTECTION OFF"
-        currentSettings.isStrictArmed -> "PROTECTED · STRICT"
-        else -> "PROTECTED · STANDARD"
-    }
-    val streakValue = if (streak == null || !streak.hasStarted) {
+    val streakValue = if (streak == null || !streak.hasStarted || streak.todayExempt) {
         "—"
     } else {
         DaycapFormat.formatDays(streak.currentStreak)
     }
     val streakCaption = when {
+        insights == null -> "Loading…"
         streak == null || !streak.hasStarted -> "No limit yet"
+        streak.todayExempt -> "No active limit today"
         streak.todayKept == true -> "Best ${DaycapFormat.formatDays(streak.bestStreak)} · kept today"
         else -> "Over limit today · best ${DaycapFormat.formatDays(streak.bestStreak)}"
     }
@@ -124,18 +120,7 @@ fun TodayScreen(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 16.dp),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = "DAYCAP",
-                style = DaycapType.MonoLabel,
-                color = MaterialTheme.colorScheme.onBackground,
-            )
-            Spacer(Modifier.weight(1f))
-            StatusDot(label = statusLabel, active = !needsAttention)
-        }
+        DaycapHeader(status = protection)
 
         Spacer(Modifier.height(Space.xl))
         Text(
@@ -173,7 +158,7 @@ fun TodayScreen(
                         modifier = Modifier.weight(1f),
                     )
                 }
-                if (strictOverlayMissing) {
+                if (protection.requiresOverlayForStrict) {
                     Spacer(Modifier.height(Space.xs))
                     Text(
                         text = "Strict mode needs Display over other apps for its full-screen block.",
@@ -216,6 +201,7 @@ fun TodayScreen(
             PermissionChecklist(
                 permissions = permissions,
                 strictArmed = currentSettings.isStrictArmed,
+                serviceConnected = diagnostics.serviceConnected,
                 onPermissionClick = { target: PermissionTarget ->
                     context.startActivity(viewModel.settingsIntent(target))
                 },
@@ -236,7 +222,7 @@ fun TodayScreen(
         )
         Spacer(Modifier.height(Space.sm))
         Text(
-            text = DaycapFormat.formatDuration(totalMs),
+            text = if (usageLoaded) DaycapFormat.formatDuration(totalMs) else "—",
             style = MaterialTheme.typography.displayLarge,
             color = MaterialTheme.colorScheme.onBackground,
             maxLines = 1,
@@ -254,7 +240,7 @@ fun TodayScreen(
         ) {
             StatCard(
                 label = "In limited apps",
-                value = DaycapFormat.formatDuration(limitedMs),
+                value = if (usageLoaded) DaycapFormat.formatDuration(limitedMs) else "—",
                 modifier = Modifier.weight(1f),
             )
             StatCard(
@@ -269,12 +255,19 @@ fun TodayScreen(
         Spacer(Modifier.height(Space.xl))
         SectionHeader(
             title = "Limits",
-            actionLabel = if (rules.isEmpty()) null else "Manage",
-            onAction = if (rules.isEmpty()) null else onOpenLimits,
+            actionLabel = if (rulesLoaded && rules.isNotEmpty()) "Manage" else null,
+            onAction = if (rulesLoaded && rules.isNotEmpty()) onOpenLimits else null,
         )
         Spacer(Modifier.height(Space.xs))
 
-        if (rules.isEmpty()) {
+        if (!rulesLoaded) {
+            Spacer(Modifier.height(Space.sm))
+            Text(
+                text = "Loading limits…",
+                style = DaycapType.MonoCaption,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        } else if (rules.isEmpty()) {
             Spacer(Modifier.height(Space.sm))
             DaycapCard {
                 Text(

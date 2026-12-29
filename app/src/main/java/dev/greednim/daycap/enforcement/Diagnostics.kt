@@ -25,10 +25,18 @@ data class DiagnosticsSnapshot(
     val updatedAtMs: Long = 0L,
 )
 
-/** Live permissions + runtime state combined for the Today/diagnostics screens. */
+enum class ProtectionLevel {
+    PROTECTED,
+    LIMITED,
+    OFF,
+}
+
+/** Live permissions + runtime state combined for headers, Today and Settings. */
 data class ProtectionStatus(
     val permissions: PermissionStatus,
     val runtime: DiagnosticsSnapshot,
+    val strictArmed: Boolean = false,
+    val strictAutoHome: Boolean = false,
 ) {
     val blockingActive: Boolean
         get() = permissions.blockingReady && runtime.serviceConnected
@@ -36,14 +44,40 @@ data class ProtectionStatus(
     val degraded: Boolean
         get() = runtime.degradedReasons.isNotEmpty()
 
+    /** Strict mode needs overlay permission for BlockActivity unless it auto-returns Home. */
+    val requiresOverlayForStrict: Boolean
+        get() = strictArmed && !strictAutoHome && !permissions.overlayGranted
+
+    val needsAttention: Boolean
+        get() = !blockingActive || degraded || requiresOverlayForStrict
+
+    val level: ProtectionLevel
+        get() = when {
+            !blockingActive -> ProtectionLevel.OFF
+            degraded || requiresOverlayForStrict -> ProtectionLevel.LIMITED
+            else -> ProtectionLevel.PROTECTED
+        }
+
     val summary: String
         get() = when {
             !permissions.accessibilityEnabled -> "Accessibility is off"
-            !runtime.serviceConnected -> "Accessibility is not connected"
             !permissions.usageAccessGranted -> "Usage access is off"
+            !runtime.serviceConnected -> "Accessibility is not connected"
             runtime.degradedReasons.isNotEmpty() -> "Protection is limited"
+            requiresOverlayForStrict -> "Strict mode needs Display over other apps"
             else -> "Protection active"
         }
+
+    val headerLabel: String
+        get() = when (level) {
+            ProtectionLevel.OFF -> "PROTECTION OFF"
+            ProtectionLevel.LIMITED -> "PROTECTION LIMITED"
+            ProtectionLevel.PROTECTED ->
+                if (strictArmed) "PROTECTED · STRICT" else "PROTECTED · STANDARD"
+        }
+
+    val headerActive: Boolean
+        get() = level == ProtectionLevel.PROTECTED
 }
 
 /**
@@ -71,6 +105,7 @@ class Diagnostics(
                 activeOverlayPackage = null,
                 activeOverlayStartedAtMs = null,
                 nextBoundaryAtMs = null,
+                degradedReasons = emptyList(),
             )
         }
     }
