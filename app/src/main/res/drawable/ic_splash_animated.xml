@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/ic_splash_lock">
+    <target android:name="shackle" android:animation="@animator/splash_shackle" />
+    <target android:name="row0" android:animation="@animator/splash_row0" />
+    <target android:name="row1" android:animation="@animator/splash_row1" />
+    <target android:name="row2" android:animation="@animator/splash_row2" />
+    <target android:name="row3" android:animation="@animator/splash_row3" />
+    <target android:name="keyhole" android:animation="@animator/splash_keyhole" />
+</animated-vector>

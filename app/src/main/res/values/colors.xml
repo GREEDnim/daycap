@@ -15,6 +15,9 @@
     <color name="daycap_dot_off">#D6D6D1</color>
     <color name="daycap_signal_soft">#FBE6E3</color>
 
+    <!-- Brand / launcher icon -->
+    <color name="ic_launcher_background">#0A0A0B</color>
+
     <!-- Signal Dot · Dark -->
     <color name="daycap_dark_background">#0A0A0B</color>
     <color name="daycap_dark_surface">#121214</color>
