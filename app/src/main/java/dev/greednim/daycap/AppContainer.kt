@@ -24,10 +24,14 @@ class AppContainer(context: Context) {
     val ruleRepository = RuleRepository(database)
     val passRepository = EmergencyPassRepository(database)
     val overlayIntervalRepository = OverlayIntervalRepository(database)
-    val usageStatsRepository = UsageStatsRepository(appContext, database)
+    val permissionChecker = PermissionChecker(appContext)
+    val usageStatsRepository = UsageStatsRepository(
+        context = appContext,
+        db = database,
+        hasUsageAccess = permissionChecker::hasUsageAccess,
+    )
     val sessionTracker = SessionTracker(usageStatsRepository)
     val installedAppsCatalog = InstalledAppsCatalog(appContext)
-    val permissionChecker = PermissionChecker(appContext)
     val diagnostics = Diagnostics(permissionChecker)
     val ruleEngine: RuleEngine by lazy {
         RuleEngine(installedAppsCatalog.nonBlockablePackages())

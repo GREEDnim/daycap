@@ -26,6 +26,13 @@ interface DailyLimitSnapshotDao {
     )
     fun observeRange(profileId: String, startDay: String, endDay: String): Flow<List<DailyLimitSnapshotEntity>>
 
+    @Query(
+        "SELECT * FROM daily_limit_snapshots " +
+            "WHERE profile_id = :profileId AND day BETWEEN :startDay AND :endDay " +
+            "ORDER BY day ASC, package_name ASC",
+    )
+    suspend fun getForRange(profileId: String, startDay: String, endDay: String): List<DailyLimitSnapshotEntity>
+
     @Upsert
     suspend fun upsert(snapshot: DailyLimitSnapshotEntity)
 

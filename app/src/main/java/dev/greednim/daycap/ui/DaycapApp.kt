@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.CircularProgressIndicator
@@ -30,7 +31,9 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import dev.greednim.daycap.ui.screens.AppInsightsScreen
 import dev.greednim.daycap.ui.screens.AppPickerScreen
+import dev.greednim.daycap.ui.screens.InsightsScreen
 import dev.greednim.daycap.ui.screens.LimitsScreen
 import dev.greednim.daycap.ui.screens.OnboardingScreen
 import dev.greednim.daycap.ui.screens.RuleEditorScreen
@@ -40,11 +43,15 @@ import dev.greednim.daycap.ui.screens.TodayScreen
 private object Routes {
     const val TODAY = "today"
     const val LIMITS = "limits"
+    const val INSIGHTS = "insights"
     const val SETTINGS = "settings"
     const val PICKER = "picker"
     const val RULE_PATTERN = "rule/{packageName}"
+    const val INSIGHT_PATTERN = "insight/{packageName}"
 
     fun rule(packageName: String): String = "rule/$packageName"
+
+    fun insight(packageName: String): String = "insight/$packageName"
 }
 
 private enum class TopLevelDestination(
@@ -54,6 +61,7 @@ private enum class TopLevelDestination(
 ) {
     TODAY(Routes.TODAY, "Today", Icons.Filled.Home),
     LIMITS(Routes.LIMITS, "Limits", Icons.AutoMirrored.Filled.List),
+    INSIGHTS(Routes.INSIGHTS, "Insights", Icons.Filled.DateRange),
     SETTINGS(Routes.SETTINGS, "Settings", Icons.Filled.Settings),
 }
 
@@ -146,6 +154,14 @@ private fun MainShell(viewModel: AppViewModel) {
                     },
                 )
             }
+            composable(Routes.INSIGHTS) {
+                InsightsScreen(
+                    viewModel = viewModel,
+                    onOpenApp = { packageName ->
+                        navController.navigate(Routes.insight(packageName))
+                    },
+                )
+            }
             composable(Routes.SETTINGS) {
                 SettingsScreen(viewModel = viewModel)
             }
@@ -170,6 +186,17 @@ private fun MainShell(viewModel: AppViewModel) {
                     packageName = packageName,
                     onBack = { navController.popBackStack() },
                     onDone = { navController.popBackStack() },
+                )
+            }
+            composable(
+                route = Routes.INSIGHT_PATTERN,
+                arguments = listOf(navArgument("packageName") { type = NavType.StringType }),
+            ) { entry ->
+                val packageName = entry.arguments?.getString("packageName").orEmpty()
+                AppInsightsScreen(
+                    viewModel = viewModel,
+                    packageName = packageName,
+                    onBack = { navController.popBackStack() },
                 )
             }
         }

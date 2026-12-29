@@ -11,10 +11,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -26,6 +24,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.greednim.daycap.domain.StreakCalculator
 import dev.greednim.daycap.domain.model.Rule
 import dev.greednim.daycap.enforcement.ProtectionStatus
 import dev.greednim.daycap.ui.AppViewModel
@@ -36,9 +35,11 @@ import dev.greednim.daycap.ui.components.DaycapPrimaryButton
 import dev.greednim.daycap.ui.components.PermissionChecklist
 import dev.greednim.daycap.ui.components.RuleCard
 import dev.greednim.daycap.ui.components.SectionHeader
+import dev.greednim.daycap.ui.components.StatCard
 import dev.greednim.daycap.ui.components.StatusPill
 import dev.greednim.daycap.ui.components.StatusTone
 import java.time.LocalDate
+import java.time.ZoneId
 
 @Composable
 fun TodayScreen(
@@ -53,10 +54,26 @@ fun TodayScreen(
     val passesToday by viewModel.todayPasses.collectAsStateWithLifecycle()
     val permissions by viewModel.permissions.collectAsStateWithLifecycle()
     val diagnostics by viewModel.diagnostics.collectAsStateWithLifecycle()
+    val insights by viewModel.insights.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val currentSettings = settings ?: return
 
-    LaunchedEffect(Unit) { viewModel.refreshToday() }
+    LaunchedEffect(Unit) {
+        viewModel.refreshToday()
+        viewModel.refreshInsights(force = false)
+    }
+
+    val streak = remember(insights) {
+        insights?.let { data ->
+            StreakCalculator.streakSummary(
+                today = data.today,
+                usageByDay = data.usageByDay,
+                snapshots = data.snapshots,
+                rules = data.rules,
+                zoneId = ZoneId.systemDefault(),
+            )
+        }
+    }
 
     val protection = remember(permissions, diagnostics) {
         ProtectionStatus(permissions = permissions, runtime = diagnostics)
@@ -223,6 +240,76 @@ fun TodayScreen(
             }
         }
 
+        if (streak != null) {
+            Spacer(Modifier.height(12.dp))
+            DaycapCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "Streak",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f),
+                    )
+                    when {
+                        !streak.hasStarted -> StatusPill("Not started", StatusTone.NEUTRAL)
+                        streak.todayKept == true -> StatusPill("Kept today", StatusTone.POSITIVE)
+                        else -> StatusPill("Over limit today", StatusTone.WARNING)
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                if (!streak.hasStarted) {
+                    Text(
+                        text = "Add an enabled daily limit to start a streak. A day counts when every limited app stays at or under its cap.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else {
+                    Row(modifier = Modifier.fillMaxWidth()) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Current streak",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Spacer(Modifier.height(2.dp))
+                            Text(
+                                text = DaycapFormat.formatDays(streak.currentStreak),
+                                style = MaterialTheme.typography.headlineMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Best · 60 days",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Spacer(Modifier.height(2.dp))
+                            Text(
+                                text = DaycapFormat.formatDays(streak.bestStreak),
+                                style = MaterialTheme.typography.headlineMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = when {
+                            streak.todayKept != true ->
+                                "A daily limit was exceeded today, so the current streak is 0. " +
+                                    "Tomorrow starts fresh."
+                            streak.currentStreak <= 1 ->
+                                "Today is kept. Every limited app is under its cap."
+                            else ->
+                                "Every limited app is under its cap today. Keep the run going."
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+
         Spacer(Modifier.height(14.dp))
 
         Row(
@@ -289,32 +376,5 @@ fun TodayScreen(
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(8.dp))
-    }
-}
-
-@Composable
-private fun StatCard(
-    label: String,
-    value: String,
-    modifier: Modifier = Modifier,
-) {
-    Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surface,
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.height(6.dp))
-            Text(
-                text = value,
-                style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-        }
     }
 }

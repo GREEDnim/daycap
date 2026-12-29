@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import dev.greednim.daycap.DaycapApplication
 import dev.greednim.daycap.data.prefs.DaycapSettings
 import dev.greednim.daycap.data.usage.DayUsage
+import dev.greednim.daycap.domain.StreakCalculator
 import dev.greednim.daycap.enforcement.DiagnosticsSnapshot
 import dev.greednim.daycap.enforcement.PermissionStatus
 import dev.greednim.daycap.domain.TimeMath
@@ -26,6 +27,8 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
@@ -63,9 +66,86 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     private val _installedApps = MutableStateFlow<List<InstalledApp>?>(null)
     val installedApps: StateFlow<List<InstalledApp>?> = _installedApps.asStateFlow()
 
+    private val _insights = MutableStateFlow<InsightsData?>(null)
+    val insights: StateFlow<InsightsData?> = _insights.asStateFlow()
+
+    private val insightsRefreshMutex = Mutex()
+    private var lastInsightsRefreshAtMs = 0L
+
     fun onResume() {
         _permissions.value = container.permissionChecker.status()
         refreshToday()
+        refreshInsights()
+    }
+
+    /**
+     * Loads the trailing 60-day usage/snapshot history used by Today's streak
+     * and the 7/30-day Insights screens. [force] bypasses the small debounce so
+     * returning to the app or editing a rule always recomputes.
+     */
+    fun refreshInsights(force: Boolean = true) {
+        viewModelScope.launch {
+            insightsRefreshMutex.withLock {
+                val startedAt = System.currentTimeMillis()
+                if (!force &&
+                    _insights.value != null &&
+                    startedAt - lastInsightsRefreshAtMs < INSIGHTS_MIN_REFRESH_INTERVAL_MS
+                ) {
+                    return@withLock
+                }
+                val zone = ZoneId.systemDefault()
+                val today = TimeMath.localDateAt(startedAt, zone)
+                val startDay = today.minusDays((StreakCalculator.BEST_STREAK_WINDOW_DAYS - 1).toLong())
+                val profileId = container.profileRepository.getOrCreateActiveProfile().id
+                val permissions = container.permissionChecker.status()
+                _permissions.value = permissions
+                container.ruleRepository.ensureDailySnapshots(profileId, today, startedAt)
+                val rules = container.ruleRepository.getActiveRules(profileId)
+                val snapshots = container.ruleRepository.getSnapshots(profileId, startDay, today)
+                val rangeUsage = if (permissions.usageAccessGranted) {
+                    container.usageStatsRepository.refreshRangeUsage(
+                        profileId = profileId,
+                        startDay = startDay,
+                        endDay = today,
+                        nowMs = startedAt,
+                    )
+                } else {
+                    container.usageStatsRepository.cachedRangeUsage(profileId, startDay, today)
+                }
+                val usageByDay = LinkedHashMap<LocalDate, Map<String, Long>>()
+                for (dayUsage in rangeUsage.days) {
+                    usageByDay[dayUsage.day] = dayUsage.usageByPackage.filterValues { it > 0L }
+                }
+                val packages = buildSet {
+                    usageByDay.values.forEach { addAll(it.keys) }
+                    rules.forEach { add(it.packageName) }
+                    snapshots.forEach { add(it.packageName) }
+                }
+                val labels = withContext(Dispatchers.Default) {
+                    buildMap {
+                        rules.forEach { put(it.packageName, it.appName) }
+                        packages.forEach { packageName ->
+                            if (packageName !in this) {
+                                put(
+                                    packageName,
+                                    container.installedAppsCatalog.labelForPackage(packageName),
+                                )
+                            }
+                        }
+                    }
+                }
+                _insights.value = InsightsData(
+                    today = today,
+                    usageByDay = usageByDay,
+                    snapshots = snapshots,
+                    rules = rules,
+                    appLabels = labels,
+                    usageAccessGranted = permissions.usageAccessGranted,
+                    refreshedAtMs = startedAt,
+                )
+                lastInsightsRefreshAtMs = System.currentTimeMillis()
+            }
+        }
     }
 
     fun refreshPermissions() {
@@ -130,6 +210,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     nowMs = now,
                 )
                 refreshTodayInternal(profileId, today, now)
+                refreshInsights()
             }.isSuccess
             onResult(ok)
         }
@@ -143,6 +224,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 val profileId = container.profileRepository.getOrCreateActiveProfile().id
                 container.ruleRepository.deleteRule(profileId, ruleId, today, now)
                 refreshTodayInternal(profileId, today, now)
+                refreshInsights()
             }.isSuccess
             onResult(ok)
         }
@@ -197,6 +279,19 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         val passes = container.passRepository.passesForDay(profileId, day)
         _todayUsage.value = usage
         _todayPasses.value = passes
-        _permissions.value = container.permissionChecker.status()
+        val permissions = container.permissionChecker.status()
+        _permissions.value = permissions
+        val current = _insights.value
+        if (current != null && current.today == day && permissions.usageAccessGranted) {
+            _insights.value = current.copy(
+                usageByDay = current.usageByDay + (
+                    day to usage.usageByPackage.filterValues { it > 0L }
+                ),
+            )
+        }
+    }
+
+    private companion object {
+        const val INSIGHTS_MIN_REFRESH_INTERVAL_MS = 5_000L
     }
 }

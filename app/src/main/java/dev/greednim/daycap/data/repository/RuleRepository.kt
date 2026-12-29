@@ -211,6 +211,14 @@ class RuleRepository(
     suspend fun getSnapshotsForDay(profileId: String, day: LocalDate): List<DailyLimitSnapshot> =
         snapshotDao.getForDay(profileId, day.toString()).map { it.toDomain() }
 
+    suspend fun getSnapshots(
+        profileId: String,
+        startDay: LocalDate,
+        endDay: LocalDate,
+    ): List<DailyLimitSnapshot> = snapshotDao
+        .getForRange(profileId, startDay.toString(), endDay.toString())
+        .map { it.toDomain() }
+
     fun observeSnapshots(
         profileId: String,
         startDay: LocalDate,

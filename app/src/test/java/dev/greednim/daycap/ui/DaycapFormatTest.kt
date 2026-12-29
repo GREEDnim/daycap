@@ -1,6 +1,7 @@
 package dev.greednim.daycap.ui
 
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneOffset
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -67,5 +68,43 @@ class DaycapFormatTest {
         val epoch = Instant.parse("2026-01-02T03:04:00Z").toEpochMilli()
         assertEquals("03:04", DaycapFormat.formatClockTime(epoch, ZoneOffset.UTC))
         assertEquals("04:04", DaycapFormat.formatClockTime(epoch, ZoneOffset.ofHours(1)))
+    }
+
+    @Test
+    fun formatDays_pluralizes() {
+        assertEquals("0 days", DaycapFormat.formatDays(0))
+        assertEquals("1 day", DaycapFormat.formatDays(1))
+        assertEquals("4 days", DaycapFormat.formatDays(4))
+    }
+
+    @Test
+    fun formatAxisDuration_isCompactForCharts() {
+        assertEquals("0m", DaycapFormat.formatAxisDuration(0L))
+        assertEquals("0m", DaycapFormat.formatAxisDuration(59_000L))
+        assertEquals("45m", DaycapFormat.formatAxisDuration(45 * 60_000L))
+        assertEquals("1h", DaycapFormat.formatAxisDuration(60 * 60_000L))
+        assertEquals("1.5h", DaycapFormat.formatAxisDuration(90 * 60_000L))
+        assertEquals("2h", DaycapFormat.formatAxisDuration(119 * 60_000L))
+        assertEquals("10h", DaycapFormat.formatAxisDuration(10 * 60 * 60_000L))
+        assertEquals("0m", DaycapFormat.formatAxisDuration(-5_000L))
+    }
+
+    @Test
+    fun chartDayLabels_usesWeekdaysForAWeekAndSparseDatesForAMonth() {
+        val week = (0..6).map { LocalDate.of(2026, 12, 28).plusDays(it.toLong()) }
+        assertEquals(
+            listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"),
+            DaycapFormat.chartDayLabels(week),
+        )
+
+        val month = (0..29).map { LocalDate.of(2026, 12, 1).plusDays(it.toLong()) }
+        val labels = DaycapFormat.chartDayLabels(month)
+        assertEquals(30, labels.size)
+        assertEquals("Dec 1", labels[0])
+        assertEquals("Dec 8", labels[7])
+        assertEquals("Dec 29", labels[28])
+        assertEquals("", labels[1])
+        assertEquals(listOf("Dec 1", "Dec 8", "Dec 15", "Dec 22", "Dec 29"), labels.filter { it.isNotEmpty() })
+        assertEquals(emptyList<String>(), DaycapFormat.chartDayLabels(emptyList()))
     }
 }

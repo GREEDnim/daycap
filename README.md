@@ -17,21 +17,27 @@ and no root or Device Owner requirements.
 
 ## Status
 
-Milestone 2 — rules UI and setup — is implemented. The app has onboarding and
-permission checklist, Today dashboard, Limits list, searchable app picker,
+Milestone 3 — insights, graphs, and streaks — is implemented. The app has
+onboarding and permission checklist, Today dashboard with streak card, Limits
+list, Insights tab with 7/30-day toggle, daily screen-time chart, streak dots
+and app breakdown, per-app detail screen, searchable app picker,
 rule/schedule editor, emergency-pass status, strict mode with PIN-gated
 changes, and a Settings screen with live diagnostics. Milestone 1 enforcement
 (normal accessibility overlay, strict native `BlockActivity`, timers, passes)
-is wired to that UI.
+and Milestone 2 rules UI are wired together.
 
 Verified on an Android 16 (API 36) emulator: rule create/edit/delete, app
 picker exclusions, normal overlay limits and quiet-hours blocks, pass grant
 and expiry, once-per-day cross-app pass, strict block screen, strict
 auto-Home, PIN-gated strict toggle/save/delete, overlay/usage/accessibility
-permission revocation warnings, and service reconnect. Physical Nothing Phone
-(2a) QA is still pending.
+permission revocation warnings, service reconnect, Today streak states,
+Insights 7/30-day charts and labels, capped and uncapped app detail, cached
+history fallback when usage access is revoked, and Daycap self-usage
+exclusion. 68 JVM unit tests pass and Android lint reports no issues. Physical
+Nothing Phone (2a) QA is still pending.
 
-Milestone 3 — insights, 7/30-day charts, streak, and per-app detail — is next.
+Milestone 4 — hardening and polish on the physical Nothing Phone (2a) — is
+next.
 
 See [`docs/PLAN.md`](docs/PLAN.md) for the full product and architecture plan.
 
