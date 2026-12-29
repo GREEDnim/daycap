@@ -5,10 +5,12 @@ import dev.greednim.daycap.data.db.DaycapDatabase
 import dev.greednim.daycap.data.db.entity.DailyLimitSnapshotEntity
 import dev.greednim.daycap.data.db.entity.RuleEntity
 import dev.greednim.daycap.data.db.entity.ScheduleEntity
+import dev.greednim.daycap.domain.TimeMath
 import dev.greednim.daycap.domain.model.DailyLimitSnapshot
 import dev.greednim.daycap.domain.model.Rule
 import dev.greednim.daycap.domain.model.ScheduleDraft
 import java.time.LocalDate
+import java.time.ZoneId
 import java.util.UUID
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -49,6 +51,11 @@ class RuleRepository(
     /**
      * Creates or revives the rule for [packageName], replaces its v1 schedule
      * with [schedule] (or removes it when null), and records today's snapshot.
+     *
+     * When [startFromNow] is true the daily limit ignores usage already
+     * accumulated today ([currentUsageMs]) until the next local midnight. On an
+     * existing rule that already has an active fresh baseline today, the
+     * original baseline is preserved instead of resetting it.
      */
     suspend fun saveRule(
         profileId: String,
@@ -59,6 +66,9 @@ class RuleRepository(
         schedule: ScheduleDraft?,
         today: LocalDate,
         nowMs: Long = clock(),
+        startFromNow: Boolean = false,
+        currentUsageMs: Long = 0L,
+        zoneId: ZoneId = ZoneId.systemDefault(),
     ): Rule = db.withTransaction {
         require(profileId.isNotBlank()) { "profileId must not be blank" }
         require(packageName.isNotBlank()) { "packageName must not be blank" }
@@ -67,6 +77,31 @@ class RuleRepository(
         val dayKey = today.toString()
 
         val existingRule = ruleDao.getByPackageIncludingDeleted(profileId, packageName)
+        val existingFreshActiveToday = existingRule != null &&
+            existingRule.deletedAt == null &&
+            existingRule.freshStartAt?.let { TimeMath.localDateAt(it, zoneId) == today } == true
+        val hasDailyLimit = dailyLimitMinutes > 0
+        val freshStartAt: Long?
+        val freshStartUsageMs: Long
+        when {
+            !hasDailyLimit -> {
+                freshStartAt = null
+                freshStartUsageMs = 0L
+            }
+            startFromNow && existingFreshActiveToday -> {
+                freshStartAt = existingRule?.freshStartAt
+                freshStartUsageMs = existingRule?.freshStartUsageMs?.coerceAtLeast(0L) ?: 0L
+            }
+            startFromNow -> {
+                freshStartAt = nowMs
+                freshStartUsageMs = currentUsageMs.coerceAtLeast(0L)
+            }
+            else -> {
+                freshStartAt = null
+                freshStartUsageMs = 0L
+            }
+        }
+
         val ruleEntity = if (existingRule == null) {
             RuleEntity(
                 id = uuid(),
@@ -78,6 +113,8 @@ class RuleRepository(
                 createdAt = nowMs,
                 updatedAt = nowMs,
                 deletedAt = null,
+                freshStartAt = freshStartAt,
+                freshStartUsageMs = freshStartUsageMs,
             ).also { ruleDao.insert(it) }
         } else {
             existingRule.copy(
@@ -86,6 +123,8 @@ class RuleRepository(
                 dailyLimitMinutes = dailyLimitMinutes,
                 updatedAt = nowMs,
                 deletedAt = null,
+                freshStartAt = freshStartAt,
+                freshStartUsageMs = freshStartUsageMs,
             ).also { ruleDao.update(it) }
         }
 
@@ -149,6 +188,7 @@ class RuleRepository(
                 enabled = enabled,
                 createdAt = existingSnapshot?.createdAt ?: nowMs,
                 updatedAt = nowMs,
+                baselineUsageMs = if (freshStartAt != null) freshStartUsageMs else 0L,
             ),
         )
         snapshotDao.deleteAfter(profileId, dayKey, packageName)
@@ -182,6 +222,7 @@ class RuleRepository(
                     enabled = false,
                     createdAt = existingSnapshot?.createdAt ?: nowMs,
                     updatedAt = nowMs,
+                    baselineUsageMs = 0L,
                 ),
             )
             snapshotDao.deleteAfter(profileId, dayKey, rule.packageName)
@@ -203,6 +244,7 @@ class RuleRepository(
                             enabled = rule.enabled,
                             createdAt = nowMs,
                             updatedAt = nowMs,
+                            baselineUsageMs = 0L,
                         ),
                     )
                 }

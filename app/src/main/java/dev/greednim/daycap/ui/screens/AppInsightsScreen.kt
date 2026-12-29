@@ -33,6 +33,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.greednim.daycap.domain.StreakCalculator
+import dev.greednim.daycap.domain.UsageBaseline
 import dev.greednim.daycap.domain.model.Rule
 import dev.greednim.daycap.ui.AppViewModel
 import dev.greednim.daycap.ui.DaycapFormat
@@ -253,9 +254,15 @@ private fun AppInsightsContent(
     val chartDays = remember(insight, dayList) {
         val labels = DaycapFormat.chartDayLabels(dayList)
         dayList.mapIndexed { index, day ->
+            val rawUsageMs = insight.dailyUsageMs[day] ?: 0L
+            val baselineMs = insight.dailyBaselineUsageMs[day] ?: 0L
             ChartDay(
                 day = day,
-                usageMs = insight.dailyUsageMs[day] ?: 0L,
+                usageMs = if (baselineMs > 0L) {
+                    UsageBaseline.countedUsageMs(rawUsageMs, baselineMs)
+                } else {
+                    rawUsageMs
+                },
                 limitMinutes = insight.dailyLimitMinutes[day],
                 label = labels[index],
             )
@@ -315,10 +322,15 @@ private fun AppInsightsContent(
     Spacer(Modifier.height(Space.lg))
     UsageBarChart(days = chartDays, chartHeight = 200.dp)
     Spacer(Modifier.height(Space.md))
+    val freshStartNote = if (insight.dailyBaselineUsageMs.isNotEmpty()) {
+        " Fresh-start days chart usage since the rule started."
+    } else {
+        ""
+    }
     Text(
         text = if (insight.dailyLimitMinutes.isNotEmpty()) {
             "Dashed line is that day's daily limit; signal-red bars are days over it. " +
-                "Daycap overlay time is excluded."
+                "Daycap overlay time is excluded.$freshStartNote"
         } else {
             "No daily limit applied to this app in this range. Daycap overlay time is excluded."
         },

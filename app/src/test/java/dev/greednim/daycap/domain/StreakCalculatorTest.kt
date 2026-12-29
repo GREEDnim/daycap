@@ -453,6 +453,76 @@ class StreakCalculatorTest {
     }
 
     @Test
+    fun freshStartRuleCountsUsageFromBaselineOnStartDayOnly() {
+        val today = d(12, 29)
+        val freshRule = ruleFrom(today, limitMinutes = 30).copy(
+            freshStartAtEpochMs = epochAt(2026, 12, 29, 18, 0),
+            freshStartUsageMs = 100 * 60_000L,
+        )
+        val usage = mapOf(today to mapOf(instagram to 125 * 60_000L))
+
+        // 125m raw - 100m baseline = 25m counted, under the 30m cap -> kept.
+        val status = StreakCalculator.dayStatuses(today, today, usage, emptyList(), listOf(freshRule), UTC)
+            .single()
+        assertEquals(DayStatus.KEPT, status.status)
+        val streak = StreakCalculator.streakSummary(today, usage, emptyList(), listOf(freshRule), UTC)
+        assertEquals(1, streak.currentStreak)
+        assertTrue(streak.todayKept == true)
+
+        val insight = StreakCalculator.appInsight(
+            packageName = instagram,
+            startDay = today,
+            endDay = today,
+            usageByDay = usage,
+            snapshots = emptyList(),
+            rules = listOf(freshRule),
+            zoneId = UTC,
+            appLabel = "Instagram",
+        )
+        // Screen-time totals remain raw; only the limit comparison uses the baseline.
+        assertEquals(125 * 60_000L, insight.totalMs)
+        assertEquals(1, insight.daysUnderLimit)
+        assertEquals(0, insight.daysOverLimit)
+        assertEquals(mapOf(today to 100 * 60_000L), insight.dailyBaselineUsageMs)
+
+        // The next day ignores the baseline and counts full-day usage.
+        val nextDay = d(12, 30)
+        val nextUsage = mapOf(nextDay to mapOf(instagram to 31 * 60_000L))
+        val nextStatus = StreakCalculator.dayStatuses(
+            nextDay,
+            nextDay,
+            nextUsage,
+            emptyList(),
+            listOf(freshRule),
+            UTC,
+        ).single()
+        assertEquals(DayStatus.BROKEN, nextStatus.status)
+    }
+
+    @Test
+    fun snapshotBaselineAppliesOnlyToItsRecordedDay() {
+        val today = d(12, 29)
+        val nextDay = d(12, 30)
+        val snapshots = listOf(
+            snapshot(today, limitMinutes = 30).copy(baselineUsageMs = 100 * 60_000L),
+            snapshot(nextDay, limitMinutes = 30),
+        )
+        val usage = mapOf(
+            today to mapOf(instagram to 125 * 60_000L),
+            nextDay to mapOf(instagram to 31 * 60_000L),
+        )
+        val statuses = StreakCalculator.dayStatuses(
+            today,
+            nextDay,
+            usage,
+            snapshots,
+            emptyList(),
+            UTC,
+        )
+        assertEquals(listOf(DayStatus.KEPT, DayStatus.BROKEN), statuses.map { it.status })
+    }
+
+    @Test
     fun appInsights_sortByUsageAndIncludeConfiguredZeroUsageApps() {
         val today = d(12, 29)
         val rules = listOf(

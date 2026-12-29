@@ -51,8 +51,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.greednim.daycap.domain.UsageBaseline
 import dev.greednim.daycap.domain.model.Rule
 import dev.greednim.daycap.domain.model.ScheduleDraft
+import java.time.ZoneId
 import dev.greednim.daycap.ui.AppViewModel
 import dev.greednim.daycap.ui.DaycapFormat
 import dev.greednim.daycap.ui.components.AppIcon
@@ -141,6 +143,10 @@ private fun RuleEditorContent(
     val usage by viewModel.todayUsage.collectAsStateWithLifecycle()
     val usedTodayMs = usage?.usageByPackage?.get(packageName) ?: 0L
     val strictArmed = settings?.isStrictArmed == true
+    val zoneId = remember { ZoneId.systemDefault() }
+    val existingNowMs = System.currentTimeMillis()
+    val existingFreshToday = existing != null &&
+        UsageBaseline.isActive(existing, existingNowMs, zoneId)
 
     val initialSchedule = remember(existing?.id) {
         existing?.schedules?.firstOrNull()?.let { schedule ->
@@ -159,6 +165,9 @@ private fun RuleEditorContent(
     }
     var schedule by rememberSaveable(stateSaver = ScheduleUiStateSaver) {
         mutableStateOf(initialSchedule)
+    }
+    var startFromNow by rememberSaveable(existing?.id) {
+        mutableStateOf(existing == null || existingFreshToday)
     }
     var showErrors by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
@@ -190,6 +199,23 @@ private fun RuleEditorContent(
         limitValue == 0 && schedule.enabled -> "No daily cap — quiet hours only."
         else -> "0 means no daily cap."
     }
+    val hasDailyCap = limitValue != null && limitValue > 0
+    val previewUsedTodayMs = when {
+        !hasDailyCap || !startFromNow -> usedTodayMs
+        existingFreshToday -> UsageBaseline.countedUsageMs(
+            rawUsageMs = usedTodayMs,
+            baselineUsageMs = existing?.freshStartUsageMs ?: 0L,
+        )
+        else -> 0L
+    }
+    val startSwitchLabel = if (existingFreshToday) "Fresh start today" else "Start counting from now"
+    val startSwitchNote = when {
+        !startFromNow -> "Today's full usage counts toward this limit."
+        existingFreshToday -> "Started fresh at ${
+            DaycapFormat.formatClockTime(existing?.freshStartAtEpochMs ?: existingNowMs, zoneId)
+        }. Earlier usage ignored until midnight."
+        else -> "Earlier usage today won't count. Resets at midnight."
+    }
 
     fun performSave(minutes: Int, draft: ScheduleDraft?) {
         saving = true
@@ -200,6 +226,7 @@ private fun RuleEditorContent(
             enabled = enabled,
             dailyLimitMinutes = minutes,
             schedule = draft,
+            startFromNow = startFromNow && minutes > 0,
         ) { ok ->
             saving = false
             if (ok) onDone() else actionError = "Could not save this limit. Try again."
@@ -393,15 +420,52 @@ private fun RuleEditorContent(
                 text = if (quietOnly) {
                     "USED ${DaycapFormat.formatDuration(usedTodayMs)} TODAY"
                 } else {
-                    DaycapFormat.formatRemaining(limitValue ?: 0, usedTodayMs).uppercase()
+                    DaycapFormat.formatRemaining(limitValue ?: 0, previewUsedTodayMs).uppercase()
                 },
                 style = DaycapType.MonoCaption,
-                color = if (!quietOnly && DaycapFormat.minutesLeft(limitValue ?: 0, usedTodayMs) == 0L) {
+                color = if (!quietOnly && DaycapFormat.minutesLeft(limitValue ?: 0, previewUsedTodayMs) == 0L) {
                     DaycapTheme.extended.signal
                 } else {
                     MaterialTheme.colorScheme.onSurfaceVariant
                 },
             )
+            if (hasDailyCap) {
+                Spacer(Modifier.height(Space.sm))
+                HorizontalDivider(thickness = 1.dp, color = DaycapTheme.extended.hairline)
+                Spacer(Modifier.height(Space.sm))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = startSwitchLabel,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = startSwitchNote,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Switch(
+                        checked = startFromNow,
+                        enabled = !saving && !deleting,
+                        onCheckedChange = {
+                            startFromNow = it
+                            actionError = null
+                        },
+                        modifier = Modifier.semantics { contentDescription = startSwitchLabel },
+                        colors = SwitchDefaults.colors(
+                            checkedTrackColor = MaterialTheme.colorScheme.primary,
+                            checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+                            uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant,
+                            uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            uncheckedBorderColor = DaycapTheme.extended.hairline,
+                        ),
+                    )
+                }
+            }
         }
 
         Spacer(Modifier.height(12.dp))

@@ -243,13 +243,22 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         enabled: Boolean,
         dailyLimitMinutes: Int,
         schedule: ScheduleDraft?,
+        startFromNow: Boolean = false,
         onResult: (Boolean) -> Unit = {},
     ) {
         viewModelScope.launch {
             val ok = runCatching {
+                val zone = ZoneId.systemDefault()
                 val now = System.currentTimeMillis()
-                val today = TimeMath.localDateAt(now, ZoneId.systemDefault())
+                val today = TimeMath.localDateAt(now, zone)
                 val profileId = container.profileRepository.getOrCreateActiveProfile().id
+                val currentUsageMs = if (startFromNow && dailyLimitMinutes > 0) {
+                    container.usageStatsRepository
+                        .refreshDayUsage(profileId, today, now)
+                        .usageByPackage[packageName] ?: 0L
+                } else {
+                    0L
+                }
                 container.ruleRepository.saveRule(
                     profileId = profileId,
                     packageName = packageName,
@@ -259,6 +268,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     schedule = schedule,
                     today = today,
                     nowMs = now,
+                    startFromNow = startFromNow,
+                    currentUsageMs = currentUsageMs,
+                    zoneId = zone,
                 )
                 refreshTodayInternal(profileId, today, now)
                 refreshInsights()

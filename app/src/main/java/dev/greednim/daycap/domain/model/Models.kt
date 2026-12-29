@@ -80,6 +80,10 @@ data class Rule(
     val createdAtEpochMs: Long,
     val updatedAtEpochMs: Long,
     val deletedAtEpochMs: Long? = null,
+    /** When "start counting from now" was set; ignored once the local day changes. */
+    val freshStartAtEpochMs: Long? = null,
+    /** Raw usage already consumed today when [freshStartAtEpochMs] was recorded. */
+    val freshStartUsageMs: Long = 0L,
 ) {
     init {
         require(id.isNotBlank()) { "Rule id must not be blank" }
@@ -87,6 +91,7 @@ data class Rule(
         require(packageName.isNotBlank()) { "packageName must not be blank" }
         require(appName.isNotBlank()) { "appName must not be blank" }
         require(dailyLimitMinutes >= 0) { "dailyLimitMinutes must be >= 0" }
+        require(freshStartUsageMs >= 0L) { "freshStartUsageMs must be >= 0" }
     }
 }
 
@@ -122,6 +127,8 @@ data class DailyLimitSnapshot(
     val enabled: Boolean,
     val createdAtEpochMs: Long,
     val updatedAtEpochMs: Long,
+    /** Usage already consumed when a fresh-start rule began on this day. */
+    val baselineUsageMs: Long = 0L,
 )
 
 data class UsageDaily(

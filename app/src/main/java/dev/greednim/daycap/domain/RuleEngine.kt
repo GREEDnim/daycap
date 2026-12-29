@@ -37,7 +37,12 @@ class RuleEngine(
 
         if (rule.dailyLimitMinutes > 0) {
             val limitMs = rule.dailyLimitMinutes.toLong() * 60_000L
-            val usageMs = input.todayUsageMs.coerceAtLeast(0L)
+            val usageMs = UsageBaseline.countedUsageMs(
+                rule = rule,
+                rawUsageMs = input.todayUsageMs,
+                nowEpochMs = input.nowEpochMs,
+                zoneId = input.zoneId,
+            )
             if (usageMs >= limitMs) {
                 val pass = input.activePass
                 val passApplies = pass != null &&

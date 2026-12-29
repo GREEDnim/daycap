@@ -88,7 +88,25 @@ Date: 2026-12-29.
       verified in Milestone 4 QA).
 - [x] Overlay buttons respond and taps do not fall through to the launcher.
 
-## 6. Accessibility & adaptation pass
+## 6. Start counting from now (fresh-start daily limit)
+
+- [x] Room v1 → v2 migration on the phone preserved existing usage rows and the
+      user's Instagram rule/snapshot (`user_version=2`).
+- [x] New rule editor defaults **Start counting from now** on: preview shows the
+      full fresh allowance (`30 MIN LEFT · 0 OF 30 MIN USED`) even though Chrome had
+      ~1 min of raw usage already today.
+- [x] Saved 1-min Chrome rule shows `1 MIN/DAY · FRESH START TODAY` and
+      `1 MIN LEFT · 0 OF 1 MIN USED` on Limits.
+- [x] Opening Chrome immediately after saving is allowed (previously over limit);
+      after ~60 s of new foreground usage the boundary timer blocks automatically
+      (overlay shown, Chrome sent Home).
+- [x] Editing the rule shows **Fresh start today** checked with the original start
+      time; toggling it off changes the preview to `0 MIN LEFT · 1M OVER LIMIT`,
+      saves `OVER LIMIT`, and Chrome blocks immediately on reopen.
+- [x] Test Chrome rule/artifacts removed; the user's Instagram rule was preserved
+      untouched.
+
+## 7. Accessibility & adaptation pass
 
 - [x] **Font scale 1.3**: Insights, Settings, all four onboarding steps (Welcome,
       Usage access, Accessibility, Optional) and RuleEditor render without clipping

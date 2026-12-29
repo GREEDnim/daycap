@@ -14,7 +14,7 @@ More captures: [`docs/screenshots/`](docs/screenshots).
 
 ## Features
 
-- **Daily limits** — per-app minute budget, reset at local midnight. Rule cards show minutes **remaining** (and minutes over when exceeded).
+- **Daily limits** — per-app minute budget, reset at local midnight. Rule cards show minutes **remaining** (and minutes over when exceeded). New rules start counting from now by default, so earlier usage today is ignored until midnight; toggle the switch in the rule editor to count today's full usage instead.
 - **Quiet hours** — 15-minute steps, day selector, overnight windows; schedules are never bypassed by a pass.
 - **Instant block** — normal mode shows an accessibility overlay and sends the blocked app Home so it stops playing in the background; the overlay stays pinned until you dismiss it or the block expires.
 - **Emergency pass** — one 5-minute extension per day across all apps (daily limits only); the rule card shows a live `PASS m:ss` countdown while it is active.
@@ -58,7 +58,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 ./gradlew testDebugUnitTest lintDebug
 ```
 
-73 JVM unit tests cover rule evaluation, schedules, boundary timers, streaks, usage filtering, formatting, and PIN hashing; lint reports no issues.
+82 JVM unit tests cover rule evaluation, schedules, boundary timers, streaks, fresh-start usage baselines, usage filtering, formatting, and PIN hashing; lint reports no issues.
 
 ## How it works
 

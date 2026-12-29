@@ -25,12 +25,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.greednim.daycap.domain.UsageBaseline
 import dev.greednim.daycap.domain.model.EmergencyPass
 import dev.greednim.daycap.domain.model.Rule
 import dev.greednim.daycap.ui.DaycapFormat
 import dev.greednim.daycap.ui.theme.DaycapTheme
 import dev.greednim.daycap.ui.theme.DaycapType
 import dev.greednim.daycap.ui.theme.Space
+import java.time.ZoneId
 import kotlinx.coroutines.delay
 
 /** Ruled summary row for one app rule, tap to edit. */
@@ -54,10 +56,13 @@ fun RuleCard(
         }
     }
     val passActive = pass != null && pass.isActiveAt(nowMs)
+    val zoneId = ZoneId.systemDefault()
+    val freshToday = UsageBaseline.isActive(rule, nowMs, zoneId)
+    val countedUsageMs = UsageBaseline.countedUsageMs(rule, usageMs, nowMs, zoneId)
     val limitMs = rule.dailyLimitMinutes.toLong() * 60_000L
-    val overLimit = rule.enabled && limitMs > 0 && usageMs >= limitMs
+    val overLimit = rule.enabled && limitMs > 0 && countedUsageMs >= limitMs
     val targetProgress = if (limitMs > 0) {
-        (usageMs.toFloat() / limitMs.toFloat()).coerceIn(0f, 1f)
+        (countedUsageMs.toFloat() / limitMs.toFloat()).coerceIn(0f, 1f)
     } else {
         0f
     }
@@ -68,6 +73,7 @@ fun RuleCard(
     )
     val details = buildList {
         if (rule.dailyLimitMinutes > 0) add(DaycapFormat.formatLimit(rule.dailyLimitMinutes))
+        if (freshToday && rule.dailyLimitMinutes > 0) add("Fresh start today")
         rule.schedules.filter { it.enabled }.forEach { schedule ->
             add(
                 "Quiet hours " + DaycapFormat.formatSchedule(
@@ -80,9 +86,9 @@ fun RuleCard(
         if (isEmpty()) add("No cap set")
     }.joinToString(" · ")
     val usageLabel = if (rule.dailyLimitMinutes > 0) {
-        DaycapFormat.formatRemaining(rule.dailyLimitMinutes, usageMs)
+        DaycapFormat.formatRemaining(rule.dailyLimitMinutes, countedUsageMs)
     } else {
-        "Used ${DaycapFormat.formatDuration(usageMs)} today"
+        "Used ${DaycapFormat.formatDuration(countedUsageMs)} today"
     }
 
     Column(

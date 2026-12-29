@@ -47,6 +47,8 @@ internal fun RuleEntity.toDomain(schedules: List<ScheduleEntity>): Rule = Rule(
     createdAtEpochMs = createdAt,
     updatedAtEpochMs = updatedAt,
     deletedAtEpochMs = deletedAt,
+    freshStartAtEpochMs = freshStartAt,
+    freshStartUsageMs = freshStartUsageMs,
 )
 
 internal fun DailyLimitSnapshotEntity.toDomain(): DailyLimitSnapshot = DailyLimitSnapshot(
@@ -57,6 +59,7 @@ internal fun DailyLimitSnapshotEntity.toDomain(): DailyLimitSnapshot = DailyLimi
     enabled = enabled,
     createdAtEpochMs = createdAt,
     updatedAtEpochMs = updatedAt,
+    baselineUsageMs = baselineUsageMs,
 )
 
 internal fun UsageDailyEntity.toDomain(): UsageDaily = UsageDaily(

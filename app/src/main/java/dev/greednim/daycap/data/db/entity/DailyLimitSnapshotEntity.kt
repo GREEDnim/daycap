@@ -15,4 +15,5 @@ data class DailyLimitSnapshotEntity(
     @ColumnInfo(name = "enabled") val enabled: Boolean,
     @ColumnInfo(name = "created_at") val createdAt: Long,
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
+    @ColumnInfo(name = "baseline_usage_ms", defaultValue = "0") val baselineUsageMs: Long = 0L,
 )

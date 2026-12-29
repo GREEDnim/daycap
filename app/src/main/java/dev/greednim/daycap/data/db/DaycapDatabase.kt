@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import dev.greednim.daycap.data.db.dao.DailyLimitSnapshotDao
 import dev.greednim.daycap.data.db.dao.EmergencyPassDao
 import dev.greednim.daycap.data.db.dao.OverlayIntervalDao
@@ -29,7 +31,7 @@ import dev.greednim.daycap.data.db.entity.UsageDailyEntity
         OverlayIntervalEntity::class,
         EmergencyPassEntity::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = true,
 )
 abstract class DaycapDatabase : RoomDatabase() {
@@ -44,11 +46,23 @@ abstract class DaycapDatabase : RoomDatabase() {
     companion object {
         const val NAME = "daycap.db"
 
+        val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE rules ADD COLUMN fresh_start_at INTEGER")
+                db.execSQL(
+                    "ALTER TABLE rules ADD COLUMN fresh_start_usage_ms INTEGER NOT NULL DEFAULT 0",
+                )
+                db.execSQL(
+                    "ALTER TABLE daily_limit_snapshots ADD COLUMN baseline_usage_ms INTEGER NOT NULL DEFAULT 0",
+                )
+            }
+        }
+
         fun build(context: Context): DaycapDatabase =
             Room.databaseBuilder(
                 context.applicationContext,
                 DaycapDatabase::class.java,
                 NAME,
-            ).build()
+            ).addMigrations(MIGRATION_1_2).build()
     }
 }

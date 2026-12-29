@@ -41,6 +41,8 @@ data class AppUsageInsight(
     val daysUnderLimit: Int,
     val daysOverLimit: Int,
     val latestLimitMinutes: Int?,
+    /** Raw usage already consumed when a fresh-start rule began, by day. */
+    val dailyBaselineUsageMs: Map<LocalDate, Long> = emptyMap(),
 ) {
     val cappedDays: Int get() = daysUnderLimit + daysOverLimit
 }
@@ -100,6 +102,7 @@ object StreakCalculator {
             .filter { it.day == day }
             .associateBy { it.packageName }
         return effectiveLimits(day, daySnapshots, rules, zoneId)
+            .mapValues { (_, limit) -> limit.minutes }
     }
 
     /** Per-day kept/broken/skipped status for [startDay]..[endDay] inclusive. */
@@ -125,8 +128,11 @@ object StreakCalculator {
             } else {
                 val limits = effectiveLimits(day, snapshotsByDay[day].orEmpty(), rules, zoneId)
                 val usage = usageByDay[day].orEmpty()
-                val overLimit = limits.any { (packageName, minutes) ->
-                    (usage[packageName] ?: 0L) > minutes.toLong() * MS_PER_MINUTE
+                val overLimit = limits.any { (packageName, limit) ->
+                    UsageBaseline.countedUsageMs(
+                        rawUsageMs = usage[packageName] ?: 0L,
+                        baselineUsageMs = limit.baselineUsageMs,
+                    ) > limit.minutes.toLong() * MS_PER_MINUTE
                 }
                 if (overLimit) DayStatus.BROKEN else DayStatus.KEPT
             }
@@ -309,6 +315,7 @@ object StreakCalculator {
     ): AppUsageInsight {
         val dailyUsage = linkedMapOf<LocalDate, Long>()
         val dailyLimits = linkedMapOf<LocalDate, Int>()
+        val dailyBaselines = linkedMapOf<LocalDate, Long>()
         for (day in context.days) {
             dailyUsage[day] = (context.usageByDay[day]?.get(packageName) ?: 0L).coerceAtLeast(0L)
             val limits = effectiveLimits(
@@ -317,14 +324,20 @@ object StreakCalculator {
                 rules = context.rules,
                 zoneId = context.zoneId,
             )
-            limits[packageName]?.let { dailyLimits[day] = it }
+            limits[packageName]?.let { limit ->
+                dailyLimits[day] = limit.minutes
+                if (limit.baselineUsageMs > 0L) dailyBaselines[day] = limit.baselineUsageMs
+            }
         }
         val totalMs = dailyUsage.values.sum()
         var under = 0
         var over = 0
         for ((day, limitMinutes) in dailyLimits) {
-            val usageMs = dailyUsage[day] ?: 0L
-            if (usageMs <= limitMinutes.toLong() * MS_PER_MINUTE) under++ else over++
+            val countedUsageMs = UsageBaseline.countedUsageMs(
+                rawUsageMs = dailyUsage[day] ?: 0L,
+                baselineUsageMs = dailyBaselines[day] ?: 0L,
+            )
+            if (countedUsageMs <= limitMinutes.toLong() * MS_PER_MINUTE) under++ else over++
         }
         val label = context.appLabels[packageName]
             ?: context.rules.firstOrNull { it.packageName == packageName }?.appName
@@ -339,6 +352,7 @@ object StreakCalculator {
             daysUnderLimit = under,
             daysOverLimit = over,
             latestLimitMinutes = dailyLimits.values.lastOrNull(),
+            dailyBaselineUsageMs = dailyBaselines,
         )
     }
 
@@ -347,11 +361,14 @@ object StreakCalculator {
         daySnapshots: Map<String, DailyLimitSnapshot>,
         rules: List<Rule>,
         zoneId: ZoneId,
-    ): Map<String, Int> {
-        val limits = linkedMapOf<String, Int>()
+    ): Map<String, EffectiveLimit> {
+        val limits = linkedMapOf<String, EffectiveLimit>()
         for ((packageName, snapshot) in daySnapshots) {
             if (snapshot.enabled && snapshot.limitMinutes > 0) {
-                limits[packageName] = snapshot.limitMinutes
+                limits[packageName] = EffectiveLimit(
+                    minutes = snapshot.limitMinutes,
+                    baselineUsageMs = snapshot.baselineUsageMs.coerceAtLeast(0L),
+                )
             }
         }
         for (rule in rules) {
@@ -359,7 +376,14 @@ object StreakCalculator {
             if (!rule.enabled || rule.dailyLimitMinutes <= 0) continue
             val createdDay = TimeMath.localDateAt(rule.createdAtEpochMs, zoneId)
             if (!createdDay.isAfter(day)) {
-                limits[rule.packageName] = rule.dailyLimitMinutes
+                limits[rule.packageName] = EffectiveLimit(
+                    minutes = rule.dailyLimitMinutes,
+                    baselineUsageMs = if (UsageBaseline.isActiveOn(rule, day, zoneId)) {
+                        rule.freshStartUsageMs.coerceAtLeast(0L)
+                    } else {
+                        0L
+                    },
+                )
             }
         }
         return limits
@@ -375,6 +399,11 @@ object StreakCalculator {
         }
         return days
     }
+
+    private data class EffectiveLimit(
+        val minutes: Int,
+        val baselineUsageMs: Long,
+    )
 
     private class InsightContext(
         val days: List<LocalDate>,

@@ -13,6 +13,7 @@ import dev.greednim.daycap.domain.BoundaryScheduler
 import dev.greednim.daycap.domain.EvaluationInput
 import dev.greednim.daycap.domain.RuleEngine
 import dev.greednim.daycap.domain.TimeMath
+import dev.greednim.daycap.domain.UsageBaseline
 import dev.greednim.daycap.domain.model.BlockDecision
 import dev.greednim.daycap.domain.model.BlockPresentation
 import dev.greednim.daycap.domain.model.EmergencyPass
@@ -234,7 +235,12 @@ class BlockCoordinator(
         val rule = rules.firstOrNull {
             it.packageName == packageName && it.enabled && it.deletedAtEpochMs == null
         }
-        val usageMs = sessionTracker.usageForPackage(packageName, nowMs)
+        val rawUsageMs = sessionTracker.usageForPackage(packageName, nowMs)
+        val usageMs = if (rule != null) {
+            UsageBaseline.countedUsageMs(rule, rawUsageMs, nowMs, zoneId())
+        } else {
+            rawUsageMs
+        }
         val pass = if (rule != null) passRepository.activePass(profile, packageName, nowMs) else null
         val decision = ruleEngine.evaluate(
             EvaluationInput(
@@ -242,7 +248,7 @@ class BlockCoordinator(
                 nowEpochMs = nowMs,
                 zoneId = zoneId(),
                 rules = rules,
-                todayUsageMs = usageMs,
+                todayUsageMs = rawUsageMs,
                 activePass = pass,
             ),
         )
@@ -259,7 +265,12 @@ class BlockCoordinator(
                     val pinnedRule = rules.firstOrNull {
                         it.packageName == pinned && it.enabled && it.deletedAtEpochMs == null
                     }
-                    val pinnedUsage = sessionTracker.usageForPackage(pinned, nowMs)
+                    val pinnedRawUsage = sessionTracker.usageForPackage(pinned, nowMs)
+                    val pinnedUsage = if (pinnedRule != null) {
+                        UsageBaseline.countedUsageMs(pinnedRule, pinnedRawUsage, nowMs, zoneId())
+                    } else {
+                        pinnedRawUsage
+                    }
                     val pinnedPass = if (pinnedRule != null) {
                         passRepository.activePass(profile, pinned, nowMs)
                     } else {

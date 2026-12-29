@@ -30,4 +30,6 @@ data class RuleEntity(
     @ColumnInfo(name = "created_at") val createdAt: Long,
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
     @ColumnInfo(name = "deleted_at") val deletedAt: Long? = null,
+    @ColumnInfo(name = "fresh_start_at") val freshStartAt: Long? = null,
+    @ColumnInfo(name = "fresh_start_usage_ms", defaultValue = "0") val freshStartUsageMs: Long = 0L,
 )

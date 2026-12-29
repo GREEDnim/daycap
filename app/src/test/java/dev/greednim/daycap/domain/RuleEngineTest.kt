@@ -163,4 +163,48 @@ class RuleEngineTest {
             ) is BlockDecision.Allow,
         )
     }
+
+    @Test
+    fun `fresh start subtracts the recorded baseline today`() {
+        val freshRule = rule(dailyLimitMinutes = 30).copy(
+            freshStartAtEpochMs = epochAt(2026, 12, 28, 10, 0),
+            freshStartUsageMs = 100 * 60_000L,
+        )
+        val afternoon = epochAt(2026, 12, 28, 11, 0)
+
+        // 110m raw - 100m baseline = 10m counted, still under the 30m cap.
+        assertTrue(
+            engine.evaluate(
+                input(rules = listOf(freshRule), usageMs = 110 * 60_000L, at = afternoon),
+            ) is BlockDecision.Allow,
+        )
+
+        // 130m raw - 100m baseline = 30m counted, reaches the cap.
+        val decision = engine.evaluate(
+            input(rules = listOf(freshRule), usageMs = 130 * 60_000L, at = afternoon),
+        )
+        val block = decision as BlockDecision.BlockLimit
+        assertEquals(30 * 60_000L, block.usageMs)
+        assertEquals(30, block.limitMinutes)
+    }
+
+    @Test
+    fun `fresh start expires at midnight and counts the full next day`() {
+        val freshRule = rule(dailyLimitMinutes = 30).copy(
+            freshStartAtEpochMs = epochAt(2026, 12, 28, 10, 0),
+            freshStartUsageMs = 100 * 60_000L,
+        )
+        val nextDay = epochAt(2026, 12, 29, 0, 0)
+
+        assertTrue(
+            engine.evaluate(
+                input(rules = listOf(freshRule), usageMs = 20 * 60_000L, at = nextDay),
+            ) is BlockDecision.Allow,
+        )
+        assertTrue(
+            engine.evaluate(
+                input(rules = listOf(freshRule), usageMs = 31 * 60_000L, at = nextDay),
+            ) is BlockDecision.BlockLimit,
+        )
+    }
 }

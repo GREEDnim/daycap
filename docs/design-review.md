@@ -43,7 +43,7 @@ captures (light, dark, font scale 1.3, animator scale 0).
 - Expanded-width navigation: signal rail appears at ≥ 600dp (`28-tablet-today.png`,
   emulator at 1600×2560 / 320 dpi); compact phone keeps the bottom bar
   (`29-phone-final-today.png`).
-- `./gradlew testDebugUnitTest lintDebug` — 73 tests pass, lint clean.
+- `./gradlew testDebugUnitTest lintDebug` — 82 tests pass, lint clean.
 
 ## Pass 4 — performance, filtering and verification
 - Top-level tab switches are instant cuts (`EnterTransition.None` / `ExitTransition.None`);
