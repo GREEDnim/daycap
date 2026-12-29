@@ -1,131 +1,123 @@
 # Daycap
 
-A calm, native Android app that enforces per-app daily limits and quiet-hour
-schedules with an immediate full-screen block. Built for personal use on a
-Nothing Phone (2a), with no account, no network permission, no polling loop,
-and no root or Device Owner requirements.
+A calm, native Android app that enforces per-app daily limits and quiet-hour schedules with an immediate full-screen block. Built for personal use on a Nothing Phone (2a), with no account, no network permission, no polling loop, and no root or Device Owner requirements.
 
-## Stack
+| Today | Insights |
+|---|---|
+| ![Today](docs/screenshots/today.png) | ![Insights](docs/screenshots/insights.png) |
+| **Onboarding** | **Strict block screen** |
+| ![Onboarding](docs/screenshots/onboarding-welcome.png) | ![Block screen](docs/screenshots/block-strict.png) |
 
-- Kotlin + Jetpack Compose for the app UI
-- Native XML Views for the accessibility overlay and strict block screen
-- Room over SQLite for structured data (profiles, rules, schedules, usage cache, overlay intervals, passes, limit snapshots)
-- DataStore Preferences for small settings and the PBKDF2 PIN hash
-- `AccessibilityService` (`typeWindowStateChanged` only) for foreground detection
-- `UsageStatsManager` for historical usage, limits, schedules, and streaks
-- Gradle + AGP, compile/target SDK 36, minSdk 29
+More captures: [`docs/screenshots/`](docs/screenshots).
 
-## Status
+## Features
 
-Milestone 4 — hardening and polish on the physical Nothing Phone (2a) — is
-complete. The app has onboarding and permission checklist, Today dashboard
-with streak card, Limits list, Insights tab with 7/30-day toggle, daily
-screen-time chart, streak dots and app breakdown, per-app detail screen,
-searchable app picker, rule/schedule editor, emergency-pass status, strict
-mode with PIN-gated changes, and a Settings screen with live diagnostics.
+- **Daily limits** — per-app minute budget, reset at local midnight. Rule cards show minutes **remaining** (and minutes over when exceeded).
+- **Quiet hours** — 15-minute steps, day selector, overnight windows; schedules are never bypassed by a pass.
+- **Instant block** — normal mode shows an accessibility overlay and sends the blocked app Home so it stops playing in the background; the overlay stays pinned until you dismiss it or the block expires.
+- **Emergency pass** — one 5-minute extension per day across all apps (daily limits only); the rule card shows a live `PASS m:ss` countdown while it is active.
+- **Strict mode** — optional 4–6 digit PIN, native `BlockActivity` hard block, pass hidden and cleared, optional auto-return Home; rule changes require the PIN.
+- **Today** — protection state first, then time tracked with the 24-cell day matrix, compact stats, and your limits with remaining time.
+- **Insights** — 7/30-day toggle, daily screen-time chart, streak history, and a searchable app breakdown (one app detail screen per app).
+- **Onboarding wizard** — Welcome → Usage access → Accessibility → Optional permissions → Start, with live permission status and required steps gating Continue.
+- **App picker** — searchable list of every launchable, blockable app (system UI, Settings, dialer, launcher and Daycap itself are excluded).
+- **Signal Dot design** — dark/light themes, custom fonts, rectilinear shapes, a 24-cell time matrix signature, a Matrix Lock adaptive icon with monochrome layer, and an animated system splash screen.
+- **Zero network** — no `INTERNET` permission, no analytics, no ads; everything is stored on-device.
 
-Verified on a **Nothing Phone (2a) (A142), Android 15 / Nothing OS 3.0**
-(`V3.0-250527-2137`):
+## Permissions
 
-- Onboarding through the real system permission UIs: Usage access,
-  Accessibility, Display over other apps, and Battery unrestricted (including
-  the direct “Let app always run in background?” prompt).
-- Normal accessibility overlay: 1-minute limit block, **Go home**, reopen
-  immediately re-blocked, 5-minute emergency pass, expiry re-block, and
-  screen-off clears / unlock re-shows the overlay.
-- Strict mode: native `BlockActivity`, **Go home** and Back to Home,
-  auto-return Home, screen-off → wake → unlock re-blocks, PIN-gated disable
-  (cancel, wrong-PIN error, correct PIN), and PIN removal.
-- Persistence and lifecycle: package update keeps rules/PIN/permissions and
-  service binding; process death auto-reconnects Accessibility and re-blocks;
-  reboot keeps rule/PIN/strict mode, auto-rebinds Accessibility, and blocks
-  again; timezone/day rollover updates Today, streak, and enforcement, then
-  restores cleanly.
-- Permissions and edge cases: Accessibility/Usage access/overlay revocation
-  warnings and recovery, Restricted settings “App info” flow, degraded strict
-  fallback to the accessibility overlay when overlay permission is missing,
-  and cached Insights/per-app history while usage access is revoked.
-- Metrics after reboot: TOTAL PSS ~113 MB (RSS ~170 MB), no crashes, no
-  `INTERNET` permission, Accessibility config `capabilities=0` with only
-  `TYPE_WINDOW_STATE_CHANGED`; block latency measured at ~0.6–1.5 s including
-  `am start` plus polling overhead.
+| Permission | Required? | Why | Where |
+|---|---|---|---|
+| **Usage access** (`PACKAGE_USAGE_STATS`) | Yes | Counts today's screen time and supplies 7/30-day history, limits, and streaks. | Settings → Special app access → Usage access → Daycap |
+| **Accessibility** | Yes | Event-driven foreground detection (`typeWindowStateChanged` only). Reads only package/class/window type — **never** window content or keystrokes. | Settings → Accessibility → Downloaded apps → Daycap |
+| **Display over other apps** | Optional | Strict mode's full-screen hard block. Normal blocking uses an accessibility overlay without it. | Settings → Special app access → Display over other apps → Daycap |
+| **Battery unrestricted** | Optional | Keeps Nothing OS from pausing the Accessibility service in the background. | Settings → Battery → Battery optimization → Daycap |
 
-Milestone 4 hardening fixes found during physical QA:
+The in-app setup wizard walks through all four; you can replay it from **Settings → Permissions → OPEN SETUP GUIDE**.
 
-- `USER_PRESENT` is sent by SystemUI’s app UID on Nothing OS; the screen
-  receiver was `RECEIVER_NOT_EXPORTED`, so screen-off left the coordinator
-  suppressed. It is now exported (protected system actions only), with a
-  300 ms keyguard retry, foreground self-healing, and a last-foreground
-  fallback so unlock always re-evaluates.
-- UsageStats last-foreground detection ignores Daycap’s own overlay/block
-  windows.
-- Battery unrestricted opens the direct system exemption prompt when not yet
-  granted, falling back to the battery-optimization list.
-- Rule save/delete purges future-day limit snapshots so a backwards
-  clock/timezone change cannot leave stale caps.
+> Sideloaded on Android 13+? If Daycap is greyed out in Accessibility, open **App info → ⋮ → Allow restricted settings** first.
 
-Also verified earlier on an Android 16 (API 36) emulator: rule
-create/edit/delete, app-picker exclusions, quiet-hours block with schedule
-boundary auto-block/unblock, once-per-day cross-app pass, strict auto-Home,
-PIN-gated rule save/delete, Today streak states, Insights 7/30-day charts and
-sparse labels, capped and uncapped app detail, service disable/re-enable,
-reboot persistence, and usage-access cached fallback. 68 JVM unit tests pass
-and Android lint reports 0 issues.
+## Build & install
 
-See [`docs/PLAN.md`](docs/PLAN.md) for the full product and architecture plan.
-
-## Build
-
-Requirements: JDK 17+ (JDK 21 is used locally) and the Android SDK with
-platform 36 and build-tools 36. Point `local.properties` at your SDK:
+Requirements: JDK 17+ (JDK 21 used locally) and the Android SDK with platform 36 and build-tools 36. Point `local.properties` at your SDK:
 
 ```properties
 sdk.dir=/path/to/Android/sdk
 ```
 
-Build the debug APK:
-
 ```bash
+# Debug APK
 ./gradlew assembleDebug
+
+# Install on a connected device / Nothing Phone (2a)
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+
+# Unit tests and Android lint
+./gradlew testDebugUnitTest lintDebug
 ```
 
-Run unit tests:
-
-```bash
-./gradlew testDebugUnitTest
-```
-
-Run Android lint:
-
-```bash
-./gradlew lintDebug
-```
-
-Install on a connected device:
-
-```bash
-adb -d install -r app/build/outputs/apk/debug/app-debug.apk
-```
+70 JVM unit tests cover rule evaluation, schedules, boundary timers, streaks, formatting, and PIN hashing; lint reports no issues.
 
 ## How it works
 
-- **Daily limits** — per-app minute budget, reset at local midnight.
-- **Schedules** — 15-minute steps, day selector, overnight windows.
-- **Emergency pass** — 5 minutes, once per day, one app, daily limits only.
-- **Strict mode** — optional 4–6 digit PIN, native `BlockActivity` hard block,
-  pass hidden and cleared, optional auto-return Home.
-- **Today & insights** — setup checklist, streak, 7/30-day charts, per-app
-  detail.
-- **Blocking** — event-driven through `AccessibilityService`, with exact
-  one-shot timers for remaining allowance, schedule boundaries, midnight, and
-  pass expiry. Normal mode uses a trusted `TYPE_ACCESSIBILITY_OVERLAY` with
-  **Go home** and **Use 5-min pass**; strict mode uses a full-screen native
-  `BlockActivity`.
+```text
+AccessibilityService (TYPE_WINDOW_STATE_CHANGED)
+  → foreground package (IME / SystemUI / own overlay filtered)
+  → SessionTracker updates live usage
+  → RuleEngine.evaluate(package, usage, now, activePass)
+      Allow        → no block
+      BlockLimit / BlockSchedule
+                   → normal: show overlay, send blocked app Home, pin overlay
+                   → strict: launch BlockActivity (or auto-Home)
+  → arm one exact Handler timer for the next boundary:
+      remaining allowance, schedule start/end, midnight, or pass expiry
+```
 
-Daycap is not tamper-proof: the user can still force-stop it, revoke
-Accessibility or Usage Access, clear app data, or uninstall it. Strict mode
-adds friction, not security.
+- **No polling loop, no foreground service, no boot receiver.** Work only happens on accessibility events, exact one-shot timers, and screen on/off/unlock.
+- **Live usage** — `UsageStatsManager` provides the baseline; locally tracked foreground sessions make limit enforcement exact despite UsageStats write lag. Time spent under a Daycap overlay is subtracted from the blocked app's usage.
+- **Normal mode block** — an accessibility overlay (`TYPE_ACCESSIBILITY_OVERLAY`, inflated once from `view_block_overlay.xml`) is shown, the blocked app is sent Home so media stops, and the overlay remains pinned above Home until **Go home** or **Use 5-min pass**. The pass closes the overlay and relaunches the app. A pass never bypasses quiet hours.
+- **Strict mode block** — `BlockActivity` is a native XML full-screen activity in its own excluded task; Back and **Go home** return Home. Enabling strict mode clears active passes; changing rules requires the PIN. Optional **Auto-return Home** calls Home immediately instead of showing the block screen.
+- **Persistence** — Room over SQLite (`profiles`, `rules`, `schedules`, `usage_daily`, `overlay_intervals`, `daily_limit_snapshots`, `emergency_passes`) and DataStore Preferences (settings + PBKDF2 PIN hash). No network code.
+- **Design** — Signal Dot system: near-black / off-white surfaces with one signal red reserved for over-limit, danger, and broken protection; Space Grotesk for UI, IBM Plex Mono with tabular figures for data; the 24-cell time matrix is the signature move; rectilinear 2–10dp shapes; navigation bar on compact widths, navigation rail at ≥600dp. Details in [`DESIGN.md`](DESIGN.md), product truth in [`PRODUCT.md`](PRODUCT.md), review notes in [`docs/design-review.md`](docs/design-review.md), and comps in [`docs/design/`](docs/design/).
+
+Daycap is not tamper-proof: the user can force-stop it, revoke permissions, clear app data, or uninstall it. Strict mode adds friction, not security. Notification shade, Quick Settings, Home/Recents, Settings, and uninstall remain reachable.
+
+## Tech stack
+
+- Kotlin 2.1.20 · AGP 8.12.0 · Gradle KSP
+- Jetpack Compose (BOM 2025.06.01, Material 3 1.3.2) for app UI; native XML Views for the overlay and strict block screen
+- Navigation Compose 2.9.1 · `androidx.core:core-splashscreen` 1.0.1
+- Room 2.7.2 · DataStore Preferences 1.1.7 · kotlinx-coroutines 1.10.2
+- minSdk 29 · target/compile SDK 36
+- No third-party runtime services, no network permission
+
+## Project layout
+
+```text
+app/src/main/
+  java/dev/greednim/daycap/
+    MainActivity.kt            # edge-to-edge Compose host + system splash
+    AppContainer.kt            # hand-rolled dependency container
+    data/                      # Room, DataStore, repositories, usage + session tracking
+    domain/                    # RuleEngine, schedules, boundary scheduler, streaks (pure Kotlin)
+    enforcement/               # AccessibilityService, OverlayController, BlockCoordinator, BlockActivity
+    platform/                  # InstalledAppsCatalog (launchable apps, non-blockable set)
+    ui/                        # Signal Dot theme, components, screens, ViewModel
+  res/
+    values/ values-night/      # shared palette + theme for Compose, overlay and block screen
+    layout/view_block_overlay.xml
+    drawable/                  # Matrix Lock icon, launcher foreground/monochrome, splash vector + AVD
+    animator/                  # splash animation targets
+    font/                      # Space Grotesk (variable), IBM Plex Mono (4 weights)
+docs/                          # PLAN.md, design-review.md, design comps, font licenses, screenshots
+.agents/skills/                # Compose + Material 3 design skills used during the redesign
+PRODUCT.md · DESIGN.md         # product context and visual system
+```
+
+## Status
+
+Milestone 4 (hardening and physical Nothing Phone (2a) QA) plus the Signal Dot redesign, Matrix Lock icon, animated splash, stepped onboarding, and enforcement/insights fixes are implemented and verified on the device (Android 16 / Nothing OS). See [`docs/PLAN.md`](docs/PLAN.md) for the original architecture plan and [`docs/design-review.md`](docs/design-review.md) for the design review log.
 
 ## License
 
-MIT — see [`LICENSE`](LICENSE).
+MIT — see [`LICENSE`](LICENSE). Bundled fonts (Space Grotesk, IBM Plex Mono) are under the SIL Open Font License 1.1 — see [`docs/font-licenses/`](docs/font-licenses).
