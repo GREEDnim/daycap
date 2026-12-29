@@ -8,7 +8,10 @@
     <string name="block_reason_schedule">Quiet hours are on right now.</string>
     <string name="block_usage_limit">0 min left today · resets at midnight</string>
     <string name="block_usage_schedule">You can open it again when quiet hours end.</string>
+    <string name="block_usage_schedule_until">Quiet hours end at %1$s.</string>
+    <string name="block_usage_limit_pass_used">0 min left today · resets at midnight\n5-minute pass used today — available again tomorrow</string>
     <string name="action_go_home">Go home</string>
-    <string name="action_use_pass">Use 5-min pass</string>
+    <string name="action_use_pass">Use 5-minute pass</string>
+    <string name="action_use_pass_confirm">Tap again to use today’s pass</string>
     <string name="accessibility_service_description">Sees which app is open so Daycap can block apps at their daily limit or during quiet hours. Daycap never reads screen content.</string>
 </resources>

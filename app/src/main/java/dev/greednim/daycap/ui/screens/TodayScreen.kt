@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.greednim.daycap.domain.ScheduleMath
 import dev.greednim.daycap.domain.StreakCalculator
 import dev.greednim.daycap.domain.UsageBaseline
 import dev.greednim.daycap.ui.AppViewModel
@@ -64,6 +65,7 @@ fun TodayScreen(
     val rules by viewModel.rules.collectAsStateWithLifecycle()
     val rulesLoaded by viewModel.rulesLoaded.collectAsStateWithLifecycle()
     val usage by viewModel.todayUsage.collectAsStateWithLifecycle()
+    val passesToday by viewModel.todayPasses.collectAsStateWithLifecycle()
     val permissions by viewModel.permissions.collectAsStateWithLifecycle()
     val diagnostics by viewModel.diagnostics.collectAsStateWithLifecycle()
     val protection by viewModel.protection.collectAsStateWithLifecycle()
@@ -112,7 +114,8 @@ fun TodayScreen(
     }
     val currentNow = LocalDateTime.now(ZoneId.systemDefault())
     val nowEpochMs = System.currentTimeMillis()
-    val anyOverLimit = rules.any { rule ->
+    val nowZone = ZoneId.systemDefault()
+    val overLimitRules = rules.filter { rule ->
         if (!rule.enabled || rule.dailyLimitMinutes <= 0) {
             false
         } else {
@@ -120,11 +123,35 @@ fun TodayScreen(
                 rule = rule,
                 rawUsageMs = usageMap[rule.packageName] ?: 0L,
                 nowEpochMs = nowEpochMs,
-                zoneId = ZoneId.systemDefault(),
+                zoneId = nowZone,
             )
             counted >= rule.dailyLimitMinutes * 60_000L
         }
     }
+    val overLimitNames = overLimitRules.map { it.appName }
+    val anyOverLimit = overLimitRules.isNotEmpty()
+    val openPass = passesToday.firstOrNull { it.isActiveAt(nowEpochMs) }
+    val activeQuietRule = rules.firstOrNull { rule ->
+        rule.enabled && rule.schedules.any { ScheduleMath.isActive(it, nowEpochMs, nowZone) }
+    }
+    val activeQuietEnd = activeQuietRule?.let { rule ->
+        rule.schedules.firstOrNull { ScheduleMath.isActive(it, nowEpochMs, nowZone) }
+            ?.let { ScheduleMath.activeEndEpochMs(it, nowEpochMs, nowZone) }
+    }
+    val exceptionLine = when {
+        openPass != null -> {
+            val appName = rules.firstOrNull { it.packageName == openPass.packageName }?.appName
+                ?: viewModel.appLabel(openPass.packageName)
+            "Pass active · $appName · until ${DaycapFormat.formatClockTime(openPass.expiresAtEpochMs)}"
+        }
+        activeQuietRule != null -> buildString {
+            append("Quiet hours · ${activeQuietRule.appName}")
+            activeQuietEnd?.let { append(" · until ${DaycapFormat.formatClockTime(it)}") }
+        }
+        anyOverLimit -> "Over limit today · ${overLimitNames.joinToString(", ")}"
+        else -> null
+    }
+    val exceptionWarning = openPass == null && activeQuietRule == null && anyOverLimit
     val streakValue = if (streak == null || !streak.hasStarted || streak.todayExempt) {
         "—"
     } else {
@@ -307,6 +334,18 @@ fun TodayScreen(
                 modifier = Modifier.weight(1f),
             )
         }
+        if (exceptionLine != null) {
+            Spacer(Modifier.height(Space.sm))
+            Text(
+                text = exceptionLine,
+                style = DaycapType.MonoLabel,
+                color = if (exceptionWarning) {
+                    DaycapTheme.extended.signal
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+            )
+        }
 
         // Today stays a status dashboard; the full rule list and editing live in Limits.
         Spacer(Modifier.height(Space.xl))
@@ -353,9 +392,9 @@ fun TodayScreen(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = when (activeCount) {
-                            0 -> "No active limits"
-                            1 -> "1 active limit"
-                            else -> "$activeCount active limits"
+                            0 -> "No active rules"
+                            1 -> "1 active rule"
+                            else -> "$activeCount active rules"
                         },
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface,
@@ -363,7 +402,7 @@ fun TodayScreen(
                     Spacer(Modifier.height(2.dp))
                     Text(
                         text = when {
-                            activeCount == 0 -> "All limits are paused. Turn one back on in Limits."
+                            activeCount == 0 -> "All rules are paused. Turn one back on in Limits."
                             pausedCount > 0 -> "$pausedCount paused. View and edit in Limits."
                             else -> "View and edit in Limits."
                         },

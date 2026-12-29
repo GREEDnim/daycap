@@ -37,23 +37,38 @@ root or Device Owner.
 - **Today matrix:** live minute tick, explicit `DAY PROGRESS` + `% of day elapsed` label, current-hour signal cell when any active rule is over limit, scope caption `Apps Daycap can block`.
 - **Settings:** technical diagnostics rows moved behind `SHOW TECHNICAL DETAILS`; blocking service + active block stay visible.
 
-## Batch 3 — Rule authoring, schedule, block screens
-- Schedule editor redesign: explicit confirm/cancel time picker (hour/minute or wheel,
-  next-day marker), day presets + Checkbox semantics + ≥48dp targets, error routing to
-  the owning section.
-- RuleEditor: fresh-start preview shows ignored earlier usage; sticky save bar;
-  save/delete snackbar + undo; disable all inputs while saving; loading error/retry.
-- App picker: truthful row summary (`1 min/day`, `Quiet hours`, `Paused`) and trimmed
-  package-noise density.
-- Copy glossary: **rule** = per-app configuration; **daily limit** / **quiet hours**
-  = its parts (replace `New limit`/`Edit limit`/`Delete limit`, picker `Limit set`,
-  Today quiet-only "active limits" count).
-- Block overlay/strict: two-tap pass confirmation + cost copy, pass-used note,
-  quiet-hours end time, bundled fonts + scroll safety + icon a11y dedupe, 5-minute
-  wording, optional compact matrix.
-- PIN dialogs: auto-focus, supporting-text errors + live region, correct Confirm
-  gating, destructive Remove PIN with strict-off warning, IME-scrollable dialogs.
-- Today exception line (over-limit app / pass countdown / quiet-hours until HH:mm).
+## Batch 3 — Rule authoring, schedule, block screens (implemented, core)
+- **Schedule editor:** Every day / Weekdays / Weekends presets; day chips use
+  Checkbox role + full day names + selected state and now allow deselecting with
+  `Pick at least one day` feedback; 48dp minimum targets; time picker now has a
+  selected preview (including `next day` / `NEXT DAY` rows), per-day 48dp rows,
+  explicit **Set** / **Cancel** buttons instead of closing on first tap.
+- **Rule editor:** schedule validation errors render in the schedule section only;
+  all schedule controls disable while saving/deleting; fresh-start switch explains
+  how much earlier usage is ignored (`Started fresh at 22:00 · 1h 45m earlier usage
+  ignored until midnight` / `earlier usage today won't count (X ignored)`);
+  `New rule / Edit rule / Save rule / Delete rule` terminology; save/delete snackbar
+  confirmation; destructive PIN styling for deletion.
+- **App picker:** rows are single-line density (`App name` + pill), show truthful
+  summary (`1 min/day`, `Quiet hours`, `Paused`, `Rule set`), button role/label.
+- **Block overlay / BlockActivity:** bundled Space Grotesk + IBM Plex Mono in XML,
+  ScrollView wrapper for short/landscape screens, trailing decorative rule removed,
+  icon `contentDescription = null`, `Use 5-minute pass` with a 3-second two-tap
+  confirmation (`Tap again to use today's pass`), pass-used note on limited blocks,
+  quiet-hours end time (`Quiet hours end at 07:00`) via `ScheduleMath.activeEndEpochMs`,
+  and `BlockDecision.BlockSchedule.endsAtEpochMs`.
+- **PIN dialogs:** auto-focus first field, scrollable dialog content, live-region
+  supporting errors, Correct Confirm gating (requires current PIN when changing),
+  destructive button for Remove PIN / Delete confirmations.
+- **Today:** single exception line under the stats (`Over limit today · Instagram`,
+  `Pass active · Instagram · until HH:mm`, `Quiet hours · App · until HH:mm`) and
+  `active rules` wording.
+- **Settings:** diagnostics disclosure (Batch 2), destructive Remove PIN dialog.
+
+Remaining clean-up candidates (carried to Batch 4): sticky save/delete bar and undo
+delete, RuleEditor loading error/retry, compact 24-cell matrix on block screens,
+per-field supporting errors in PinSetDialog, and full copy glossary sweep on older
+docs strings.
 
 ## Batch 4 — Platform polish, additions & accessibility sweep
 - Accessibility: merged row semantics/Role.Button for custom clickables, chart

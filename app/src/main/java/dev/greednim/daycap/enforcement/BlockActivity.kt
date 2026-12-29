@@ -102,7 +102,7 @@ class BlockActivity : ComponentActivity() {
         findViewById<TextView>(R.id.block_usage).text = intent.getStringExtra(EXTRA_USAGE)
 
         val iconView = findViewById<ImageView>(R.id.block_app_icon)
-        iconView.contentDescription = appName
+        iconView.contentDescription = null
         iconView.setImageDrawable(
             try {
                 packageManager.getApplicationIcon(packageName)

@@ -3,20 +3,29 @@ package dev.greednim.daycap.ui.components
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -32,6 +41,7 @@ fun PinVerifyDialog(
     title: String,
     message: String,
     confirmLabel: String = "Confirm",
+    destructive: Boolean = false,
     onDismiss: () -> Unit,
     onVerified: () -> Unit,
     verify: (String, (Boolean) -> Unit) -> Unit,
@@ -39,6 +49,11 @@ fun PinVerifyDialog(
     var pin by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(false) }
+    val focusRequester = remember { FocusRequester() }
+
+    LaunchedEffect(Unit) {
+        focusRequester.requestFocus()
+    }
 
     fun submit() {
         if (loading || pin.length !in 4..6) return
@@ -59,7 +74,10 @@ fun PinVerifyDialog(
         onDismissRequest = { if (!loading) onDismiss() },
         title = { Text(title, style = MaterialTheme.typography.titleMedium) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
                 Text(
                     text = message,
                     style = MaterialTheme.typography.bodyMedium,
@@ -75,20 +93,23 @@ fun PinVerifyDialog(
                         error = null
                     },
                     onDone = ::submit,
+                    supportingError = error,
+                    modifier = Modifier.focusRequester(focusRequester),
                 )
-                error?.let {
-                    Text(
-                        text = it,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
             }
         },
         confirmButton = {
             Button(
                 onClick = ::submit,
                 enabled = pin.length in 4..6 && !loading,
+                colors = if (destructive) {
+                    ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError,
+                    )
+                } else {
+                    ButtonDefaults.buttonColors()
+                },
             ) {
                 Text(if (loading) "Checking…" else confirmLabel)
             }
@@ -117,6 +138,11 @@ fun PinSetDialog(
     var confirmPin by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(false) }
+    val focusRequester = remember { FocusRequester() }
+
+    LaunchedEffect(Unit) {
+        focusRequester.requestFocus()
+    }
 
     fun submit() {
         if (loading) return
@@ -151,7 +177,10 @@ fun PinSetDialog(
         onDismissRequest = { if (!loading) onDismiss() },
         title = { Text(title, style = MaterialTheme.typography.titleMedium) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
                 Text(
                     text = message,
                     style = MaterialTheme.typography.bodyMedium,
@@ -167,6 +196,7 @@ fun PinSetDialog(
                             current = it
                             error = null
                         },
+                        modifier = Modifier.focusRequester(focusRequester),
                     )
                 }
                 PinField(
@@ -177,6 +207,11 @@ fun PinSetDialog(
                     onValueChange = {
                         newPin = it
                         error = null
+                    },
+                    modifier = if (!requireCurrent) {
+                        Modifier.focusRequester(focusRequester)
+                    } else {
+                        Modifier
                     },
                 )
                 PinField(
@@ -195,6 +230,7 @@ fun PinSetDialog(
                         text = it,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
                     )
                 }
             }
@@ -202,7 +238,10 @@ fun PinSetDialog(
         confirmButton = {
             Button(
                 onClick = ::submit,
-                enabled = !loading && newPin.length in 4..6 && confirmPin.length in 4..6,
+                enabled = !loading &&
+                    (!requireCurrent || current.length in 4..6) &&
+                    newPin.length in 4..6 &&
+                    confirmPin.length in 4..6,
             ) {
                 Text(if (loading) "Saving…" else confirmLabel)
             }
@@ -221,6 +260,8 @@ private fun PinField(
     isError: Boolean,
     onValueChange: (String) -> Unit,
     onDone: (() -> Unit)? = null,
+    supportingError: String? = null,
+    modifier: Modifier = Modifier,
 ) {
     OutlinedTextField(
         value = value,
@@ -237,7 +278,17 @@ private fun PinField(
             imeAction = ImeAction.Done,
         ),
         keyboardActions = KeyboardActions(onDone = { onDone?.invoke() }),
+        supportingText = if (supportingError != null) {
+            {
+                Text(
+                    text = supportingError,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
+                )
+            }
+        } else {
+            null
+        },
         shape = MaterialTheme.shapes.small,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
     )
 }

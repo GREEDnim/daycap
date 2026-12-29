@@ -23,9 +23,11 @@ import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emitAll
@@ -94,6 +96,13 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _installedAppsFailed = MutableStateFlow(false)
     val installedAppsFailed: StateFlow<Boolean> = _installedAppsFailed.asStateFlow()
+
+    private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 4)
+    val messages = _messages.asSharedFlow()
+
+    fun showMessage(message: String) {
+        _messages.tryEmit(message)
+    }
 
     private val _insights = MutableStateFlow<InsightsData?>(null)
     val insights: StateFlow<InsightsData?> = _insights.asStateFlow()

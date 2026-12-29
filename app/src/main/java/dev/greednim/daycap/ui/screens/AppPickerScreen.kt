@@ -37,11 +37,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.greednim.daycap.domain.model.Rule
 import dev.greednim.daycap.platform.InstalledApp
 import dev.greednim.daycap.ui.AppViewModel
+import dev.greednim.daycap.ui.DaycapFormat
 import dev.greednim.daycap.ui.components.AppIcon
 import dev.greednim.daycap.ui.components.DaycapTopBar
 import dev.greednim.daycap.ui.components.StatusPill
@@ -64,7 +67,7 @@ fun AppPickerScreen(
 
     LaunchedEffect(Unit) { viewModel.loadInstalledApps() }
 
-    val configured = remember(rules) { rules.map { it.packageName }.toSet() }
+    val rulesByPackage = remember(rules) { rules.associateBy { it.packageName } }
     val filtered = remember(apps, query) {
         val list = apps.orEmpty()
         val needle = query.trim()
@@ -202,7 +205,7 @@ fun AppPickerScreen(
                     items(filtered, key = { it.packageName }) { app ->
                         PickerRow(
                             app = app,
-                            configured = app.packageName in configured,
+                            rule = rulesByPackage[app.packageName],
                             onClick = { onAppSelected(app.packageName) },
                         )
                     }
@@ -215,41 +218,42 @@ fun AppPickerScreen(
 @Composable
 private fun PickerRow(
     app: InstalledApp,
-    configured: Boolean,
+    rule: Rule?,
     onClick: () -> Unit,
 ) {
+    val summary = when {
+        rule == null -> null
+        !rule.enabled -> "Paused"
+        rule.dailyLimitMinutes > 0 -> DaycapFormat.formatLimit(rule.dailyLimitMinutes)
+        rule.schedules.any { it.enabled } -> "Quiet hours"
+        else -> "Rule set"
+    }
     Column(modifier = Modifier.fillMaxWidth()) {
         HorizontalDivider(thickness = 1.dp, color = DaycapTheme.extended.hairline)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable(onClick = onClick)
+                .clickable(
+                    role = Role.Button,
+                    onClickLabel = if (rule == null) "Set up rule" else "Edit rule",
+                    onClick = onClick,
+                )
                 .padding(vertical = Space.md),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             AppIcon(packageName = app.packageName, size = 40.dp)
-            Column(
+            Text(
+                text = app.label,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
                     .weight(1f)
                     .padding(horizontal = Space.md),
-            ) {
-                Text(
-                    text = app.label,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = app.packageName,
-                    style = DaycapType.MonoCaption,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            if (configured) {
-                StatusPill("Limit set", StatusTone.NEUTRAL)
+            )
+            if (summary != null) {
+                StatusPill(summary, StatusTone.NEUTRAL)
             }
         }
     }

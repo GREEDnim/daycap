@@ -31,8 +31,19 @@ class RuleEngine(
             it.packageName == packageName && it.enabled && it.deletedAtEpochMs == null
         } ?: return BlockDecision.Allow
 
-        if (rule.schedules.any { ScheduleMath.isActive(it, input.nowEpochMs, input.zoneId) }) {
-            return BlockDecision.BlockSchedule(packageName, rule.appName)
+        val activeSchedule = rule.schedules.firstOrNull {
+            ScheduleMath.isActive(it, input.nowEpochMs, input.zoneId)
+        }
+        if (activeSchedule != null) {
+            return BlockDecision.BlockSchedule(
+                packageName = packageName,
+                appName = rule.appName,
+                endsAtEpochMs = ScheduleMath.activeEndEpochMs(
+                    activeSchedule,
+                    input.nowEpochMs,
+                    input.zoneId,
+                ),
+            )
         }
 
         if (rule.dailyLimitMinutes > 0) {

@@ -217,7 +217,6 @@ private fun RuleEditorContent(
         limitOutOfRange -> "Max 1440 minutes (24 hours)."
         showErrors && limitMissing -> "Enter minutes, or 0 for no daily limit."
         showErrors && noEffect -> "Add quiet hours or set a daily limit."
-        showErrors && scheduleInvalid -> "Start and end times must differ."
         else -> null
     }
     val limitHint = when {
@@ -238,7 +237,10 @@ private fun RuleEditorContent(
         !startFromNow -> "Today's full usage counts toward this limit."
         existingFreshToday -> "Started fresh at ${
             DaycapFormat.formatClockTime(existing?.freshStartAtEpochMs ?: existingNowMs, zoneId)
-        }. Earlier usage ignored until midnight."
+        } · ${DaycapFormat.formatDuration(existing?.freshStartUsageMs ?: 0L)} earlier usage ignored until midnight."
+        usedTodayMs > 0L -> "Earlier usage today won't count (${
+            DaycapFormat.formatDuration(usedTodayMs)
+        } ignored). Resets at midnight."
         else -> "Earlier usage today won't count. Resets at midnight."
     }
 
@@ -254,7 +256,12 @@ private fun RuleEditorContent(
             startFromNow = startFromNow && minutes > 0,
         ) { ok ->
             saving = false
-            if (ok) onDone() else actionError = "Could not save this limit. Try again."
+            if (ok) {
+                viewModel.showMessage("Rule saved")
+                onDone()
+            } else {
+                actionError = "Could not save this rule. Try again."
+            }
         }
     }
 
@@ -264,7 +271,12 @@ private fun RuleEditorContent(
         actionError = null
         viewModel.deleteRule(ruleId) { ok ->
             deleting = false
-            if (ok) onDone() else actionError = "Could not delete this limit. Try again."
+            if (ok) {
+                viewModel.showMessage("Rule deleted")
+                onDone()
+            } else {
+                actionError = "Could not delete this rule. Try again."
+            }
         }
     }
 
@@ -302,7 +314,7 @@ private fun RuleEditorContent(
             onBack = ::requestBack,
         )
         Text(
-            text = if (existing == null) "New limit" else "Edit limit",
+            text = if (existing == null) "New rule" else "Edit rule",
             style = MaterialTheme.typography.displayMedium,
             color = MaterialTheme.colorScheme.onBackground,
         )
@@ -496,6 +508,7 @@ private fun RuleEditorContent(
         EditorSection {
             ScheduleEditor(
                 state = schedule,
+                enabled = !saving && !deleting,
                 onStateChange = {
                     schedule = it
                     actionError = null
@@ -575,8 +588,7 @@ private fun RuleEditorContent(
         DaycapPrimaryButton(
             text = when {
                 saving -> "Saving…"
-                existing == null -> "Save limit"
-                else -> "Save changes"
+                else -> "Save rule"
             },
             onClick = ::requestSave,
             enabled = !saving && !deleting,
@@ -585,7 +597,7 @@ private fun RuleEditorContent(
         if (existing != null) {
             Spacer(Modifier.height(12.dp))
             DaycapOutlinedButton(
-                text = if (deleting) "Removing…" else "Delete limit",
+                text = if (deleting) "Removing…" else "Delete rule",
                 onClick = { showDeleteConfirm = true },
                 enabled = !saving && !deleting,
                 destructive = true,
@@ -598,7 +610,7 @@ private fun RuleEditorContent(
     if (showSavePin) {
         PinVerifyDialog(
             title = "Confirm change",
-            message = "Enter your PIN to save changes for $appName.",
+            message = "Enter your PIN to save this rule for $appName.",
             confirmLabel = "Save",
             onDismiss = { showSavePin = false },
             onVerified = {
@@ -613,10 +625,10 @@ private fun RuleEditorContent(
     if (showDeleteConfirm) {
         AlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
-            title = { Text("Delete limit?", style = MaterialTheme.typography.titleMedium) },
+            title = { Text("Delete rule?", style = MaterialTheme.typography.titleMedium) },
             text = {
                 Text(
-                    text = "Daycap will stop blocking $appName and remove its daily limit and quiet hours.",
+                    text = "Daycap will stop blocking $appName and remove its rule, including any daily limit and quiet hours.",
                     style = MaterialTheme.typography.bodyMedium,
                 )
             },
@@ -647,8 +659,9 @@ private fun RuleEditorContent(
     if (showDeletePin) {
         PinVerifyDialog(
             title = "Confirm delete",
-            message = "Enter your PIN to remove the limit for $appName.",
+            message = "Enter your PIN to remove this rule for $appName.",
             confirmLabel = "Delete",
+            destructive = true,
             onDismiss = { showDeletePin = false },
             onVerified = {
                 showDeletePin = false
@@ -664,7 +677,7 @@ private fun RuleEditorContent(
             title = { Text("Discard changes?", style = MaterialTheme.typography.titleMedium) },
             text = {
                 Text(
-                    text = "Your changes to this limit won't be saved.",
+                    text = "Your changes to this rule won't be saved.",
                     style = MaterialTheme.typography.bodyMedium,
                 )
             },

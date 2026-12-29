@@ -69,6 +69,23 @@ object ScheduleMath {
         return best
     }
 
+    /** Instant at which an active quiet-hours window ends, or null when not active. */
+    fun activeEndEpochMs(schedule: Schedule, nowEpochMs: Long, zoneId: ZoneId): Long? {
+        if (!isActive(schedule, nowEpochMs, zoneId)) return null
+        val zoned = Instant.ofEpochMilli(nowEpochMs).atZone(zoneId)
+        val minuteOfDay = zoned.hour * 60 + zoned.minute
+        val endDate = when {
+            schedule.startMinute < schedule.endMinute -> zoned.toLocalDate()
+            minuteOfDay >= schedule.startMinute -> zoned.toLocalDate().plusDays(1)
+            else -> zoned.toLocalDate()
+        }
+        return endDate
+            .atTime(schedule.endMinute / 60, schedule.endMinute % 60)
+            .atZone(zoneId)
+            .toInstant()
+            .toEpochMilli()
+    }
+
     /** Bitmask for a set of weekdays, ready for storage in `days_mask`. */
     fun daysMaskOf(vararg days: DayOfWeek): Int =
         days.fold(0) { mask, day -> mask or dayBit(day) }.also {

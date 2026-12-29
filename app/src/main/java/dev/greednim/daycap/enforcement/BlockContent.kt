@@ -3,6 +3,9 @@ package dev.greednim.daycap.enforcement
 import android.content.Context
 import dev.greednim.daycap.R
 import dev.greednim.daycap.domain.model.BlockDecision
+import java.time.Instant
+import java.time.ZoneId
+import java.util.Locale
 
 /** Display content shared by the accessibility overlay and strict BlockActivity. */
 data class BlockContent(
@@ -28,18 +31,32 @@ object BlockContentFactory {
                 appName = decision.appName,
                 label = label,
                 reason = context.getString(R.string.block_reason_limit, decision.limitMinutes),
-                usage = context.getString(R.string.block_usage_limit),
+                usage = if (!strict && !passAvailable) {
+                    context.getString(R.string.block_usage_limit_pass_used)
+                } else {
+                    context.getString(R.string.block_usage_limit)
+                },
                 showPass = !strict && passAvailable,
             )
 
-            is BlockDecision.BlockSchedule -> BlockContent(
-                packageName = decision.packageName,
-                appName = decision.appName,
-                label = label,
-                reason = context.getString(R.string.block_reason_schedule),
-                usage = context.getString(R.string.block_usage_schedule),
-                showPass = false,
-            )
+            is BlockDecision.BlockSchedule -> {
+                val endTime = decision.endsAtEpochMs?.let { endMs ->
+                    val time = Instant.ofEpochMilli(endMs).atZone(ZoneId.systemDefault()).toLocalTime()
+                    String.format(Locale.US, "%02d:%02d", time.hour, time.minute)
+                }
+                BlockContent(
+                    packageName = decision.packageName,
+                    appName = decision.appName,
+                    label = label,
+                    reason = context.getString(R.string.block_reason_schedule),
+                    usage = if (endTime != null) {
+                        context.getString(R.string.block_usage_schedule_until, endTime)
+                    } else {
+                        context.getString(R.string.block_usage_schedule)
+                    },
+                    showPass = false,
+                )
+            }
 
             BlockDecision.Allow -> error("Allow has no block content")
         }

@@ -83,6 +83,27 @@ class ScheduleMathTest {
     }
 
     @Test
+    fun `active end time is returned for non-overnight and overnight windows`() {
+        val daytime = schedule(9 * 60, 11 * 60, DayOfWeek.MONDAY)
+        assertEquals(
+            epochAt(2026, 12, 28, 11, 0),
+            ScheduleMath.activeEndEpochMs(daytime, epochAt(2026, 12, 28, 10, 0), UTC),
+        )
+        assertEquals(null, ScheduleMath.activeEndEpochMs(daytime, epochAt(2026, 12, 28, 12, 0), UTC))
+
+        val overnight = schedule(22 * 60, 7 * 60, DayOfWeek.MONDAY)
+        assertEquals(
+            epochAt(2026, 12, 29, 7, 0),
+            ScheduleMath.activeEndEpochMs(overnight, epochAt(2026, 12, 28, 23, 0), UTC),
+        )
+        assertEquals(
+            epochAt(2026, 12, 29, 7, 0),
+            ScheduleMath.activeEndEpochMs(overnight, epochAt(2026, 12, 29, 3, 0), UTC),
+        )
+        assertEquals(null, ScheduleMath.activeEndEpochMs(overnight, epochAt(2026, 12, 29, 7, 0), UTC))
+    }
+
+    @Test
     fun `disabled schedule has no transition and is never active`() {
         val disabled = schedule(9 * 60, 11 * 60, DayOfWeek.MONDAY, enabled = false)
         assertEquals(null, ScheduleMath.nextTransitionEpochMs(disabled, epochAt(2026, 12, 28, 8, 0), UTC))

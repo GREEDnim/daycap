@@ -163,6 +163,7 @@ sealed interface BlockDecision {
     data class BlockSchedule(
         val packageName: String,
         val appName: String,
+        val endsAtEpochMs: Long? = null,
     ) : BlockDecision
 }
 

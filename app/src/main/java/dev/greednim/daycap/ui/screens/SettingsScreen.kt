@@ -354,6 +354,7 @@ fun SettingsScreen(
             title = "Remove PIN",
             message = "Enter your current PIN to remove it.",
             confirmLabel = "Remove PIN",
+            destructive = true,
             onDismiss = { showRemovePin = false },
             onVerified = { showRemovePin = false },
             verify = viewModel::removePin,

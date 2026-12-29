@@ -35,6 +35,8 @@ class OverlayController(
     private fun inflateRoot(): View =
         LayoutInflater.from(themedContext).inflate(R.layout.view_block_overlay, null)
     private val views: Views by lazy { Views(rootView) }
+    private var passArmed = false
+    private val resetPassRunnable = Runnable { resetPassButton() }
 
     var shownPackage: String? = null
         private set
@@ -71,19 +73,42 @@ class OverlayController(
             // Window may already be gone after service disconnect or rotation.
         }
         shownPackage = null
+        rootView.removeCallbacks(resetPassRunnable)
+        passArmed = false
     }
 
     private fun bind(content: BlockContent) {
         val v = views
+        rootView.removeCallbacks(resetPassRunnable)
+        passArmed = false
         v.label.text = content.label
         v.appName.text = content.appName
         v.reason.text = content.reason
         v.usage.text = content.usage
-        v.icon.contentDescription = content.appName
+        v.icon.contentDescription = null
         v.icon.setImageDrawable(loadAppIcon(content.packageName))
         v.goHome.setOnClickListener { onGoHome() }
-        v.usePass.setOnClickListener { onUsePass() }
+        v.usePass.text = themedContext.getString(R.string.action_use_pass)
+        v.usePass.setOnClickListener { onPassTapped() }
         v.usePass.visibility = if (content.showPass) View.VISIBLE else View.GONE
+    }
+
+    private fun onPassTapped() {
+        if (!passArmed) {
+            passArmed = true
+            views.usePass.text = themedContext.getString(R.string.action_use_pass_confirm)
+            rootView.removeCallbacks(resetPassRunnable)
+            rootView.postDelayed(resetPassRunnable, PASS_CONFIRM_WINDOW_MS)
+        } else {
+            resetPassButton()
+            onUsePass()
+        }
+    }
+
+    private fun resetPassButton() {
+        passArmed = false
+        rootView.removeCallbacks(resetPassRunnable)
+        views.usePass.text = themedContext.getString(R.string.action_use_pass)
     }
 
     private fun loadAppIcon(packageName: String) = try {
@@ -122,5 +147,9 @@ class OverlayController(
         val usage: TextView = root.findViewById(R.id.block_usage)
         val goHome: Button = root.findViewById(R.id.block_go_home)
         val usePass: Button = root.findViewById(R.id.block_use_pass)
+    }
+
+    private companion object {
+        const val PASS_CONFIRM_WINDOW_MS = 3_000L
     }
 }

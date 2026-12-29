@@ -1,6 +1,7 @@
 package dev.greednim.daycap.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,11 +10,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
@@ -27,10 +30,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.greednim.daycap.domain.model.ScheduleDraft
 import dev.greednim.daycap.ui.DaycapFormat
@@ -47,7 +53,8 @@ data class ScheduleUiState(
 ) {
     val isOvernight: Boolean get() = startMinute > endMinute
     val timesValid: Boolean get() = startMinute != endMinute
-    val isValid: Boolean get() = timesValid && daysMask != 0
+    val daysValid: Boolean get() = daysMask != 0
+    val isValid: Boolean get() = timesValid && daysValid
 
     /** Null when the user has never configured a schedule for this rule. */
     fun toDraftOrNull(): ScheduleDraft? {
@@ -77,6 +84,7 @@ fun ScheduleEditor(
     state: ScheduleUiState,
     onStateChange: (ScheduleUiState) -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     var pickingStart by remember { mutableStateOf(false) }
     var pickingEnd by remember { mutableStateOf(false) }
@@ -98,6 +106,7 @@ fun ScheduleEditor(
             }
             Switch(
                 checked = state.enabled,
+                enabled = enabled,
                 modifier = Modifier.semantics { contentDescription = "Quiet hours" },
                 onCheckedChange = { checked ->
                     onStateChange(state.copy(enabled = checked, exists = state.exists || checked))
@@ -114,13 +123,36 @@ fun ScheduleEditor(
 
         if (state.enabled) {
             Spacer(Modifier.height(Space.lg))
-            DaySelector(
+            DayPresets(
                 daysMask = state.daysMask,
-                onDaysMaskChange = { onStateChange(state.copy(daysMask = it)) },
+                enabled = enabled,
+                onSelect = { onStateChange(state.copy(daysMask = it)) },
             )
             Spacer(Modifier.height(Space.md))
-            TimeRow(label = "Starts", minute = state.startMinute) { pickingStart = true }
-            TimeRow(label = "Ends", minute = state.endMinute) { pickingEnd = true }
+            DaySelector(
+                daysMask = state.daysMask,
+                enabled = enabled,
+                onDaysMaskChange = { onStateChange(state.copy(daysMask = it)) },
+            )
+            if (!state.daysValid) {
+                Spacer(Modifier.height(Space.xs))
+                Text(
+                    text = "Pick at least one day.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = DaycapTheme.extended.signal,
+                )
+            }
+            Spacer(Modifier.height(Space.md))
+            TimeRow(
+                label = "Starts",
+                minute = state.startMinute,
+                enabled = enabled,
+            ) { pickingStart = true }
+            TimeRow(
+                label = "Ends",
+                minute = state.endMinute,
+                enabled = enabled,
+            ) { pickingEnd = true }
             Spacer(Modifier.height(Space.md))
             if (!state.timesValid) {
                 Text(
@@ -128,7 +160,7 @@ fun ScheduleEditor(
                     style = MaterialTheme.typography.bodyMedium,
                     color = DaycapTheme.extended.signal,
                 )
-            } else {
+            } else if (state.daysValid) {
                 Text(
                     text = DaycapFormat.formatSchedule(
                         startMinute = state.startMinute,
@@ -153,6 +185,7 @@ fun ScheduleEditor(
         TimePickerDialog(
             title = "Start time",
             currentMinute = state.startMinute,
+            endContextStartMinute = null,
             onDismiss = { pickingStart = false },
         ) { minute ->
             pickingStart = false
@@ -163,6 +196,7 @@ fun ScheduleEditor(
         TimePickerDialog(
             title = "End time",
             currentMinute = state.endMinute,
+            endContextStartMinute = state.startMinute,
             onDismiss = { pickingEnd = false },
         ) { minute ->
             pickingEnd = false
@@ -172,10 +206,61 @@ fun ScheduleEditor(
 }
 
 private val DAY_LETTERS = listOf("M", "T", "W", "T", "F", "S", "S")
+private val DAY_NAMES = listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+
+@Composable
+private fun DayPresets(
+    daysMask: Int,
+    enabled: Boolean,
+    onSelect: (Int) -> Unit,
+) {
+    val presets = listOf(
+        "Every day" to DaycapFormat.ALL_DAYS_MASK,
+        "Weekdays" to DaycapFormat.WEEKDAYS_MASK,
+        "Weekends" to DaycapFormat.WEEKENDS_MASK,
+    )
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        presets.forEach { (label, mask) ->
+            val isSelected = daysMask == mask
+            Box(
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .clip(MaterialTheme.shapes.small)
+                    .background(
+                        if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.background,
+                    )
+                    .border(
+                        1.dp,
+                        if (isSelected) MaterialTheme.colorScheme.primary else DaycapTheme.extended.hairline,
+                        MaterialTheme.shapes.small,
+                    )
+                    .clickable(enabled = enabled) { onSelect(mask) }
+                    .semantics {
+                        role = Role.Button
+                        selected = isSelected
+                        contentDescription = "Select $label"
+                    }
+                    .padding(horizontal = Space.md),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = label,
+                    style = DaycapType.MonoLabel,
+                    color = if (isSelected) {
+                        MaterialTheme.colorScheme.onPrimary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                )
+            }
+        }
+    }
+}
 
 @Composable
 private fun DaySelector(
     daysMask: Int,
+    enabled: Boolean,
     onDaysMaskChange: (Int) -> Unit,
 ) {
     Row(
@@ -187,7 +272,7 @@ private fun DaySelector(
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .height(48.dp)
+                    .heightIn(min = 48.dp)
                     .clip(MaterialTheme.shapes.small)
                     .background(
                         if (selected) {
@@ -196,10 +281,13 @@ private fun DaySelector(
                             MaterialTheme.colorScheme.surfaceVariant
                         },
                     )
-                    .clickable {
-                        val next = daysMask xor (1 shl index)
-                        // A schedule needs at least one selected day.
-                        if (next != 0) onDaysMaskChange(next)
+                    .clickable(enabled = enabled) {
+                        onDaysMaskChange(daysMask xor (1 shl index))
+                    }
+                    .semantics {
+                        role = Role.Checkbox
+                        this.selected = selected
+                        contentDescription = DAY_NAMES[index]
                     },
                 contentAlignment = Alignment.Center,
             ) {
@@ -221,6 +309,7 @@ private fun DaySelector(
 private fun TimeRow(
     label: String,
     minute: Int,
+    enabled: Boolean,
     onClick: () -> Unit,
 ) {
     Row(
@@ -233,7 +322,12 @@ private fun TimeRow(
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f),
         )
-        OutlinedButton(onClick = onClick, shape = MaterialTheme.shapes.small) {
+        OutlinedButton(
+            onClick = onClick,
+            enabled = enabled,
+            shape = MaterialTheme.shapes.small,
+            modifier = Modifier.heightIn(min = 48.dp),
+        ) {
             Text(
                 text = DaycapFormat.formatMinuteOfDay(minute),
                 style = DaycapType.MonoLabel,
@@ -246,6 +340,7 @@ private fun TimeRow(
 private fun TimePickerDialog(
     title: String,
     currentMinute: Int,
+    endContextStartMinute: Int?,
     onDismiss: () -> Unit,
     onPick: (Int) -> Unit,
 ) {
@@ -254,47 +349,80 @@ private fun TimePickerDialog(
         initialFirstVisibleItemIndex = (currentMinute / DaycapFormat.MINUTE_STEP)
             .coerceIn(0, options.lastIndex),
     )
+    var selectedMinute by remember(currentMinute) { mutableStateOf(currentMinute) }
+    val crossesMidnight = endContextStartMinute != null && selectedMinute < endContextStartMinute
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title, style = MaterialTheme.typography.titleMedium) },
         text = {
-            LazyColumn(
-                state = listState,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(320.dp),
-            ) {
-                items(options, key = { it }) { minute ->
-                    val selected = minute == currentMinute
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(MaterialTheme.shapes.extraSmall)
-                            .background(
-                                if (selected) {
-                                    MaterialTheme.colorScheme.primary
+            Column {
+                Text(
+                    text = buildString {
+                        append("Selected ${DaycapFormat.formatMinuteOfDay(selectedMinute)}")
+                        if (crossesMidnight) append(" · next day")
+                    },
+                    style = DaycapType.MonoLabel,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Spacer(Modifier.height(Space.sm))
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(300.dp),
+                ) {
+                    items(options, key = { it }) { minute ->
+                        val selected = minute == selectedMinute
+                        val nextDay = endContextStartMinute != null && minute < endContextStartMinute
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .clip(MaterialTheme.shapes.extraSmall)
+                                .background(
+                                    if (selected) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        Color.Transparent
+                                    },
+                                )
+                                .clickable { selectedMinute = minute }
+                                .padding(horizontal = Space.md),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = DaycapFormat.formatMinuteOfDay(minute),
+                                style = DaycapType.MonoLabel,
+                                color = if (selected) {
+                                    MaterialTheme.colorScheme.onPrimary
                                 } else {
-                                    Color.Transparent
+                                    MaterialTheme.colorScheme.onSurface
                                 },
+                                modifier = Modifier.weight(1f),
                             )
-                            .clickable { onPick(minute) }
-                            .padding(horizontal = Space.md, vertical = Space.md),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = DaycapFormat.formatMinuteOfDay(minute),
-                            style = DaycapType.MonoLabel,
-                            color = if (selected) {
-                                MaterialTheme.colorScheme.onPrimary
-                            } else {
-                                MaterialTheme.colorScheme.onSurface
-                            },
-                        )
+                            if (nextDay) {
+                                Text(
+                                    text = "NEXT DAY",
+                                    style = DaycapType.MonoCaption,
+                                    color = if (selected) {
+                                        MaterialTheme.colorScheme.onPrimary
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
+                                )
+                            }
+                        }
                     }
                 }
             }
         },
         confirmButton = {
+            Button(onClick = { onPick(selectedMinute) }) {
+                Text("Set")
+            }
+        },
+        dismissButton = {
             TextButton(onClick = onDismiss) { Text("Cancel") }
         },
     )
