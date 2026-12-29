@@ -1,7 +1,5 @@
 package dev.greednim.daycap.ui.screens
 
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -19,8 +17,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.CircularProgressIndicator
@@ -122,110 +120,36 @@ fun InsightsScreen(
 
     LaunchedEffect(Unit) { viewModel.refreshInsights(force = false) }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .statusBarsPadding()
-            .verticalScroll(rememberScrollState())
-            .animateContentSize(spring(dampingRatio = 1f, stiffness = 400f))
-            .padding(horizontal = 20.dp, vertical = 16.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = "DAYCAP",
-                style = DaycapType.MonoLabel,
-                color = MaterialTheme.colorScheme.onBackground,
-            )
-            Spacer(Modifier.weight(1f))
-            StatusDot(label = "$rangeDays days", active = true)
-        }
-        Spacer(Modifier.height(Space.xl))
-        Text(
-            text = "Insights",
-            style = MaterialTheme.typography.displayMedium,
-            color = MaterialTheme.colorScheme.onBackground,
-        )
-        Text(
-            text = "Screen time and limit history for the last $rangeDays days.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(Modifier.height(Space.lg))
-        RangeToggle(
-            selectedDays = rangeDays,
-            onSelect = { rangeDays = it },
-        )
-        Spacer(Modifier.height(Space.lg))
-
-        val data = insights
-        if (data == null) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(220.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(24.dp),
-                        strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Spacer(Modifier.height(Space.md))
-                    Text(
-                        text = "LOADING HISTORY",
-                        style = DaycapType.MonoCaption,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-        } else {
-            InsightsContent(
-                data = data,
-                rangeDays = rangeDays,
-                onOpenApp = onOpenApp,
-                onOpenUsageAccess = {
-                    context.startActivity(viewModel.settingsIntent(PermissionTarget.USAGE_ACCESS))
-                },
-            )
-        }
-        Spacer(Modifier.height(Space.xl))
-    }
-}
-
-@Composable
-private fun InsightsContent(
-    data: InsightsData,
-    rangeDays: Int,
-    onOpenApp: (String) -> Unit,
-    onOpenUsageAccess: () -> Unit,
-) {
+    val data = insights
     val zone = ZoneId.systemDefault()
     val report = remember(data, rangeDays) {
-        val startDay = data.today.minusDays((rangeDays - 1).toLong())
-        StreakCalculator.insightsReport(
-            startDay = startDay,
-            endDay = data.today,
-            usageByDay = data.usageByDay,
-            snapshots = data.snapshots,
-            rules = data.rules,
-            zoneId = zone,
-            appLabels = data.appLabels,
-        )
+        data?.let {
+            StreakCalculator.insightsReport(
+                startDay = it.today.minusDays((rangeDays - 1).toLong()),
+                endDay = it.today,
+                usageByDay = it.usageByDay,
+                snapshots = it.snapshots,
+                rules = it.rules,
+                zoneId = zone,
+                appLabels = it.appLabels,
+            )
+        }
     }
     val streak = remember(data) {
-        StreakCalculator.streakSummary(
-            today = data.today,
-            usageByDay = data.usageByDay,
-            snapshots = data.snapshots,
-            rules = data.rules,
-            zoneId = zone,
-        )
+        data?.let {
+            StreakCalculator.streakSummary(
+                today = it.today,
+                usageByDay = it.usageByDay,
+                snapshots = it.snapshots,
+                rules = it.rules,
+                zoneId = zone,
+            )
+        }
     }
-    val chartDays = remember(report.days) {
-        val labels = DaycapFormat.chartDayLabels(report.days.map { it.day })
-        report.days.mapIndexed { index, day ->
+    val chartDays = remember(report) {
+        val days = report?.days.orEmpty()
+        val labels = DaycapFormat.chartDayLabels(days.map { it.day })
+        days.mapIndexed { index, day ->
             ChartDay(
                 day = day.day,
                 usageMs = day.totalMs,
@@ -233,107 +157,189 @@ private fun InsightsContent(
             )
         }
     }
-    val dotDays = remember(report.days) {
-        report.days.map { DayStreak(day = it.day, status = it.status) }
+    val dotDays = remember(report) {
+        report?.days.orEmpty().map { DayStreak(day = it.day, status = it.status) }
     }
-    val visibleApps = remember(report.apps) {
-        report.apps.filter { it.totalMs >= 60_000L }
+    val visibleApps = remember(report) {
+        report?.apps.orEmpty().filter { it.totalMs >= 60_000L }
     }
 
-    if (!data.usageAccessGranted) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .border(1.dp, DaycapTheme.extended.signal, MaterialTheme.shapes.extraSmall)
-                .background(DaycapTheme.extended.signalSoft)
-                .padding(Space.md),
-        ) {
+    LazyColumn(
+        modifier = modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .statusBarsPadding(),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
+    ) {
+        item(key = "header") {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = "Usage access is off",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = DaycapTheme.extended.signal,
-                    modifier = Modifier.weight(1f),
+                    text = "DAYCAP",
+                    style = DaycapType.MonoLabel,
+                    color = MaterialTheme.colorScheme.onBackground,
                 )
-                StatusPill("Cached data", StatusTone.WARNING)
+                Spacer(Modifier.weight(1f))
+                StatusDot(label = "$rangeDays days", active = true)
             }
-            Spacer(Modifier.height(Space.xs))
+            Spacer(Modifier.height(Space.xl))
             Text(
-                text = "Showing previously cached history only. Today's usage may be missing until " +
-                    "usage access is granted again.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = DaycapTheme.extended.signal,
+                text = "Insights",
+                style = MaterialTheme.typography.displayMedium,
+                color = MaterialTheme.colorScheme.onBackground,
             )
-            Spacer(Modifier.height(Space.xs))
-            TextButton(
-                onClick = onOpenUsageAccess,
-                contentPadding = PaddingValues(horizontal = 0.dp, vertical = 4.dp),
-            ) {
-                Text("OPEN USAGE ACCESS", style = DaycapType.MonoLabel, color = DaycapTheme.extended.signal)
+            Text(
+                text = "Screen time and limit history for the last $rangeDays days.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(Space.lg))
+            RangeToggle(
+                selectedDays = rangeDays,
+                onSelect = { rangeDays = it },
+            )
+            Spacer(Modifier.height(Space.lg))
+        }
+
+        if (data == null || report == null || streak == null) {
+            item(key = "loading") {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(220.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(24.dp),
+                            strokeWidth = 2.dp,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Spacer(Modifier.height(Space.md))
+                        Text(
+                            text = "LOADING HISTORY",
+                            style = DaycapType.MonoCaption,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        } else {
+            if (!data.usageAccessGranted) {
+                item(key = "usage-off") {
+                    UsageAccessOffCard(
+                        onOpenUsageAccess = {
+                            context.startActivity(viewModel.settingsIntent(PermissionTarget.USAGE_ACCESS))
+                        },
+                    )
+                    Spacer(Modifier.height(Space.lg))
+                }
+            }
+            item(key = "stats") {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(Space.lg),
+                ) {
+                    StatCard(
+                        label = "Average daily",
+                        value = DaycapFormat.formatDuration(report.averageDailyMs),
+                        modifier = Modifier.weight(1f),
+                    )
+                    StatCard(
+                        label = "Days all limits kept",
+                        value = if (report.applicableDays == 0) {
+                            "—"
+                        } else {
+                            "${report.keptDays} of ${report.applicableDays}"
+                        },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+            item(key = "streak") {
+                Spacer(Modifier.height(Space.xl))
+                StreakHistoryBlock(streak = streak, dotDays = dotDays)
+            }
+            item(key = "chart-header") {
+                Spacer(Modifier.height(Space.xl))
+                SectionHeader(title = "Daily screen time")
+                Spacer(Modifier.height(Space.lg))
+            }
+            item(key = "chart") {
+                UsageBarChart(days = chartDays, chartHeight = 180.dp)
+            }
+            item(key = "chart-caption") {
+                Spacer(Modifier.height(Space.md))
+                Text(
+                    text = "All tracked apps, excluding Daycap itself and time blocked under a Daycap overlay.",
+                    style = DaycapType.MonoCaption,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            item(key = "apps-header") {
+                Spacer(Modifier.height(Space.xl))
+                SectionHeader(title = "App breakdown")
+            }
+            if (visibleApps.isEmpty()) {
+                item(key = "apps-empty") {
+                    Spacer(Modifier.height(Space.lg))
+                    Text(
+                        text = "No app usage in this range",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Spacer(Modifier.height(Space.xs))
+                    Text(
+                        text = "Apps with at least a minute of screen time will appear here.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            } else {
+                items(visibleApps, key = { it.packageName }) { app ->
+                    AppBreakdownRow(
+                        app = app,
+                        onClick = { onOpenApp(app.packageName) },
+                    )
+                }
             }
         }
-        Spacer(Modifier.height(Space.lg))
+        item(key = "footer") {
+            Spacer(Modifier.height(Space.xl))
+        }
     }
+}
 
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(Space.lg),
+@Composable
+private fun UsageAccessOffCard(onOpenUsageAccess: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(1.dp, DaycapTheme.extended.signal, MaterialTheme.shapes.extraSmall)
+            .background(DaycapTheme.extended.signalSoft)
+            .padding(Space.md),
     ) {
-        StatCard(
-            label = "Average daily",
-            value = DaycapFormat.formatDuration(report.averageDailyMs),
-            modifier = Modifier.weight(1f),
-        )
-        StatCard(
-            label = "Days all limits kept",
-            value = if (report.applicableDays == 0) {
-                "—"
-            } else {
-                "${report.keptDays} of ${report.applicableDays}"
-            },
-            modifier = Modifier.weight(1f),
-        )
-    }
-
-    Spacer(Modifier.height(Space.xl))
-    StreakHistoryBlock(
-        streak = streak,
-        dotDays = dotDays,
-    )
-
-    Spacer(Modifier.height(Space.xl))
-    SectionHeader(title = "Daily screen time")
-    Spacer(Modifier.height(Space.lg))
-    UsageBarChart(days = chartDays, chartHeight = 180.dp)
-    Spacer(Modifier.height(Space.md))
-    Text(
-        text = "All tracked apps, excluding Daycap itself and time blocked under a Daycap overlay.",
-        style = DaycapType.MonoCaption,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-
-    Spacer(Modifier.height(Space.xl))
-    SectionHeader(title = "App breakdown")
-    if (visibleApps.isEmpty()) {
-        Spacer(Modifier.height(Space.lg))
-        Text(
-            text = "No app usage in this range",
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        Spacer(Modifier.height(Space.xs))
-        Text(
-            text = "Apps with at least a minute of screen time will appear here.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    } else {
-        Spacer(Modifier.height(Space.xs))
-        visibleApps.forEach { app ->
-            AppBreakdownRow(
-                app = app,
-                onClick = { onOpenApp(app.packageName) },
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = "Usage access is off",
+                style = MaterialTheme.typography.titleMedium,
+                color = DaycapTheme.extended.signal,
+                modifier = Modifier.weight(1f),
             )
+            StatusPill("Cached data", StatusTone.WARNING)
+        }
+        Spacer(Modifier.height(Space.xs))
+        Text(
+            text = "Showing previously cached history only. Today's usage may be missing until " +
+                "usage access is granted again.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = DaycapTheme.extended.signal,
+        )
+        Spacer(Modifier.height(Space.xs))
+        TextButton(
+            onClick = onOpenUsageAccess,
+            contentPadding = PaddingValues(horizontal = 0.dp, vertical = 4.dp),
+        ) {
+            Text("OPEN USAGE ACCESS", style = DaycapType.MonoLabel, color = DaycapTheme.extended.signal)
         }
     }
 }

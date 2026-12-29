@@ -1,5 +1,7 @@
 package dev.greednim.daycap.ui
 
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -93,6 +95,8 @@ private enum class TopLevelDestination(
     INSIGHTS(Routes.INSIGHTS, "Insights", Icons.Filled.DateRange),
     SETTINGS(Routes.SETTINGS, "Settings", Icons.Filled.Settings),
 }
+
+private val TOP_LEVEL_ROUTES = TopLevelDestination.entries.map { it.route }.toSet()
 
 @Composable
 fun DaycapApp(viewModel: AppViewModel) {
@@ -220,12 +224,32 @@ private fun MainShell(viewModel: AppViewModel) {
             navController = navController,
             startDestination = Routes.TODAY,
             enterTransition = {
-                fadeIn(tween(200)) + slideInHorizontally(tween(220)) { width -> width / 14 }
+                val topLevelSwitch = initialState.destination.route in TOP_LEVEL_ROUTES &&
+                    targetState.destination.route in TOP_LEVEL_ROUTES
+                if (topLevelSwitch) {
+                    EnterTransition.None
+                } else {
+                    fadeIn(tween(200)) + slideInHorizontally(tween(220)) { width -> width / 14 }
+                }
             },
-            exitTransition = { fadeOut(tween(120)) },
-            popEnterTransition = { fadeIn(tween(200)) },
+            exitTransition = {
+                val topLevelSwitch = initialState.destination.route in TOP_LEVEL_ROUTES &&
+                    targetState.destination.route in TOP_LEVEL_ROUTES
+                if (topLevelSwitch) ExitTransition.None else fadeOut(tween(120))
+            },
+            popEnterTransition = {
+                val topLevelSwitch = initialState.destination.route in TOP_LEVEL_ROUTES &&
+                    targetState.destination.route in TOP_LEVEL_ROUTES
+                if (topLevelSwitch) EnterTransition.None else fadeIn(tween(200))
+            },
             popExitTransition = {
-                fadeOut(tween(140)) + slideOutHorizontally(tween(160)) { width -> width / 14 }
+                val topLevelSwitch = initialState.destination.route in TOP_LEVEL_ROUTES &&
+                    targetState.destination.route in TOP_LEVEL_ROUTES
+                if (topLevelSwitch) {
+                    ExitTransition.None
+                } else {
+                    fadeOut(tween(140)) + slideOutHorizontally(tween(160)) { width -> width / 14 }
+                }
             },
             modifier = Modifier
                 .weight(1f)
