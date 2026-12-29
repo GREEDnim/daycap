@@ -16,7 +16,9 @@ class InstalledAppsCatalog(private val context: Context) {
     fun launchableApps(excludeNonBlockable: Boolean = true): List<InstalledApp> {
         val pm = appContext.packageManager
         val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-        val activities = pm.queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY)
+        // No MATCH_DEFAULT_ONLY: many launcher filters (e.g. Instagram) omit
+        // CATEGORY_DEFAULT and would silently disappear from the picker.
+        val activities = pm.queryIntentActivities(intent, 0)
         val excluded = if (excludeNonBlockable) nonBlockablePackages() else emptySet()
         return activities
             .map { info ->
