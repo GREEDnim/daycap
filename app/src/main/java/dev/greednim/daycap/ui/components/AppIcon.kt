@@ -9,7 +9,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -20,6 +24,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import java.util.Locale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @Composable
 fun AppIcon(
@@ -28,11 +34,19 @@ fun AppIcon(
     size: Dp = 44.dp,
 ) {
     val context = LocalContext.current
-    val bitmap = remember(packageName) { AppIconCache.load(context, packageName) }
+    // Decode icons off the main thread: lists like Insights can show 60+ apps.
+    var bitmap by remember(packageName) { mutableStateOf(AppIconCache.peek(packageName)) }
+    LaunchedEffect(packageName) {
+        if (bitmap == null) {
+            bitmap = withContext(Dispatchers.Default) {
+                AppIconCache.load(context.applicationContext, packageName)
+            }
+        }
+    }
     val shape = RoundedCornerShape(size * 0.28f)
     if (bitmap != null) {
         Image(
-            bitmap = bitmap,
+            bitmap = bitmap!!,
             contentDescription = null,
             modifier = modifier
                 .size(size)
@@ -57,9 +71,14 @@ fun AppIcon(
 
 private object AppIconCache {
     private val icons = mutableMapOf<String, ImageBitmap?>()
+    private val lock = Any()
+
+    fun peek(packageName: String): ImageBitmap? = synchronized(lock) { icons[packageName] }
 
     fun load(context: Context, packageName: String): ImageBitmap? {
-        if (icons.containsKey(packageName)) return icons[packageName]
+        synchronized(lock) {
+            if (icons.containsKey(packageName)) return icons[packageName]
+        }
         val bitmap = try {
             context.packageManager.getApplicationIcon(packageName)
                 .toBitmap(96, 96)
@@ -67,7 +86,7 @@ private object AppIconCache {
         } catch (_: Exception) {
             null
         }
-        icons[packageName] = bitmap
+        synchronized(lock) { icons[packageName] = bitmap }
         return bitmap
     }
 }

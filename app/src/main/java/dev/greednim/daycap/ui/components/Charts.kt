@@ -24,7 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -84,7 +84,12 @@ fun UsageBarChart(
     val hasLimit = days.any { it.limitMinutes != null }
     // One authored moment: bars grow from the baseline when the range changes.
     val growth = remember { Animatable(1f) }
+    var firstComposition by remember { mutableStateOf(true) }
     LaunchedEffect(days) {
+        if (firstComposition) {
+            firstComposition = false
+            return@LaunchedEffect
+        }
         growth.snapTo(0f)
         growth.animateTo(1f, tween(durationMillis = 420, easing = FastOutSlowInEasing))
     }

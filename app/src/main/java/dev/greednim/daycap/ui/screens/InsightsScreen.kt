@@ -236,6 +236,9 @@ private fun InsightsContent(
     val dotDays = remember(report.days) {
         report.days.map { DayStreak(day = it.day, status = it.status) }
     }
+    val visibleApps = remember(report.apps) {
+        report.apps.filter { it.totalMs >= 60_000L }
+    }
 
     if (!data.usageAccessGranted) {
         Column(
@@ -311,22 +314,22 @@ private fun InsightsContent(
 
     Spacer(Modifier.height(Space.xl))
     SectionHeader(title = "App breakdown")
-    if (report.apps.isEmpty()) {
+    if (visibleApps.isEmpty()) {
         Spacer(Modifier.height(Space.lg))
         Text(
-            text = "No app usage yet",
+            text = "No app usage in this range",
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface,
         )
         Spacer(Modifier.height(Space.xs))
         Text(
-            text = "Apps you use will appear here once usage history is available.",
+            text = "Apps with at least a minute of screen time will appear here.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     } else {
         Spacer(Modifier.height(Space.xs))
-        report.apps.forEach { app ->
+        visibleApps.forEach { app ->
             AppBreakdownRow(
                 app = app,
                 onClick = { onOpenApp(app.packageName) },
@@ -455,6 +458,11 @@ private fun AppBreakdownRow(
                 overflow = TextOverflow.Ellipsis,
             )
         }
+        val avgLabel = if (app.averageMs < 60_000L) {
+            "<1m"
+        } else {
+            DaycapFormat.formatDuration(app.averageMs)
+        }
         Column(horizontalAlignment = Alignment.End) {
             Text(
                 text = DaycapFormat.formatDuration(app.totalMs),
@@ -463,7 +471,7 @@ private fun AppBreakdownRow(
                 maxLines = 1,
             )
             Text(
-                text = "AVG ${DaycapFormat.formatDuration(app.averageMs)}/DAY",
+                text = "AVG $avgLabel/DAY",
                 style = DaycapType.MonoCaption,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
