@@ -10,8 +10,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
@@ -88,9 +88,12 @@ fun TodayScreen(
     }
     val strictOverlayMissing = currentSettings.isStrictArmed && !permissions.overlayGranted
     val needsAttention = !protection.blockingActive || protection.degraded || strictOverlayMissing
+    val overlayReady = permissions.overlayGranted || !currentSettings.isStrictArmed
+    val setupComplete = permissions.blockingReady && overlayReady && diagnostics.serviceConnected
     val today = usage?.day ?: LocalDate.now()
     val usageMap = usage?.usageByPackage.orEmpty()
     val totalMs = usageMap.values.sum()
+    val limitedMs = rules.sumOf { usageMap[it.packageName] ?: 0L }
     val sortedRules = remember(rules, usageMap) {
         rules.sortedWith(
             compareByDescending<Rule> { it.enabled }
@@ -101,6 +104,21 @@ fun TodayScreen(
     val dayProgress = remember(today) {
         val now = java.time.LocalDateTime.now(ZoneId.systemDefault())
         (now.hour * 60 + now.minute) / (24f * 60f)
+    }
+    val statusLabel = when {
+        needsAttention -> "PROTECTION OFF"
+        currentSettings.isStrictArmed -> "PROTECTED · STRICT"
+        else -> "PROTECTED · STANDARD"
+    }
+    val streakValue = if (streak == null || !streak.hasStarted) {
+        "—"
+    } else {
+        DaycapFormat.formatDays(streak.currentStreak)
+    }
+    val streakCaption = when {
+        streak == null || !streak.hasStarted -> "No limit yet"
+        streak.todayKept == true -> "Best ${DaycapFormat.formatDays(streak.bestStreak)} · kept today"
+        else -> "Over limit today · best ${DaycapFormat.formatDays(streak.bestStreak)}"
     }
 
     Column(
@@ -121,10 +139,7 @@ fun TodayScreen(
                 color = MaterialTheme.colorScheme.onBackground,
             )
             Spacer(Modifier.weight(1f))
-            StatusDot(
-                label = if (currentSettings.isStrictArmed) "STRICT" else "STANDARD",
-                active = !needsAttention,
-            )
+            StatusDot(label = statusLabel, active = !needsAttention)
         }
 
         Spacer(Modifier.height(Space.xl))
@@ -139,28 +154,9 @@ fun TodayScreen(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
-        // Signature move: large tabular readout + 24-cell time matrix.
-        Spacer(Modifier.height(Space.xl))
-        HorizontalDivider(thickness = 1.dp, color = DaycapTheme.extended.hairline)
-        Spacer(Modifier.height(Space.md))
-        Text(
-            text = "TIME TRACKED TODAY",
-            style = DaycapType.MonoCaption,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(Modifier.height(Space.sm))
-        Text(
-            text = DaycapFormat.formatDuration(totalMs),
-            style = MaterialTheme.typography.displayLarge,
-            color = MaterialTheme.colorScheme.onBackground,
-            maxLines = 1,
-        )
-        Spacer(Modifier.height(Space.md))
-        TimeMatrix(progress = dayProgress)
-        Spacer(Modifier.height(Space.xl))
-
-        // Protection state: one signal row, not a nested card with duplicate labels.
+        // Protection problem / setup stay first so broken enforcement is never buried.
         if (needsAttention) {
+            Spacer(Modifier.height(Space.lg))
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -199,55 +195,10 @@ fun TodayScreen(
                     )
                 }
             }
-        } else {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                StatusDot(label = "PROTECTION ACTIVE", active = true)
-                Spacer(Modifier.weight(1f))
-                Text(
-                    text = if (currentSettings.isStrictArmed) "Strict enforcement" else "Overlay enforcement",
-                    style = DaycapType.MonoCaption,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            HorizontalDivider(
-                modifier = Modifier.padding(top = Space.md),
-                thickness = 1.dp,
-                color = DaycapTheme.extended.hairline,
-            )
         }
 
-        Spacer(Modifier.height(Space.xl))
-
-        val overlayReady = permissions.overlayGranted || !currentSettings.isStrictArmed
-        val setupComplete = permissions.blockingReady &&
-            overlayReady &&
-            diagnostics.serviceConnected
-        if (setupComplete) {
-            Text(
-                text = "SETUP COMPLETE",
-                style = DaycapType.MonoLabel,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.height(Space.xs))
-            Text(
-                text = when {
-                    currentSettings.isStrictArmed && !permissions.ignoringBatteryOptimizations ->
-                        "Strict mode is ready. Battery exemption is optional."
-                    !permissions.ignoringBatteryOptimizations && !permissions.overlayGranted ->
-                        "Required permissions are ready. Overlay and battery exemption are optional."
-                    !permissions.ignoringBatteryOptimizations ->
-                        "Required permissions are ready. Battery exemption is optional."
-                    !permissions.overlayGranted ->
-                        "Required permissions are ready. Overlay is optional unless you enable strict mode."
-                    else -> "All permissions and battery exemption are ready."
-                },
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        } else {
+        if (!setupComplete) {
+            Spacer(Modifier.height(Space.lg))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -255,7 +206,7 @@ fun TodayScreen(
                 Text(
                     text = "FINISH SETUP",
                     style = DaycapType.MonoLabel,
-                    color = DaycapTheme.extended.signal,
+                    color = if (needsAttention) DaycapTheme.extended.signal else MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.weight(1f),
                 )
                 StatusPill("Action needed", StatusTone.WARNING)
@@ -266,7 +217,7 @@ fun TodayScreen(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Spacer(Modifier.height(Space.md))
+            Spacer(Modifier.height(Space.sm))
             PermissionChecklist(
                 permissions = permissions,
                 strictArmed = currentSettings.isStrictArmed,
@@ -279,95 +230,55 @@ fun TodayScreen(
             )
         }
 
-        if (streak != null) {
-            Spacer(Modifier.height(Space.xl))
-            HorizontalDivider(thickness = 1.dp, color = DaycapTheme.extended.hairline)
-            Spacer(Modifier.height(Space.md))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = "STREAK",
-                    style = DaycapType.MonoLabel,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f),
-                )
-                when {
-                    !streak.hasStarted -> StatusPill("Not started", StatusTone.NEUTRAL)
-                    streak.todayKept == true -> StatusPill("Kept today", StatusTone.POSITIVE)
-                    else -> StatusPill("Over limit today", StatusTone.WARNING)
-                }
-            }
-            Spacer(Modifier.height(Space.md))
-            if (!streak.hasStarted) {
-                Text(
-                    text = "Add an enabled daily limit to start a streak. A day counts when every limited app stays at or under its cap.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            } else {
-                Row(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "CURRENT STREAK",
-                            style = DaycapType.MonoCaption,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            text = DaycapFormat.formatDays(streak.currentStreak),
-                            style = DaycapType.TabularStat,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                    }
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "BEST · 60 DAYS",
-                            style = DaycapType.MonoCaption,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            text = DaycapFormat.formatDays(streak.bestStreak),
-                            style = DaycapType.TabularStat,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                    }
-                }
-                Spacer(Modifier.height(Space.sm))
-                Text(
-                    text = when {
-                        streak.todayKept != true ->
-                            "A daily limit was exceeded today, so the current streak is 0. Tomorrow starts fresh."
-                        streak.currentStreak <= 1 ->
-                            "Today is kept. Every limited app is under its cap."
-                        else ->
-                            "Every limited app is under its cap today. Keep the run going."
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+        // Signature hero: today's tracked time + 24-cell day matrix.
+        Spacer(Modifier.height(Space.xl))
+        HorizontalDivider(thickness = 1.dp, color = DaycapTheme.extended.hairline)
+        Spacer(Modifier.height(Space.md))
+        Text(
+            text = "TIME TRACKED TODAY",
+            style = DaycapType.MonoCaption,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(Space.sm))
+        Text(
+            text = DaycapFormat.formatDuration(totalMs),
+            style = MaterialTheme.typography.displayLarge,
+            color = MaterialTheme.colorScheme.onBackground,
+            maxLines = 1,
+        )
+        Spacer(Modifier.height(Space.md))
+        TimeMatrix(progress = dayProgress)
+
+        // Compact summary: limited-app time + streak.
+        Spacer(Modifier.height(Space.xl))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(Space.lg),
+        ) {
+            StatCard(
+                label = "In limited apps",
+                value = DaycapFormat.formatDuration(limitedMs),
+                modifier = Modifier.weight(1f),
+            )
+            StatCard(
+                label = "Streak",
+                value = streakValue,
+                caption = streakCaption,
+                modifier = Modifier.weight(1f),
+            )
         }
 
+        // Limits are the main action on the page.
         Spacer(Modifier.height(Space.xl))
-        val limitedMs = rules.sumOf { usageMap[it.packageName] ?: 0L }
-        StatCard(
-            label = "In limited apps",
-            value = DaycapFormat.formatDuration(limitedMs),
-            modifier = Modifier.fillMaxWidth(),
-        )
-
-        Spacer(Modifier.height(Space.xl))
-
         SectionHeader(
             title = "Your limits",
             actionLabel = "Add app",
             onAction = onAddLimit,
         )
+        Spacer(Modifier.height(Space.xs))
 
         if (sortedRules.isEmpty()) {
+            Spacer(Modifier.height(Space.sm))
             DaycapCard {
                 Text(
                     text = "No limits yet",
@@ -384,15 +295,13 @@ fun TodayScreen(
                 DaycapPrimaryButton(text = "Choose an app", onClick = onAddLimit)
             }
         } else {
-            Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
-                sortedRules.forEach { rule ->
-                    RuleCard(
-                        rule = rule,
-                        usageMs = usageMap[rule.packageName] ?: 0L,
-                        pass = passesToday.firstOrNull { it.packageName == rule.packageName },
-                        onClick = { onOpenRule(rule.packageName) },
-                    )
-                }
+            sortedRules.forEach { rule ->
+                RuleCard(
+                    rule = rule,
+                    usageMs = usageMap[rule.packageName] ?: 0L,
+                    pass = passesToday.firstOrNull { it.packageName == rule.packageName },
+                    onClick = { onOpenRule(rule.packageName) },
+                )
             }
         }
 

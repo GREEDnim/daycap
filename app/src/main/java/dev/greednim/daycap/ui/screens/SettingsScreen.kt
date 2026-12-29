@@ -102,6 +102,13 @@ fun SettingsScreen(
                 context.startActivity(viewModel.settingsIntent(PermissionTarget.APP_DETAILS))
             },
         )
+        Spacer(Modifier.height(Space.sm))
+        TextButton(
+            onClick = { viewModel.reopenOnboarding() },
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 0.dp, vertical = 4.dp),
+        ) {
+            Text("OPEN SETUP GUIDE", style = DaycapType.MonoLabel)
+        }
 
         Spacer(Modifier.height(Space.xl))
         SectionHeader(title = "Strict mode")
