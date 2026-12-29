@@ -2,6 +2,8 @@
 
 A calm, native Android app that enforces per-app daily limits and quiet-hour schedules with an immediate full-screen block. Built for personal use on a Nothing Phone (2a), with no account, no network permission, no polling loop, and no root or Device Owner requirements.
 
+**Download:** [Daycap v0.1.0 APK](https://github.com/GREEDnim/daycap/releases/tag/v0.1.0) · [All releases](https://github.com/GREEDnim/daycap/releases)
+
 | Today | Insights |
 |---|---|
 | ![Today](docs/screenshots/today.png) | ![Insights](docs/screenshots/insights.png) |
@@ -10,7 +12,7 @@ A calm, native Android app that enforces per-app daily limits and quiet-hour sch
 | **Strict block screen** | **Settings** |
 | ![Strict block screen](docs/screenshots/block-strict.png) | ![Settings](docs/screenshots/settings.png) |
 
-More captures: [`docs/screenshots/`](docs/screenshots).
+More captures: [`docs/screenshots/`](docs/screenshots) — including [Settings: test & export](docs/screenshots/settings-data.png).
 
 ## Features
 
@@ -55,9 +57,14 @@ sdk.dir=/path/to/Android/sdk
 # Install on a connected device / Nothing Phone (2a)
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 
+# Release APK (unsigned by default; sign before distributing)
+./gradlew assembleRelease
+
 # Unit tests and Android lint
 ./gradlew testDebugUnitTest lintDebug
 ```
+
+Prebuilt APKs are attached to [GitHub Releases](https://github.com/GREEDnim/daycap/releases). The v0.1.0 APK is a release build signed with the Android debug keystore so it installs over existing debug/sideload builds.
 
 92 JVM unit tests cover rule evaluation, schedules, boundary timers, streaks, fresh-start usage baselines, overlay accounting, usage filtering, formatting, and PIN hashing; lint reports no issues.
 
@@ -119,7 +126,7 @@ PRODUCT.md · DESIGN.md         # product context and visual system
 
 ## Status
 
-Milestone 4 (hardening and physical Nothing Phone (2a) QA) plus the Signal Dot redesign, Matrix Lock icon, animated splash, stepped onboarding, and enforcement/insights fixes are implemented and verified on the device (Android 16 / Nothing OS). See [`docs/PLAN.md`](docs/PLAN.md) for the original architecture plan, [`docs/design-review.md`](docs/design-review.md) for the design review log, and [`docs/qa-enforcement.md`](docs/qa-enforcement.md) for live enforcement checks.
+**v0.1.0** is the first tagged release (see [GitHub Releases](https://github.com/GREEDnim/daycap/releases)). Milestone 4 hardening and physical Nothing Phone (2a) QA, the Signal Dot redesign, Matrix Lock icon, animated splash, stepped onboarding, enforcement/insights fixes, and UI audit batches 1–4 (rules/schedules/blocks/PIN, accessibility, Yesterday recap, Test block screen, JSON export, and static shortcuts) are implemented and verified on the device (Android 16 / Nothing OS). See [`docs/PLAN.md`](docs/PLAN.md) for the architecture and implementation log, [`docs/design-review.md`](docs/design-review.md) for the design review, and [`docs/qa-enforcement.md`](docs/qa-enforcement.md) for live enforcement checks.
 
 ## License
 
