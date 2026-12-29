@@ -6,14 +6,24 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.DateRange
@@ -33,6 +43,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -53,6 +67,7 @@ import dev.greednim.daycap.ui.screens.SettingsScreen
 import dev.greednim.daycap.ui.screens.TodayScreen
 import dev.greednim.daycap.ui.theme.DaycapTheme
 import dev.greednim.daycap.ui.theme.DaycapType
+import dev.greednim.daycap.ui.theme.Space
 
 private object Routes {
     const val TODAY = "today"
@@ -117,12 +132,14 @@ private fun MainShell(viewModel: AppViewModel) {
     val topLevelRoutes = TopLevelDestination.entries.map { it.route }.toSet()
     val showBottomBar = currentRoute == null || currentRoute in topLevelRoutes
 
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+    val expanded = maxWidth >= 600.dp
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
-            if (showBottomBar) {
+            if (showBottomBar && !expanded) {
                 NavigationBar(
                     containerColor = MaterialTheme.colorScheme.surface,
                     tonalElevation = 0.dp,
@@ -182,7 +199,24 @@ private fun MainShell(viewModel: AppViewModel) {
             }
         },
     ) { innerPadding ->
-        NavHost(
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
+        ) {
+            if (expanded) {
+                SignalNavRail(
+                    currentRoute = currentRoute,
+                    onSelect = { navController.navigateTopLevel(it) },
+                )
+                Box(
+                    modifier = Modifier
+                        .width(1.dp)
+                        .fillMaxHeight()
+                        .background(DaycapTheme.extended.hairline),
+                )
+            }
+            NavHost(
             navController = navController,
             startDestination = Routes.TODAY,
             enterTransition = {
@@ -194,8 +228,8 @@ private fun MainShell(viewModel: AppViewModel) {
                 fadeOut(tween(140)) + slideOutHorizontally(tween(160)) { width -> width / 14 }
             },
             modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
+                .weight(1f)
+                .fillMaxHeight(),
         ) {
             composable(Routes.TODAY) {
                 TodayScreen(
@@ -259,6 +293,82 @@ private fun MainShell(viewModel: AppViewModel) {
                     packageName = packageName,
                     onBack = { navController.popBackStack() },
                 )
+            }
+        }
+        }
+    }
+    }
+}
+
+@Composable
+private fun SignalNavRail(
+    currentRoute: String?,
+    onSelect: (TopLevelDestination) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxHeight()
+            .background(MaterialTheme.colorScheme.surface)
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .width(88.dp)
+            .padding(vertical = Space.md),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Space.sm),
+    ) {
+        TopLevelDestination.entries.forEach { destination ->
+            val selected = currentRoute == destination.route
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 64.dp)
+                    .clickable { onSelect(destination) }
+                    .semantics {
+                        role = Role.Tab
+                        this.selected = selected
+                    }
+                    .padding(vertical = Space.xs),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(28.dp)
+                        .background(
+                            if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = destination.icon,
+                        contentDescription = null,
+                        tint = if (selected) {
+                            MaterialTheme.colorScheme.onPrimary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                    )
+                }
+                Spacer(Modifier.height(Space.xs))
+                Text(
+                    text = destination.label.uppercase(),
+                    style = DaycapType.MonoCaption,
+                    color = if (selected) {
+                        MaterialTheme.colorScheme.onSurface
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    maxLines = 1,
+                )
+                if (selected) {
+                    Spacer(Modifier.height(3.dp))
+                    Box(
+                        modifier = Modifier
+                            .size(width = 16.dp, height = 2.dp)
+                            .background(DaycapTheme.extended.dotOn),
+                    )
+                }
             }
         }
     }

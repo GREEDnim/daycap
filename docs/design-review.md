@@ -40,11 +40,15 @@ captures (light, dark, font scale 1.3, animator scale 0).
 - Strict `BlockActivity` captured in night (`26-block-strict-night.png`) and day
   (`27-block-strict-day.png`) by launching it directly from a temporary
   exported-manifest build, then restoring the manifest.
+- Expanded-width navigation: signal rail appears at ≥ 600dp (`28-tablet-today.png`,
+  emulator at 1600×2560 / 320 dpi); compact phone keeps the bottom bar
+  (`29-phone-final-today.png`).
 - `./gradlew testDebugUnitTest lintDebug` — 68 tests pass, lint clean.
 
 ## Not verified
 - Live enforcement overlay inside `DaycapAccessibilityService` (Android's restricted
   settings reset the adb-granted Accessibility toggle; the XML view is shared with
   `BlockActivity` and was verified there).
-- TalkBack traversal, RTL, tablet/expanded-width navigation.
+- TalkBack traversal, RTL, physical tablet/foldable hardware (rail only checked on a
+  resized emulator).
 - M3 Expressive (`material3 1.5.0`) upgrades — deferred; current build stays on 1.3.2.
