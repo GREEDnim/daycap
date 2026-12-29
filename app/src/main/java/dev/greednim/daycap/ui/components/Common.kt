@@ -61,7 +61,7 @@ fun DaycapCard(
     }
 }
 
-/** Ruled metric block — no boxed card, tabular mono numerals. */
+/** Ruled metric block — no boxed card, tabular mono numerals. Callers draw the shared full-width rule above the row. */
 @Composable
 fun StatCard(
     label: String,
@@ -70,11 +70,6 @@ fun StatCard(
     caption: String? = null,
 ) {
     Column(modifier = modifier) {
-        HorizontalDivider(
-            thickness = 1.dp,
-            color = DaycapTheme.extended.hairline,
-        )
-        Spacer(Modifier.height(Space.md))
         Text(
             text = label.uppercase(),
             style = DaycapType.MonoCaption,

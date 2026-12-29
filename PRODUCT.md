@@ -30,7 +30,7 @@ Event-driven, no polling loop and no foreground service: exact one-shot timers p
 **Operate.** Familiarity is a feature. The visual world contributes type, palette, density, and one signature move — never the navigation model or controls. Signature move should live on Today / the block screen and explain time or limits; motion confirms state and never delays a block.
 
 ## Key screens
-- Today (default landing: protection state, setup, streak, tracked time, active rules)
+- Today (default landing: protection state, setup, streak, tracked time, compact limits summary)
 - Limits (rule list, add app)
 - Insights (7/30-day toggle, chart, streak dots, app breakdown)
 - Settings (permissions, strict mode, PIN, diagnostics)

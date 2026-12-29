@@ -19,7 +19,7 @@ More captures: [`docs/screenshots/`](docs/screenshots).
 - **Instant block** — normal mode shows an accessibility overlay and sends the blocked app Home so it stops playing in the background; the overlay stays pinned until you dismiss it or the block expires.
 - **Emergency pass** — one 5-minute extension per day across all apps (daily limits only); the rule card shows a live `PASS m:ss` countdown while it is active.
 - **Strict mode** — optional 4–6 digit PIN, native `BlockActivity` hard block, pass hidden and cleared, optional auto-return Home; rule changes require the PIN.
-- **Today** — protection state first, then time tracked with the 24-cell day matrix, compact stats, and your limits with remaining time.
+- **Today** — protection state first, then time tracked with the 24-cell day matrix, compact stats, and a concise limits summary that opens the Limits tab.
 - **Insights** — 7/30-day toggle, daily screen-time chart, streak history, and a searchable app breakdown (one app detail screen per app). System surfaces Daycap cannot block (launcher, System UI, Settings, dialer, installers) are excluded from tracked totals and breakdowns; raw usage is still recorded and enforced.
 - **Onboarding wizard** — Welcome → Usage access → Accessibility → Optional permissions → Start, with live permission status and required steps gating Continue.
 - **App picker** — searchable list of every launchable, blockable app (system UI, Settings, dialer, launcher and Daycap itself are excluded).

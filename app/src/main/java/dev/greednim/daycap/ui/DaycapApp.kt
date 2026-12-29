@@ -259,9 +259,7 @@ private fun MainShell(viewModel: AppViewModel) {
                 TodayScreen(
                     viewModel = viewModel,
                     onAddLimit = { navController.navigate(Routes.PICKER) },
-                    onOpenRule = { packageName ->
-                        navController.navigate(Routes.rule(packageName))
-                    },
+                    onOpenLimits = { navController.navigateTopLevel(TopLevelDestination.LIMITS) },
                 )
             }
             composable(Routes.LIMITS) {

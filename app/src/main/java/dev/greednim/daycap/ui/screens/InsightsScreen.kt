@@ -235,6 +235,8 @@ fun InsightsScreen(
                 }
             }
             item(key = "stats") {
+                HorizontalDivider(thickness = 1.dp, color = DaycapTheme.extended.hairline)
+                Spacer(Modifier.height(Space.md))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(Space.lg),

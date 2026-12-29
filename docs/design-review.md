@@ -82,6 +82,15 @@ captures (light, dark, font scale 1.3, animator scale 0).
   “Tap a permission to open its settings page” cue.
 - `DESIGN.md` content guidance updated accordingly; onboarding screenshots refreshed.
 
+## Today / Limits split + continuous rules
+- Today is now a status dashboard: protection, time tracked + matrix, stats, and a
+  compact Limits summary row (`N active limits` / `No active limits`, paused count,
+  Manage label + chevron) that opens the Limits tab; the full editable `RuleCard`
+  list lives only in Limits.
+- Stat rows (Today, Insights, AppInsights) draw one continuous full-width rule above
+  the pair of columns instead of each `StatCard` drawing its own split rule.
+- Chart grid lines remain plot-area-only by design.
+
 ## Not verified
 - Full TalkBack gesture traversal of onboarding, chart and overlay (focus rendering
   and labels audited; gesture-by-gesture pass pending).

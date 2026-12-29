@@ -2,6 +2,7 @@ package dev.greednim.daycap.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,7 +15,10 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,7 +31,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.greednim.daycap.domain.StreakCalculator
-import dev.greednim.daycap.domain.model.Rule
 import dev.greednim.daycap.enforcement.ProtectionStatus
 import dev.greednim.daycap.ui.AppViewModel
 import dev.greednim.daycap.ui.DaycapFormat
@@ -35,7 +38,6 @@ import dev.greednim.daycap.ui.PermissionTarget
 import dev.greednim.daycap.ui.components.DaycapCard
 import dev.greednim.daycap.ui.components.DaycapPrimaryButton
 import dev.greednim.daycap.ui.components.PermissionChecklist
-import dev.greednim.daycap.ui.components.RuleCard
 import dev.greednim.daycap.ui.components.SectionHeader
 import dev.greednim.daycap.ui.components.StatCard
 import dev.greednim.daycap.ui.components.StatusDot
@@ -52,13 +54,12 @@ import java.time.ZoneId
 fun TodayScreen(
     viewModel: AppViewModel,
     onAddLimit: () -> Unit,
-    onOpenRule: (String) -> Unit,
+    onOpenLimits: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val rules by viewModel.rules.collectAsStateWithLifecycle()
     val usage by viewModel.todayUsage.collectAsStateWithLifecycle()
-    val passesToday by viewModel.todayPasses.collectAsStateWithLifecycle()
     val permissions by viewModel.permissions.collectAsStateWithLifecycle()
     val diagnostics by viewModel.diagnostics.collectAsStateWithLifecycle()
     val insights by viewModel.insights.collectAsStateWithLifecycle()
@@ -93,13 +94,8 @@ fun TodayScreen(
     val usageMap = usage?.usageByPackage.orEmpty()
     val totalMs = usageMap.values.sum()
     val limitedMs = rules.sumOf { usageMap[it.packageName] ?: 0L }
-    val sortedRules = remember(rules, usageMap) {
-        rules.sortedWith(
-            compareByDescending<Rule> { it.enabled }
-                .thenByDescending { usageMap[it.packageName] ?: 0L }
-                .thenBy { it.appName.lowercase() },
-        )
-    }
+    val activeCount = rules.count { it.enabled }
+    val pausedCount = rules.size - activeCount
     val dayProgress = remember(today) {
         val now = java.time.LocalDateTime.now(ZoneId.systemDefault())
         (now.hour * 60 + now.minute) / (24f * 60f)
@@ -250,6 +246,8 @@ fun TodayScreen(
 
         // Compact summary: limited-app time + streak.
         Spacer(Modifier.height(Space.xl))
+        HorizontalDivider(thickness = 1.dp, color = DaycapTheme.extended.hairline)
+        Spacer(Modifier.height(Space.md))
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(Space.lg),
@@ -267,16 +265,16 @@ fun TodayScreen(
             )
         }
 
-        // Limits are the main action on the page.
+        // Today stays a status dashboard; the full rule list and editing live in Limits.
         Spacer(Modifier.height(Space.xl))
         SectionHeader(
-            title = "Your limits",
-            actionLabel = "Add app",
-            onAction = onAddLimit,
+            title = "Limits",
+            actionLabel = if (rules.isEmpty()) null else "Manage",
+            onAction = if (rules.isEmpty()) null else onOpenLimits,
         )
         Spacer(Modifier.height(Space.xs))
 
-        if (sortedRules.isEmpty()) {
+        if (rules.isEmpty()) {
             Spacer(Modifier.height(Space.sm))
             DaycapCard {
                 Text(
@@ -294,12 +292,39 @@ fun TodayScreen(
                 DaycapPrimaryButton(text = "Choose an app", onClick = onAddLimit)
             }
         } else {
-            sortedRules.forEach { rule ->
-                RuleCard(
-                    rule = rule,
-                    usageMs = usageMap[rule.packageName] ?: 0L,
-                    pass = passesToday.firstOrNull { it.packageName == rule.packageName },
-                    onClick = { onOpenRule(rule.packageName) },
+            Spacer(Modifier.height(Space.sm))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = onOpenLimits)
+                    .padding(vertical = Space.sm),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = when (activeCount) {
+                            0 -> "No active limits"
+                            1 -> "1 active limit"
+                            else -> "$activeCount active limits"
+                        },
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = when {
+                            activeCount == 0 -> "All limits are paused. Turn one back on in Limits."
+                            pausedCount > 0 -> "$pausedCount paused. View and edit in Limits."
+                            else -> "View and edit in Limits."
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
