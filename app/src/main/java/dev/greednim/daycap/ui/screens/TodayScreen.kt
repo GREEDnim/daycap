@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
@@ -28,7 +29,9 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.greednim.daycap.domain.ScheduleMath
@@ -71,6 +74,7 @@ fun TodayScreen(
     val protection by viewModel.protection.collectAsStateWithLifecycle()
     val insights by viewModel.insights.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val expandedWidth = LocalConfiguration.current.screenWidthDp >= 600
     val currentSettings = settings ?: return
 
     LaunchedEffect(Unit) {
@@ -169,12 +173,46 @@ fun TodayScreen(
         else ->
             "Over limit today · best ${DaycapFormat.formatStreakDays(streak.bestStreak, StreakCalculator.BEST_STREAK_WINDOW_DAYS)}"
     }
+    val todayDate = usage?.day ?: insights?.today ?: today
+    val yesterday = todayDate.minusDays(1)
+    val yesterdayUsageMs = insights?.usageByDay?.get(yesterday)?.values?.sum()
+    val yesterdayStatus = remember(insights, yesterday) {
+        insights?.let { data ->
+            StreakCalculator.dayStatuses(
+                startDay = yesterday,
+                endDay = yesterday,
+                usageByDay = data.usageByDay,
+                snapshots = data.snapshots,
+                rules = data.rules,
+                zoneId = ZoneId.systemDefault(),
+            ).singleOrNull()?.status
+        }
+    }
+    val yesterdayLine = when {
+        insights == null -> null
+        yesterdayStatus == dev.greednim.daycap.domain.DayStatus.SKIPPED && (yesterdayUsageMs ?: 0L) <= 0L -> null
+        else -> buildString {
+            append("Yesterday · ")
+            if (yesterdayStatus == dev.greednim.daycap.domain.DayStatus.SKIPPED) {
+                append(DaycapFormat.formatDuration(yesterdayUsageMs ?: 0L))
+                append(" · no active limits")
+            } else {
+                append(DaycapFormat.formatDuration(yesterdayUsageMs ?: 0L))
+                when (yesterdayStatus) {
+                    dev.greednim.daycap.domain.DayStatus.KEPT -> append(" · limits kept")
+                    dev.greednim.daycap.domain.DayStatus.BROKEN -> append(" · over limit")
+                    else -> Unit
+                }
+            }
+        }
+    }
 
     Column(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .statusBarsPadding()
+            .then(if (expandedWidth) Modifier.navigationBarsPadding() else Modifier)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 16.dp),
     ) {
@@ -346,6 +384,14 @@ fun TodayScreen(
                 },
             )
         }
+        if (yesterdayLine != null) {
+            Spacer(Modifier.height(Space.xs))
+            Text(
+                text = yesterdayLine,
+                style = DaycapType.MonoCaption,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
 
         // Today stays a status dashboard; the full rule list and editing live in Limits.
         Spacer(Modifier.height(Space.xl))
@@ -385,7 +431,11 @@ fun TodayScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable(onClick = onOpenLimits)
+                    .clickable(
+                        role = Role.Button,
+                        onClickLabel = "Open Limits",
+                        onClick = onOpenLimits,
+                    )
                     .padding(vertical = Space.sm),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

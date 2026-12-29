@@ -70,15 +70,23 @@ delete, RuleEditor loading error/retry, compact 24-cell matrix on block screens,
 per-field supporting errors in PinSetDialog, and full copy glossary sweep on older
 docs strings.
 
-## Batch 4 — Platform polish, additions & accessibility sweep
-- Accessibility: merged row semantics/Role.Button for custom clickables, chart
-  summaries, TimeMatrix semantics, expanded-width nav bar insets, RTL motion mirror,
-  font-scale ≥1.3/2.0 resilience (range toggle, stat values, legend).
-- Today "Yesterday" recap; optional absolute/tracked scope caption.
-- Settings verification pack ("Test block"), precise app-specific permission intents
-  / paths; strict-mode enable confirmation; migrate Compose strings to resources if
-  localization is ever wanted.
-- Static app shortcuts; local export via SAF; then optional one-shot daily summary
-  notification, Quick Settings tile, widget (defer).
-- Token cleanup (20dp gutter token, divider alpha, DESIGN type sizes), light/dark
-  contrast verification script.
+## Batch 4 — Platform polish, additions & accessibility (implemented core)
+- **Accessibility & adaptation:** `TimeMatrix` clears child semantics and includes the
+  over-limit signal in its description; `RuleCard`, picker, permission, breakdown and
+  Today limits summary rows use `Role.Button` + click labels; `StatCard` values remain
+  tabular; expanded-width screens get navigation-bar insets. (Font-scale 2.0 extremes
+  and RTL nav-motion mirroring remain low-priority polish.)
+- **Today:** compact `Yesterday · 11h 28m · no active rules/limits kept/over limit` line
+  under the stats; scope caption on tracked time; exception line retained.
+- **Settings:** strict-mode enable confirmation dialog; `Test block screen` preview
+  (launches the real full-screen block, Back/Go home returns Home); `Data → Export
+  data` JSON via Storage Access Framework (`rules`, `schedules`, `snapshots`,
+  `usageDaily`); technical diagnostics disclosure retained.
+- **Static app shortcuts:** `Today` and `Add rule` (opens the app picker) via
+  `res/xml/shortcuts.xml` and a `MainActivity` action handled by `AppViewModel`.
+- **Validation:** 92 JVM tests, lint clean; phone QA of Today/Settings/rule editor/block
+  overlay screenshots.
+
+Deferred optional extras (not built): daily notification, Quick Settings tile, home
+widget, sticky save/delete bar + undo, compact matrix on block screens, per-field
+PIN errors, migrating inline Compose copy to resources (localization).

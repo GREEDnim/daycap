@@ -1,5 +1,6 @@
 package dev.greednim.daycap
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -17,6 +18,7 @@ class MainActivity : ComponentActivity() {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        viewModel.handleIntent(intent)
         setContent {
             DaycapTheme {
                 DaycapApp(viewModel)
@@ -24,8 +26,18 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        viewModel.handleIntent(intent)
+    }
+
     override fun onResume() {
         super.onResume()
         viewModel.onResume()
+    }
+
+    companion object {
+        const val ACTION_ADD_RULE = "dev.greednim.daycap.action.ADD_RULE"
     }
 }

@@ -23,6 +23,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.greednim.daycap.domain.UsageBaseline
@@ -94,7 +95,11 @@ fun RuleCard(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clickable(
+                role = Role.Button,
+                onClickLabel = "Edit rule",
+                onClick = onClick,
+            )
             .heightIn(min = 72.dp)
             .padding(vertical = Space.md),
     ) {

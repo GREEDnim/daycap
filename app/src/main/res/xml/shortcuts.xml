@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutId="today"
+        android:shortcutLongLabel="@string/shortcut_today_long"
+        android:shortcutShortLabel="@string/shortcut_today">
+        <intent
+            android:action="android.intent.action.MAIN"
+            android:targetClass="dev.greednim.daycap.MainActivity"
+            android:targetPackage="dev.greednim.daycap">
+            <categories android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutId="add_rule"
+        android:shortcutLongLabel="@string/shortcut_add_rule_long"
+        android:shortcutShortLabel="@string/shortcut_add_rule">
+        <intent
+            android:action="dev.greednim.daycap.action.ADD_RULE"
+            android:targetClass="dev.greednim.daycap.MainActivity"
+            android:targetPackage="dev.greednim.daycap" />
+    </shortcut>
+</shortcuts>

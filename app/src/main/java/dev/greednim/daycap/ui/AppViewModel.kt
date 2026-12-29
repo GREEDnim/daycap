@@ -2,6 +2,7 @@ package dev.greednim.daycap.ui
 
 import android.app.Application
 import android.content.Intent
+import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import dev.greednim.daycap.DaycapApplication
@@ -22,6 +23,8 @@ import dev.greednim.daycap.platform.InstalledApp
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.CancellationException
+import org.json.JSONArray
+import org.json.JSONObject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -102,6 +105,19 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     fun showMessage(message: String) {
         _messages.tryEmit(message)
+    }
+
+    private val _shortcutAction = MutableStateFlow<String?>(null)
+    val shortcutAction: StateFlow<String?> = _shortcutAction.asStateFlow()
+
+    fun handleIntent(intent: Intent?) {
+        if (intent?.action == dev.greednim.daycap.MainActivity.ACTION_ADD_RULE) {
+            _shortcutAction.value = dev.greednim.daycap.MainActivity.ACTION_ADD_RULE
+        }
+    }
+
+    fun clearShortcutAction() {
+        _shortcutAction.value = null
     }
 
     private val _insights = MutableStateFlow<InsightsData?>(null)
@@ -335,6 +351,98 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 container.ruleRepository.deleteRule(profileId, ruleId, today, now)
                 refreshTodayInternal(profileId, today, now)
                 refreshInsights()
+            }.isSuccess
+            onResult(ok)
+        }
+    }
+
+    /** Writes a local JSON snapshot (rules, schedules, snapshots, cached usage) to a SAF URI. */
+    fun exportData(uri: Uri, onResult: (Boolean) -> Unit = {}) {
+        viewModelScope.launch {
+            val ok = runCatching {
+                val now = System.currentTimeMillis()
+                val today = TimeMath.localDateAt(now, ZoneId.systemDefault())
+                val startDay = today.minusDays((StreakCalculator.BEST_STREAK_WINDOW_DAYS - 1).toLong())
+                val profile = container.profileRepository.getOrCreateActiveProfile()
+                val activeRules = container.ruleRepository.getActiveRules(profile.id)
+                val snapshots = container.ruleRepository.getSnapshots(profile.id, startDay, today)
+                val usage = container.usageStatsRepository.cachedRangeUsage(profile.id, startDay, today)
+                val json = withContext(Dispatchers.Default) {
+                    JSONObject().apply {
+                        put("app", "Daycap")
+                        put("version", "0.1.0")
+                        put("exportedAtEpochMs", now)
+                        put(
+                            "rules",
+                            JSONArray().apply {
+                                activeRules.forEach { rule ->
+                                    put(
+                                        JSONObject().apply {
+                                            put("packageName", rule.packageName)
+                                            put("appName", rule.appName)
+                                            put("enabled", rule.enabled)
+                                            put("dailyLimitMinutes", rule.dailyLimitMinutes)
+                                            put("freshStartAtEpochMs", rule.freshStartAtEpochMs ?: JSONObject.NULL)
+                                            put("freshStartUsageMs", rule.freshStartUsageMs)
+                                            put(
+                                                "schedules",
+                                                JSONArray().apply {
+                                                    rule.schedules.forEach { schedule ->
+                                                        put(
+                                                            JSONObject().apply {
+                                                                put("enabled", schedule.enabled)
+                                                                put("startMinute", schedule.startMinute)
+                                                                put("endMinute", schedule.endMinute)
+                                                                put("daysMask", schedule.daysMask)
+                                                            },
+                                                        )
+                                                    }
+                                                },
+                                            )
+                                        },
+                                    )
+                                }
+                            },
+                        )
+                        put(
+                            "snapshots",
+                            JSONArray().apply {
+                                snapshots.forEach { snapshot ->
+                                    put(
+                                        JSONObject().apply {
+                                            put("day", snapshot.day.toString())
+                                            put("packageName", snapshot.packageName)
+                                            put("limitMinutes", snapshot.limitMinutes)
+                                            put("enabled", snapshot.enabled)
+                                            put("baselineUsageMs", snapshot.baselineUsageMs)
+                                        },
+                                    )
+                                }
+                            },
+                        )
+                        put(
+                            "usageDaily",
+                            JSONArray().apply {
+                                usage.days.forEach { dayUsage ->
+                                    dayUsage.usageByPackage.forEach { (packageName, usageMs) ->
+                                        put(
+                                            JSONObject().apply {
+                                                put("day", dayUsage.day.toString())
+                                                put("packageName", packageName)
+                                                put("usageMs", usageMs)
+                                            },
+                                        )
+                                    }
+                                }
+                            },
+                        )
+                    }.toString(2)
+                }
+                withContext(Dispatchers.IO) {
+                    val stream = getApplication<Application>().contentResolver.openOutputStream(uri)
+                        ?: error("Unable to open export destination")
+                    stream.use { it.write(json.toByteArray(Charsets.UTF_8)) }
+                }
             }.isSuccess
             onResult(ok)
         }

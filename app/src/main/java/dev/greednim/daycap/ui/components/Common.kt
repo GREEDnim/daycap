@@ -38,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -251,8 +252,12 @@ fun TimeMatrix(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .semantics {
-                contentDescription = "Day progress: $filled of 24 hours elapsed"
+            .clearAndSetSemantics {
+                contentDescription = if (signalCell != null) {
+                    "Day progress: $filled of 24 hours elapsed. Current hour marked over limit."
+                } else {
+                    "Day progress: $filled of 24 hours elapsed"
+                }
             },
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {

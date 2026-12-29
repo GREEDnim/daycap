@@ -13,5 +13,9 @@
     <string name="action_go_home">Go home</string>
     <string name="action_use_pass">Use 5-minute pass</string>
     <string name="action_use_pass_confirm">Tap again to use today’s pass</string>
+    <string name="shortcut_today">Today</string>
+    <string name="shortcut_today_long">Open Daycap Today</string>
+    <string name="shortcut_add_rule">Add rule</string>
+    <string name="shortcut_add_rule_long">Add a new rule</string>
     <string name="accessibility_service_description">Sees which app is open so Daycap can block apps at their daily limit or during quiet hours. Daycap never reads screen content.</string>
 </resources>

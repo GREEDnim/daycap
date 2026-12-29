@@ -64,6 +64,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import dev.greednim.daycap.MainActivity
 import dev.greednim.daycap.domain.TimeMath
 import dev.greednim.daycap.ui.screens.AppInsightsScreen
 import dev.greednim.daycap.ui.screens.AppPickerScreen
@@ -151,9 +152,16 @@ fun DaycapApp(viewModel: AppViewModel) {
 private fun MainShell(viewModel: AppViewModel) {
     val navController = rememberNavController()
     val snackbarHostState = remember { SnackbarHostState() }
+    val shortcutAction by viewModel.shortcutAction.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) {
         viewModel.messages.collect { message ->
             snackbarHostState.showSnackbar(message, duration = SnackbarDuration.Short)
+        }
+    }
+    LaunchedEffect(shortcutAction) {
+        if (shortcutAction == MainActivity.ACTION_ADD_RULE) {
+            navController.navigate(Routes.PICKER)
+            viewModel.clearShortcutAction()
         }
     }
     val backStackEntry by navController.currentBackStackEntryAsState()

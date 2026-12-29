@@ -25,6 +25,7 @@ More captures: [`docs/screenshots/`](docs/screenshots).
 - **App picker** — searchable list of every launchable, blockable app (system UI, Settings, dialer, launcher and Daycap itself are excluded).
 - **Signal Dot design** — dark/light themes, custom fonts, rectilinear shapes, a 24-cell time matrix signature, a Matrix Lock adaptive icon with monochrome layer, and an animated system splash screen.
 - **Zero network** — no `INTERNET` permission, no analytics, no ads; everything is stored on-device.
+- **Shortcuts & export** — long-press Daycap for **Today** / **Add rule**; Settings can export rules, schedules, snapshots, and 60 days of cached usage as local JSON via the system file picker.
 
 ## Permissions
 

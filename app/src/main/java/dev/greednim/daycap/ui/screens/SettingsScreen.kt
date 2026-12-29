@@ -1,5 +1,7 @@
 package dev.greednim.daycap.ui.screens
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -9,11 +11,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
@@ -30,9 +35,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.greednim.daycap.enforcement.BlockActivity
+import dev.greednim.daycap.enforcement.BlockContent
 import dev.greednim.daycap.ui.AppViewModel
 import dev.greednim.daycap.ui.DaycapFormat
 import dev.greednim.daycap.ui.PermissionTarget
@@ -45,6 +53,7 @@ import dev.greednim.daycap.ui.components.SectionHeader
 import dev.greednim.daycap.ui.theme.DaycapTheme
 import dev.greednim.daycap.ui.theme.DaycapType
 import dev.greednim.daycap.ui.theme.Space
+import java.time.LocalDate
 
 @Composable
 fun SettingsScreen(
@@ -62,14 +71,31 @@ fun SettingsScreen(
     var showSetPin by remember { mutableStateOf(false) }
     var showChangePin by remember { mutableStateOf(false) }
     var showRemovePin by remember { mutableStateOf(false) }
+    var showEnableStrict by remember { mutableStateOf(false) }
     var showDisableStrict by remember { mutableStateOf(false) }
     var showDiagnostics by rememberSaveable { mutableStateOf(false) }
+    val exportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/json"),
+    ) { uri ->
+        if (uri != null) {
+            viewModel.exportData(uri) { ok ->
+                viewModel.showMessage(if (ok) "Data exported" else "Couldn't export data")
+            }
+        }
+    }
 
     Column(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .statusBarsPadding()
+            .then(
+                if (LocalConfiguration.current.screenWidthDp >= 600) {
+                    Modifier.navigationBarsPadding()
+                } else {
+                    Modifier
+                },
+            )
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 16.dp),
     ) {
@@ -135,7 +161,7 @@ fun SettingsScreen(
                 modifier = Modifier.semantics { contentDescription = "Strict mode" },
                 onCheckedChange = { checked ->
                     if (checked) {
-                        viewModel.setStrictMode(true)
+                        showEnableStrict = true
                     } else {
                         showDisableStrict = true
                     }
@@ -312,6 +338,42 @@ fun SettingsScreen(
             }
         }
 
+        Spacer(Modifier.height(Space.md))
+        DaycapOutlinedButton(
+            text = "Test block screen",
+            onClick = {
+                val content = BlockContent(
+                    packageName = context.packageName,
+                    appName = "Preview",
+                    label = "BLOCK PREVIEW",
+                    reason = "This is how a blocked app will look.",
+                    usage = "No app is blocked during this preview. Back or Go home returns to Home.",
+                    showPass = false,
+                )
+                context.startActivity(BlockActivity.createIntent(context, content))
+            },
+        )
+        Spacer(Modifier.height(Space.xs))
+        Text(
+            text = "Preview the full-screen block. Back or Go home returns to Home.",
+            style = DaycapType.MonoCaption,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+
+        Spacer(Modifier.height(Space.xl))
+        SectionHeader(title = "Data")
+        Spacer(Modifier.height(Space.md))
+        Text(
+            text = "Export your rules and 60 days of usage as JSON.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(Space.md))
+        DaycapOutlinedButton(
+            text = "Export data",
+            onClick = { exportLauncher.launch("daycap-export-${LocalDate.now()}.json") },
+        )
+
         Spacer(Modifier.height(Space.xl))
         SectionHeader(title = "About")
         Spacer(Modifier.height(Space.md))
@@ -358,6 +420,32 @@ fun SettingsScreen(
             onDismiss = { showRemovePin = false },
             onVerified = { showRemovePin = false },
             verify = viewModel::removePin,
+        )
+    }
+    if (showEnableStrict) {
+        AlertDialog(
+            onDismissRequest = { showEnableStrict = false },
+            title = { Text("Turn on strict mode?", style = MaterialTheme.typography.titleMedium) },
+            text = {
+                Text(
+                    text = "Blocked apps get a full-screen block with no 5-minute pass, " +
+                        "and rule changes will need your PIN.",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showEnableStrict = false
+                        viewModel.setStrictMode(true)
+                    },
+                ) {
+                    Text("Turn on")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showEnableStrict = false }) { Text("Cancel") }
+            },
         )
     }
     if (showDisableStrict) {
