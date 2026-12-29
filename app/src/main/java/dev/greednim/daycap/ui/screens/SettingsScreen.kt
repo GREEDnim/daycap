@@ -29,7 +29,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.greednim.daycap.ui.AppViewModel
@@ -86,7 +85,7 @@ fun SettingsScreen(
             color = MaterialTheme.colorScheme.onBackground,
         )
         Text(
-            text = "Permissions, strict mode, and protection diagnostics.",
+            text = "Permissions, strict mode, and service status.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -104,13 +103,12 @@ fun SettingsScreen(
                 context.startActivity(viewModel.settingsIntent(PermissionTarget.APP_DETAILS))
             },
         )
-        Spacer(Modifier.height(Space.sm))
-        TextButton(
-            onClick = { viewModel.reopenOnboarding() },
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 0.dp, vertical = 4.dp),
-        ) {
-            Text("OPEN SETUP GUIDE", style = DaycapType.MonoLabel)
-        }
+        Spacer(Modifier.height(Space.xs))
+        Text(
+            text = "Tap a permission to open its settings page.",
+            style = DaycapType.MonoCaption,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
 
         Spacer(Modifier.height(Space.xl))
         SectionHeader(title = "Strict mode")
@@ -125,9 +123,9 @@ fun SettingsScreen(
                 Spacer(Modifier.height(2.dp))
                 Text(
                     text = if (current.hasPin) {
-                        "Hard full-screen block with no emergency pass. Rule changes require your PIN."
+                        "Full-screen block with no emergency pass. Rule changes need your PIN."
                     } else {
-                        "Set a 4–6 digit PIN first to enable the hard full-screen block."
+                        "Set a 4–6 digit PIN to turn on strict mode."
                     },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -176,7 +174,7 @@ fun SettingsScreen(
                     )
                     Spacer(Modifier.height(2.dp))
                     Text(
-                        text = "Send blocked apps straight Home instead of showing the hard block screen.",
+                        text = "Send blocked apps straight Home instead of showing the block screen.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -198,8 +196,8 @@ fun SettingsScreen(
             if (!permissions.overlayGranted) {
                 Spacer(Modifier.height(Space.sm))
                 Text(
-                    text = "Display over other apps is off. Strict mode will fall back to the " +
-                        "accessibility overlay without the hard block screen.",
+                    text = "Display over other apps is off. Strict mode will fall back to " +
+                        "the standard block screen.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = DaycapTheme.extended.signal,
                 )
@@ -244,16 +242,16 @@ fun SettingsScreen(
         )
 
         Spacer(Modifier.height(Space.xl))
-        SectionHeader(title = "Diagnostics")
+        SectionHeader(title = "Service status")
         Spacer(Modifier.height(Space.md))
         Text(
-            text = "Live enforcement state from the accessibility service.",
+            text = "What the blocking service is doing right now.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.height(Space.md))
         DiagnosticRow(
-            label = "Service",
+            label = "Blocking service",
             value = if (diagnostics.serviceConnected) "Connected" else "Not connected",
             warning = !diagnostics.serviceConnected,
         )
@@ -262,11 +260,11 @@ fun SettingsScreen(
             value = diagnostics.rulesCount.toString(),
         )
         DiagnosticRow(
-            label = "Active rules in store",
+            label = "Saved active rules",
             value = rules.size.toString(),
         )
         DiagnosticRow(
-            label = "Last foreground",
+            label = "Last app seen",
             value = diagnostics.lastForegroundPackage ?: "—",
         )
         DiagnosticRow(
@@ -274,11 +272,11 @@ fun SettingsScreen(
             value = diagnostics.lastDecision ?: "—",
         )
         DiagnosticRow(
-            label = "Last decision at",
+            label = "Decision time",
             value = diagnostics.lastDecisionAtMs?.let { DaycapFormat.formatClockTime(it) } ?: "—",
         )
         DiagnosticRow(
-            label = "Next boundary",
+            label = "Next timer",
             value = diagnostics.nextBoundaryAtMs?.let { DaycapFormat.formatClockTime(it) } ?: "—",
         )
         DiagnosticRow(
@@ -289,7 +287,7 @@ fun SettingsScreen(
             } ?: "None",
         )
         DiagnosticRow(
-            label = "Overlay",
+            label = "Block overlay",
             value = diagnostics.activeOverlayPackage ?: "None",
         )
         if (diagnostics.degradedReasons.isNotEmpty()) {
@@ -314,26 +312,17 @@ fun SettingsScreen(
         )
         Spacer(Modifier.height(Space.xs))
         Text(
-            text = "Local-only personal blocker. No account, no network, no analytics, " +
-                "no ads. Data stays on this device.",
+            text = "Daycap runs entirely on this phone. Your limits, history, and settings stay here.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.height(Space.xxl))
-        Text(
-            text = "NO ACCOUNT · NO NETWORK · NO POLLING LOOP",
-            modifier = Modifier.fillMaxWidth(),
-            style = DaycapType.MonoCaption,
-            textAlign = TextAlign.Center,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(Modifier.height(Space.lg))
     }
 
     if (showSetPin) {
         PinSetDialog(
             title = "Set strict PIN",
-            message = "Choose a 4–6 digit PIN. Strict mode and rule changes will require it.",
+            message = "Choose a 4–6 digit PIN. You'll need it for strict mode and rule changes.",
             requireCurrent = false,
             confirmLabel = "Set PIN",
             onDismiss = { showSetPin = false },
@@ -363,7 +352,7 @@ fun SettingsScreen(
     if (showDisableStrict) {
         PinVerifyDialog(
             title = "Turn off strict mode",
-            message = "Enter your PIN to return to the normal block overlay.",
+            message = "Enter your PIN to turn off strict mode.",
             confirmLabel = "Turn off",
             onDismiss = { showDisableStrict = false },
             onVerified = {

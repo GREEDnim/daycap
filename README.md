@@ -35,7 +35,7 @@ More captures: [`docs/screenshots/`](docs/screenshots).
 | **Display over other apps** | Optional | Strict mode's full-screen hard block. Normal blocking uses an accessibility overlay without it. | Settings → Special app access → Display over other apps → Daycap |
 | **Battery unrestricted** | Optional | Keeps Nothing OS from pausing the Accessibility service in the background. | Settings → Battery → Battery optimization → Daycap |
 
-The in-app setup wizard walks through all four; you can replay it from **Settings → Permissions → OPEN SETUP GUIDE**.
+The in-app setup wizard walks through all four on first launch; after that, Settings lists every permission and opens its system settings page when tapped.
 
 > Sideloaded on Android 13+? If Daycap is greyed out in Accessibility, open **App info → ⋮ → Allow restricted settings** first.
 

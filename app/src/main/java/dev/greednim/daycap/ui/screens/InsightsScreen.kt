@@ -188,7 +188,7 @@ fun InsightsScreen(
                 color = MaterialTheme.colorScheme.onBackground,
             )
             Text(
-                text = "Screen time and limit history for the last $rangeDays days.",
+                text = "Screen time and limits over the last $rangeDays days.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -270,7 +270,7 @@ fun InsightsScreen(
             item(key = "chart-caption") {
                 Spacer(Modifier.height(Space.md))
                 Text(
-                    text = "Blockable apps, excluding Daycap itself and time blocked under a Daycap overlay.",
+                    text = "Screen time for apps Daycap can block. Time inside a Daycap block is excluded.",
                     style = DaycapType.MonoCaption,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -289,7 +289,7 @@ fun InsightsScreen(
                     )
                     Spacer(Modifier.height(Space.xs))
                     Text(
-                        text = "Apps with at least a minute of screen time will appear here.",
+                        text = "Apps with a minute or more of screen time appear here.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -325,12 +325,12 @@ private fun UsageAccessOffCard(onOpenUsageAccess: () -> Unit) {
                 color = DaycapTheme.extended.signal,
                 modifier = Modifier.weight(1f),
             )
-            StatusPill("Cached data", StatusTone.WARNING)
+            StatusPill("Saved data", StatusTone.WARNING)
         }
         Spacer(Modifier.height(Space.xs))
         Text(
-            text = "Showing previously cached history only. Today's usage may be missing until " +
-                "usage access is granted again.",
+            text = "Showing saved history only. Today's usage may be missing until " +
+                "Usage access is turned back on.",
             style = MaterialTheme.typography.bodyMedium,
             color = DaycapTheme.extended.signal,
         )
@@ -367,8 +367,8 @@ private fun StreakHistoryBlock(
     if (!streak.hasStarted) {
         Spacer(Modifier.height(Space.sm))
         Text(
-            text = "Add an enabled daily limit to start a streak. A day counts when every " +
-                "limited app stays at or under its cap.",
+            text = "Set a daily limit to start a streak. A day counts when every " +
+                "limited app stays within its limit.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -393,9 +393,9 @@ private fun StreakHistoryBlock(
         Spacer(Modifier.height(Space.sm))
         Text(
             text = if (streak.todayKept == true) {
-                "Today counts while every limited app is under its cap."
+                "Today counts while every limited app stays within its limit."
             } else {
-                "A daily limit was exceeded today, so the current streak is 0. " +
+                "A daily limit was exceeded today, so the streak resets. " +
                     "Tomorrow starts fresh."
             },
             style = MaterialTheme.typography.bodyMedium,
@@ -453,10 +453,10 @@ private fun AppBreakdownRow(
             )
             Text(
                 text = (if (app.cappedDays > 0) {
-                    "${app.latestLimitMinutes ?: 0}m cap · ${app.daysUnderLimit} of " +
+                    "${app.latestLimitMinutes ?: 0}m limit · ${app.daysUnderLimit} of " +
                         "${app.cappedDays} under"
                 } else {
-                    "No daily cap"
+                    "No daily limit"
                 }).uppercase(),
                 style = DaycapType.MonoCaption,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

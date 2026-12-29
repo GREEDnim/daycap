@@ -182,7 +182,7 @@ private fun RuleSummary(rule: Rule?) {
         text = if (rule.dailyLimitMinutes > 0) {
             DaycapFormat.formatLimit(rule.dailyLimitMinutes)
         } else {
-            "No daily cap"
+            "No daily limit"
         },
         style = MaterialTheme.typography.titleLarge,
         color = MaterialTheme.colorScheme.onSurface,
@@ -218,7 +218,7 @@ private fun RuleSummary(rule: Rule?) {
     } else if (rule.dailyLimitMinutes == 0) {
         Spacer(Modifier.height(Space.sm))
         Text(
-            text = "No daily cap: only quiet hours apply, so this app does not affect your streak.",
+            text = "No daily limit — only quiet hours apply, so this app doesn't affect your streak.",
             style = DaycapType.MonoCaption,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -284,12 +284,12 @@ private fun AppInsightsContent(
                     color = DaycapTheme.extended.signal,
                     modifier = Modifier.weight(1f),
                 )
-                StatusPill("Cached data", StatusTone.WARNING)
+                StatusPill("Saved data", StatusTone.WARNING)
             }
             Spacer(Modifier.height(Space.xs))
             Text(
-                text = "Showing previously cached history only. Today's usage may be missing until " +
-                    "usage access is granted again.",
+                text = "Showing saved history only. Today's usage may be missing until " +
+                    "Usage access is turned back on.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = DaycapTheme.extended.signal,
             )
@@ -329,10 +329,10 @@ private fun AppInsightsContent(
     }
     Text(
         text = if (insight.dailyLimitMinutes.isNotEmpty()) {
-            "Dashed line is that day's daily limit; signal-red bars are days over it. " +
-                "Daycap overlay time is excluded.$freshStartNote"
+            "Dashed line is that day's limit. Red bars are days over it.$freshStartNote " +
+                "Time inside a Daycap block is excluded."
         } else {
-            "No daily limit applied to this app in this range. Daycap overlay time is excluded."
+            "No daily limit applied to this app in this range."
         },
         style = DaycapType.MonoCaption,
         color = MaterialTheme.colorScheme.onSurfaceVariant,

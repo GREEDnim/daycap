@@ -48,8 +48,8 @@ class DaycapFormatTest {
     }
 
     @Test
-    fun formatLimit_distinguishesZeroFromCapped() {
-        assertEquals("No daily cap", DaycapFormat.formatLimit(0))
+    fun formatLimit_distinguishesZeroFromCap() {
+        assertEquals("No daily limit", DaycapFormat.formatLimit(0))
         assertEquals("30 min/day", DaycapFormat.formatLimit(30))
     }
 
@@ -123,7 +123,7 @@ class DaycapFormatTest {
         assertEquals("10 min left · 20 of 30 min used", DaycapFormat.formatRemaining(30, 20 * 60_000L))
         assertEquals("0 min left · 11m over limit", DaycapFormat.formatRemaining(1, 12 * 60_000L))
         assertEquals("0 min left · limit reached", DaycapFormat.formatRemaining(30, 30 * 60_000L))
-        assertEquals("No daily cap", DaycapFormat.formatRemaining(0, 5 * 60_000L))
+        assertEquals("No daily limit", DaycapFormat.formatRemaining(0, 5 * 60_000L))
     }
 
     @Test

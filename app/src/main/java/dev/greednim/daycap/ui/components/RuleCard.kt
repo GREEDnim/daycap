@@ -83,7 +83,7 @@ fun RuleCard(
                 ),
             )
         }
-        if (isEmpty()) add("No cap set")
+        if (isEmpty()) add("No limit set")
     }.joinToString(" · ")
     val usageLabel = if (rule.dailyLimitMinutes > 0) {
         DaycapFormat.formatRemaining(rule.dailyLimitMinutes, countedUsageMs)

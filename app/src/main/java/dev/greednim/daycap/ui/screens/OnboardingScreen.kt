@@ -37,7 +37,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.greednim.daycap.ui.AppViewModel
@@ -53,10 +52,10 @@ import dev.greednim.daycap.ui.theme.DaycapType
 import dev.greednim.daycap.ui.theme.Space
 
 private val howItWorks = listOf(
-    "Event-driven Accessibility service detects the foreground app instantly — no polling loop.",
-    "Daily limits reset at midnight; quiet hours can span overnight.",
-    "A 5-minute emergency pass bypasses a daily limit once, never quiet hours.",
-    "Strict mode swaps the overlay for a full-screen block and protects rule changes with a PIN.",
+    "Daycap notices which app is open and blocks it when a daily limit or quiet hours start.",
+    "Daily limits reset at midnight. Quiet hours can run overnight.",
+    "One 5-minute pass extends a daily limit once a day — quiet hours are never bypassed.",
+    "Strict mode uses a full-screen block and protects rule changes with a PIN.",
 )
 
 private val STEP_LABELS = listOf("WELCOME", "USAGE ACCESS", "ACCESSIBILITY", "OPTIONAL")
@@ -84,7 +83,7 @@ fun OnboardingScreen(
         0 -> "Get started"
         1 -> if (permissions.usageAccessGranted) "Continue" else "Grant usage access to continue"
         2 -> if (permissions.accessibilityEnabled) "Continue" else "Enable Accessibility to continue"
-        else -> if (permissions.blockingReady) "Start using Daycap" else "Required permissions missing"
+        else -> if (permissions.blockingReady) "Start using Daycap" else "Grant required access to continue"
     }
 
     Column(
@@ -116,7 +115,7 @@ fun OnboardingScreen(
                 color = MaterialTheme.colorScheme.onBackground,
             )
             Spacer(Modifier.weight(1f))
-            StatusDot(label = "LOCAL ONLY", active = true)
+            StatusDot(label = "SETUP", active = true)
         }
 
         Row(
@@ -203,14 +202,6 @@ fun OnboardingScreen(
         }
 
         Column(modifier = Modifier.padding(bottom = Space.lg)) {
-            Text(
-                text = "NO ACCOUNT · NO NETWORK · NO POLLING LOOP",
-                modifier = Modifier.fillMaxWidth(),
-                style = DaycapType.MonoCaption,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
-            Spacer(Modifier.height(Space.md))
             DaycapPrimaryButton(
                 text = ctaLabel,
                 onClick = {
@@ -234,7 +225,7 @@ private fun WelcomeStep() {
         Spacer(Modifier.height(Space.md))
         Text(
             text = "Daycap blocks apps at their daily limit or during quiet hours, " +
-                "and gets out of the way the rest of the time.",
+                "and stays out of the way the rest of the time.",
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -266,20 +257,20 @@ private fun UsageAccessStep(
     onOpen: () -> Unit,
 ) {
     StepIntro(
-        title = "Count today's screen time",
-        description = "Daycap needs Usage access to see which apps you open and for how long. " +
-            "This powers daily limits, quiet hours and streaks — everything stays on this phone.",
+        title = "Measure your screen time",
+        description = "Daycap needs Usage access to measure how long each app is open. " +
+            "That powers daily limits, quiet hours, and streaks. The data stays on this phone.",
     )
     PermissionGateCard(
         title = "Usage access",
-        description = "Required — counts today's screen time per app.",
+        description = "Required — measures how long each app is open.",
         granted = granted,
         actionLabel = "Open usage access",
         onAction = onOpen,
     )
     Spacer(Modifier.height(Space.md))
     Text(
-        text = "Return to Daycap after granting access — this screen updates automatically.",
+        text = "Come back after granting access — this step updates automatically.",
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
@@ -292,14 +283,13 @@ private fun AccessibilityStep(
     onOpenAppInfo: () -> Unit,
 ) {
     StepIntro(
-        title = "Detect the app in front",
-        description = "Daycap uses an event-driven Accessibility service to notice which app comes " +
-            "to the foreground so blocks happen instantly. It only receives window-change events — " +
-            "it never reads screen content or keystrokes.",
+        title = "Know which app is open",
+        description = "Daycap uses Accessibility to see which app comes to the front, so blocks " +
+            "appear right away. It never reads screen content or keystrokes.",
     )
     PermissionGateCard(
-        title = "Accessibility service",
-        description = "Required — detects the foreground app so blocks are instant.",
+        title = "Accessibility",
+        description = "Required — sees which app is open so blocks appear right away.",
         granted = granted,
         actionLabel = "Open accessibility",
         onAction = onOpen,
@@ -307,8 +297,8 @@ private fun AccessibilityStep(
     if (!granted) {
         Spacer(Modifier.height(Space.md))
         Text(
-            text = "Sideloaded on Android 13+? If Daycap is greyed out in Accessibility, " +
-                "allow restricted settings first.",
+            text = "Sideloaded on Android 13 or newer? If Daycap is greyed out under " +
+                "Accessibility, allow restricted settings first.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -332,12 +322,12 @@ private fun OptionalStep(
 ) {
     StepIntro(
         title = "Make blocking stronger",
-        description = "Two optional permissions make enforcement harder to bypass. " +
-            "You can change these later in Settings.",
+        description = "These two permissions are optional. They make blocks harder to get around, " +
+            "and you can change them later in Settings.",
     )
     PermissionGateCard(
         title = "Display over other apps",
-        description = "Needed for strict mode's full-screen hard block. The normal block overlay works without it.",
+        description = "Needed for strict mode's full-screen block. Standard blocking works without it.",
         granted = overlayGranted,
         actionLabel = "Open display settings",
         onAction = onOpenOverlay,
@@ -348,7 +338,7 @@ private fun OptionalStep(
     Spacer(Modifier.height(Space.md))
     PermissionGateCard(
         title = "Battery unrestricted",
-        description = "Keeps Nothing OS from pausing the Accessibility service in the background.",
+        description = "Keeps Nothing OS from pausing Daycap in the background.",
         granted = batteryGranted,
         actionLabel = "Open battery settings",
         onAction = onOpenBattery,
@@ -358,10 +348,10 @@ private fun OptionalStep(
     )
     Spacer(Modifier.height(Space.lg))
     if (blockingReady) {
-        StatusDot(label = "REQUIRED PERMISSIONS READY", active = true)
+        StatusDot(label = "REQUIRED ACCESS READY", active = true)
     } else {
         Text(
-            text = "Usage access and Accessibility are required before blocking can work.",
+            text = "Grant Usage access and Accessibility to start blocking.",
             modifier = Modifier
                 .fillMaxWidth()
                 .border(1.dp, DaycapTheme.extended.signal, MaterialTheme.shapes.extraSmall)

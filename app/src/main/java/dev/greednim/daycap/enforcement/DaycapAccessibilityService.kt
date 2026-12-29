@@ -316,9 +316,9 @@ class DaycapAccessibilityService : AccessibilityService() {
         const val SYSTEM_UI_PACKAGE = "com.android.systemui"
         const val ANDROID_PACKAGE = "android"
         const val REASON_USAGE_ACCESS_MISSING =
-            "Usage access missing; daily limits cannot count accurately."
+            "Usage access is off, so daily limits may be inaccurate."
         const val REASON_BOOTSTRAP_FAILED =
-            "Enforcement service failed to initialize; check permissions and restart Daycap."
+            "The blocking service couldn't start. Check permissions and reopen Daycap."
         const val UNLOCK_RETRY_MS = 300L
     }
 }

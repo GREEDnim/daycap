@@ -78,7 +78,7 @@ fun LimitsScreen(
             color = MaterialTheme.colorScheme.onBackground,
         )
         Text(
-            text = "Daily caps and quiet hours, per app. Tap a rule to edit it.",
+            text = "Daily limits and quiet hours for each app. Tap a rule to edit it.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -93,8 +93,8 @@ fun LimitsScreen(
             )
             Spacer(Modifier.height(Space.xs))
             Text(
-                text = "Choose an app and give it a daily cap, quiet hours, or both. " +
-                    "Daycap blocks it the moment a limit is reached.",
+                text = "Pick an app and set a daily limit, quiet hours, or both. " +
+                    "Daycap blocks it as soon as a limit is reached.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -113,7 +113,7 @@ fun LimitsScreen(
             DaycapPrimaryButton(text = "Add app", onClick = onAddApp)
             Spacer(Modifier.height(Space.md))
             Text(
-                text = "Disabled rules stay here, paused, until you turn them back on or delete them.",
+                text = "Paused rules stay here until you turn them back on or delete them.",
                 style = DaycapType.MonoCaption,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.fillMaxWidth(),

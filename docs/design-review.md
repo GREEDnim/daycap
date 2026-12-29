@@ -70,6 +70,18 @@ captures (light, dark, font scale 1.3, animator scale 0).
   and each now carries a `contentDescription` (Strict mode, Auto-return Home,
   Rule active, Quiet hours).
 
+## Copy pass
+- Removed the manifesto footers (`NO ACCOUNT · NO NETWORK · NO POLLING LOOP` / `LOCAL ONLY`) from Today, Onboarding and Settings.
+- Onboarding rewritten in plain language: no event-driven/polling jargon; steps now
+  explain measuring screen time, seeing which app is open, and the two optional
+  permissions; header status reads `SETUP`.
+- Standardised “daily limit” (not “cap”), “Limit set” in the picker, plainer
+  permission and service-status descriptions, and clearer block/streak explanations.
+- Settings no longer sends you back through onboarding: the `OPEN SETUP GUIDE` replay
+  was removed; the Permissions list itself is the ongoing setup surface with a short
+  “Tap a permission to open its settings page” cue.
+- `DESIGN.md` content guidance updated accordingly; onboarding screenshots refreshed.
+
 ## Not verified
 - Full TalkBack gesture traversal of onboarding, chart and overlay (focus rendering
   and labels audited; gesture-by-gesture pass pending).

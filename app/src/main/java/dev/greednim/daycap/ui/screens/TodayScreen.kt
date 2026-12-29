@@ -24,7 +24,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.greednim.daycap.domain.StreakCalculator
@@ -181,7 +180,7 @@ fun TodayScreen(
                 if (strictOverlayMissing) {
                     Spacer(Modifier.height(Space.xs))
                     Text(
-                        text = "Strict mode is degraded: allow Display over other apps for the hard block screen.",
+                        text = "Strict mode needs Display over other apps for its full-screen block.",
                         style = MaterialTheme.typography.bodySmall,
                         color = DaycapTheme.extended.signal,
                     )
@@ -209,11 +208,11 @@ fun TodayScreen(
                     color = if (needsAttention) DaycapTheme.extended.signal else MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.weight(1f),
                 )
-                StatusPill("Action needed", StatusTone.WARNING)
+                StatusPill("Needed", StatusTone.WARNING)
             }
             Spacer(Modifier.height(Space.sm))
             Text(
-                text = "Tap an item to open the right settings screen, then come back.",
+                text = "Tap a permission to open its settings page, then come back.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -287,7 +286,7 @@ fun TodayScreen(
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    text = "Pick an app to set a daily cap or quiet hours. Blocks happen instantly when a limit is reached.",
+                    text = "Pick an app and set a daily limit or quiet hours. Daycap blocks it as soon as a limit is reached.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -306,13 +305,5 @@ fun TodayScreen(
         }
 
         Spacer(Modifier.height(Space.xxl))
-        Text(
-            text = "NO ACCOUNT · NO NETWORK · NO POLLING LOOP",
-            modifier = Modifier.fillMaxWidth(),
-            style = DaycapType.MonoCaption,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(Modifier.height(Space.sm))
     }
 }

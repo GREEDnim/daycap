@@ -583,12 +583,12 @@ class BlockCoordinator(
 
     companion object {
         const val DEGRADED_STRICT_OVERLAY_MISSING =
-            "Strict hard block degraded: display over other apps permission is missing."
+            "Strict mode fell back to the standard block screen because Display over other apps is off."
         const val DEGRADED_STRICT_LAUNCH_FAILED =
-            "Strict hard block degraded: BlockActivity could not be launched."
+            "Strict mode couldn't open its full-screen block; using the standard block screen."
         const val DEGRADED_OVERLAY_SHOW_FAILED =
-            "Block overlay could not be shown; returned Home instead."
+            "The block screen couldn't be shown, so Daycap sent the app Home instead."
         const val DEGRADED_AUTO_HOME_FAILED =
-            "Strict auto-Home failed; using the overlay fallback."
+            "Auto-return Home failed; showing the block screen instead."
     }
 }

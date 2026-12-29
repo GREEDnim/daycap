@@ -55,7 +55,8 @@ object DaycapFormat {
         return "${formatDaysMask(daysMask)} · $timePart"
     }
 
-    fun formatLimit(minutes: Int): String = if (minutes <= 0) "No daily cap" else "$minutes min/day"
+    fun formatLimit(minutes: Int): String =
+        if (minutes <= 0) "No daily limit" else "$minutes min/day"
 
     /** Whole minutes remaining today (rounded up), floored at 0. */
     fun minutesLeft(limitMinutes: Int, usageMs: Long): Long {
@@ -75,7 +76,7 @@ object DaycapFormat {
 
     /** "23 min left · 7 of 30 min used" or "0 min left · 11m over limit". */
     fun formatRemaining(limitMinutes: Int, usageMs: Long): String {
-        if (limitMinutes <= 0) return "No daily cap"
+        if (limitMinutes <= 0) return "No daily limit"
         val left = minutesLeft(limitMinutes, usageMs)
         val used = usageMs.coerceAtLeast(0L) / 60_000L
         if (left > 0L) return "$left min left · $used of $limitMinutes min used"

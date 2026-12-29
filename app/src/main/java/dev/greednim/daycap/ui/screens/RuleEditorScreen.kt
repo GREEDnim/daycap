@@ -190,14 +190,14 @@ private fun RuleEditorContent(
 
     val limitErrorText = when {
         limitOutOfRange -> "Max 1440 minutes (24 hours)."
-        showErrors && limitMissing -> "Enter minutes, or 0 for no daily cap."
+        showErrors && limitMissing -> "Enter minutes, or 0 for no daily limit."
         showErrors && noEffect -> "Add quiet hours or set a daily limit."
         showErrors && scheduleInvalid -> "Start and end times must differ."
         else -> null
     }
     val limitHint = when {
-        limitValue == 0 && schedule.enabled -> "No daily cap — quiet hours only."
-        else -> "0 means no daily cap."
+        limitValue == 0 && schedule.enabled -> "No daily limit — quiet hours only."
+        else -> "0 means no daily limit."
     }
     val hasDailyCap = limitValue != null && limitValue > 0
     val previewUsedTodayMs = when {
@@ -593,7 +593,7 @@ private fun RuleEditorContent(
             title = { Text("Delete limit?", style = MaterialTheme.typography.titleMedium) },
             text = {
                 Text(
-                    text = "Daycap will stop blocking $appName. Its daily limit and quiet hours are removed.",
+                    text = "Daycap will stop blocking $appName and remove its daily limit and quiet hours.",
                     style = MaterialTheme.typography.bodyMedium,
                 )
             },

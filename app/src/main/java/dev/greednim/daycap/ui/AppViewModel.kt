@@ -232,11 +232,6 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { container.settingsStore.setOnboardingComplete(true) }
     }
 
-    /** Reopens the stepped setup wizard from Settings; completing it returns to the app. */
-    fun reopenOnboarding() {
-        viewModelScope.launch { container.settingsStore.setOnboardingComplete(false) }
-    }
-
     fun saveRule(
         packageName: String,
         appName: String,

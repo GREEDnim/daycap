@@ -38,10 +38,10 @@ data class ProtectionStatus(
 
     val summary: String
         get() = when {
-            !permissions.accessibilityEnabled -> "Accessibility service is off"
-            !runtime.serviceConnected -> "Accessibility service not connected"
-            !permissions.usageAccessGranted -> "Usage access is missing"
-            runtime.degradedReasons.isNotEmpty() -> "Protection degraded"
+            !permissions.accessibilityEnabled -> "Accessibility is off"
+            !runtime.serviceConnected -> "Accessibility is not connected"
+            !permissions.usageAccessGranted -> "Usage access is off"
+            runtime.degradedReasons.isNotEmpty() -> "Protection is limited"
             else -> "Protection active"
         }
 }

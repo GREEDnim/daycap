@@ -30,7 +30,7 @@ fun PermissionChecklist(
     Column(modifier = modifier.fillMaxWidth()) {
         PermissionRow(
             title = "Usage access",
-            detail = "Counts today's screen time and keeps daily limits accurate.",
+            detail = "Measures how long each app is open.",
             statusText = if (permissions.usageAccessGranted) "Ready" else "Needed",
             tone = if (permissions.usageAccessGranted) StatusTone.POSITIVE else StatusTone.WARNING,
             onClick = { onPermissionClick(PermissionTarget.USAGE_ACCESS) },
@@ -38,7 +38,7 @@ fun PermissionChecklist(
         ChecklistDivider()
         PermissionRow(
             title = "Accessibility",
-            detail = "Detects the foreground app so blocks appear instantly. Screen content is never read.",
+            detail = "Sees which app is open so blocks appear right away. Never reads screen content.",
             statusText = if (permissions.accessibilityEnabled) "Ready" else "Needed",
             tone = if (permissions.accessibilityEnabled) StatusTone.POSITIVE else StatusTone.WARNING,
             onClick = { onPermissionClick(PermissionTarget.ACCESSIBILITY) },
@@ -51,7 +51,7 @@ fun PermissionChecklist(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = "Sideloaded on Android 13+? If Daycap is greyed out in Accessibility, allow restricted settings.",
+                    text = "Sideloaded on Android 13 or newer? If Daycap is greyed out under Accessibility, allow restricted settings first.",
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -62,7 +62,7 @@ fun PermissionChecklist(
         ChecklistDivider()
         PermissionRow(
             title = "Display over other apps",
-            detail = "Needed for the strict-mode hard screen. The normal block overlay does not need it.",
+            detail = "Needed for strict mode's full-screen block. Standard blocking works without it.",
             statusText = when {
                 permissions.overlayGranted -> "Ready"
                 strictArmed -> "Needed"
@@ -78,7 +78,7 @@ fun PermissionChecklist(
         ChecklistDivider()
         PermissionRow(
             title = "Battery unrestricted",
-            detail = "Optional: keeps Nothing OS from pausing the accessibility service.",
+            detail = "Optional — keeps Nothing OS from pausing Daycap in the background.",
             statusText = if (permissions.ignoringBatteryOptimizations) "Ready" else "Optional",
             tone = if (permissions.ignoringBatteryOptimizations) StatusTone.POSITIVE else StatusTone.NEUTRAL,
             onClick = { onPermissionClick(PermissionTarget.BATTERY) },

@@ -93,7 +93,7 @@ fun AppPickerScreen(
         )
         Spacer(Modifier.height(Space.xs))
         Text(
-            text = "Launchable apps Daycap can block. Daycap, Settings, launchers, dialers, and System UI are excluded.",
+            text = "Apps Daycap can block. Daycap, Settings, launchers, dialers, and System UI are left out.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -153,7 +153,7 @@ fun AppPickerScreen(
                 ) {
                     Text(
                         text = if (query.isBlank()) {
-                            "No launchable apps found."
+                            "No apps found."
                         } else {
                             "No apps match “${query.trim()}”."
                         },
@@ -220,7 +220,7 @@ private fun PickerRow(
                 )
             }
             if (configured) {
-                StatusPill("Configured", StatusTone.NEUTRAL)
+                StatusPill("Limit set", StatusTone.NEUTRAL)
             }
         }
     }
