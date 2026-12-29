@@ -62,4 +62,4 @@ SIL Open Font License 1.1 — copies in `docs/font-licenses/`.
 ## Launcher icon & splash
 - **Icon — Matrix Lock** (`drawable/ic_launcher_foreground.xml`): solid shackle over a 6×4 = 24-cell body (the same 24 hours as the Today matrix), 2×2 keyhole in signal red; background `#0A0A0B` (`ic_launcher_background`). Geometry kept inside the 66dp safe zone.
 - **Monochrome layer** (`drawable/ic_launcher_monochrome.xml`): shackle + body cells only, keyhole cells omitted so the themed icon shows a transparent keyhole.
-- **Splash**: always-dark brand moment (`#0A0A0B`). Android 12+ uses `Theme.Daycap.Splash` (`androidx.core:core-splashscreen`) with the animated vector `ic_splash_animated` (shackle → body rows → red keyhole). The in-app `SplashReveal` composable plays the same sequence for ~1s on cold start, then fades to the app; Reduce Motion shows the final frame. Reference comps: `docs/design/`.
+- **Splash**: always-dark brand moment (`#0A0A0B`). System splash only via `Theme.Daycap.Splash` (`androidx.core:core-splashscreen`) with the animated vector `ic_splash_animated` (shackle → body rows → red keyhole). No in-app splash overlay. Reference comps: `docs/design/`.
