@@ -1,5 +1,8 @@
 package dev.greednim.daycap.ui.components
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -14,11 +17,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -37,6 +44,8 @@ import androidx.compose.ui.unit.dp
 import dev.greednim.daycap.domain.DayStatus
 import dev.greednim.daycap.domain.DayStreak
 import dev.greednim.daycap.ui.DaycapFormat
+import dev.greednim.daycap.ui.theme.DaycapTheme
+import dev.greednim.daycap.ui.theme.DaycapType
 import java.time.LocalDate
 
 /** One bar on a usage chart, optionally carrying a daily cap for that day. */
@@ -73,6 +82,13 @@ fun UsageBarChart(
     val scaleMaxMs = maxValueMs.coerceAtLeast(1L)
     val hasUsage = days.any { it.usageMs > 0L }
     val hasLimit = days.any { it.limitMinutes != null }
+    // One authored moment: bars grow from the baseline when the range changes.
+    val growth = remember { Animatable(1f) }
+    LaunchedEffect(days) {
+        growth.snapTo(0f)
+        growth.animateTo(1f, tween(durationMillis = 420, easing = FastOutSlowInEasing))
+    }
+    val grown = growth.value
 
     Column(modifier = modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.Top) {
@@ -85,17 +101,17 @@ fun UsageBarChart(
             ) {
                 Text(
                     text = DaycapFormat.formatAxisDuration(maxValueMs),
-                    style = MaterialTheme.typography.labelMedium,
+                    style = DaycapType.MonoCaption,
                     color = onSurfaceVariant,
                 )
                 Text(
                     text = DaycapFormat.formatAxisDuration(maxValueMs / 2L),
-                    style = MaterialTheme.typography.labelMedium,
+                    style = DaycapType.MonoCaption,
                     color = onSurfaceVariant,
                 )
                 Text(
                     text = "0",
-                    style = MaterialTheme.typography.labelMedium,
+                    style = DaycapType.MonoCaption,
                     color = onSurfaceVariant,
                 )
             }
@@ -103,7 +119,10 @@ fun UsageBarChart(
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .height(chartHeight),
+                    .height(chartHeight)
+                    .semantics {
+                        contentDescription = "Daily screen time chart for ${days.size} days"
+                    },
             ) {
                 Canvas(modifier = Modifier.fillMaxSize()) {
                     val width = size.width
@@ -114,14 +133,14 @@ fun UsageBarChart(
 
                     fun yFor(valueMs: Long): Float {
                         val ratio = (valueMs.toFloat() / scaleMaxMs.toFloat()).coerceIn(0f, 1f)
-                        return topInset + (1f - ratio) * plotHeight
+                        return topInset + (1f - ratio * grown) * plotHeight
                     }
 
                     // Subtle horizontal grid: baseline, quarters, and top.
                     for (index in 0..4) {
                         val y = topInset + plotHeight * index / 4f
                         drawLine(
-                            color = outline.copy(alpha = if (index == 4) 0.45f else 0.16f),
+                            color = outline.copy(alpha = if (index == 4) 0.9f else 0.35f),
                             start = Offset(0f, y),
                             end = Offset(width, y),
                             strokeWidth = 1.dp.toPx(),
@@ -129,24 +148,15 @@ fun UsageBarChart(
                     }
 
                     val barWidth = (slot * 0.56f).coerceAtMost(26.dp.toPx())
-                    val corner = CornerRadius(
-                        x = (barWidth / 2f).coerceAtMost(5.dp.toPx()),
-                        y = (barWidth / 2f).coerceAtMost(5.dp.toPx()),
-                    )
+                    val corner = CornerRadius(2.dp.toPx(), 2.dp.toPx())
                     val minBarHeight = 2.dp.toPx()
                     days.forEachIndexed { index, item ->
                         if (item.usageMs <= 0L) return@forEachIndexed
                         val limitMs = item.limitMinutes?.toLong()?.times(60_000L)
                         val overLimit = limitMs != null && item.usageMs > limitMs
-                        val barColor = if (overLimit) {
-                            error
-                        } else if (index == days.lastIndex) {
-                            primary
-                        } else {
-                            primary.copy(alpha = 0.72f)
-                        }
+                        val barColor = if (overLimit) error else primary
                         val rawHeight = (item.usageMs.toFloat() / scaleMaxMs.toFloat())
-                            .coerceIn(0f, 1f) * plotHeight
+                            .coerceIn(0f, 1f) * plotHeight * grown
                         val barHeight = rawHeight.coerceAtLeast(minBarHeight)
                         val left = index * slot + (slot - barWidth) / 2f
                         val top = height - barHeight
@@ -236,7 +246,7 @@ private fun ChartDayLabels(
     days: List<ChartDay>,
     modifier: Modifier = Modifier,
 ) {
-    val labelStyle = MaterialTheme.typography.labelMedium
+    val labelStyle = DaycapType.MonoCaption
     val labelColor = MaterialTheme.colorScheme.onSurfaceVariant
     Layout(
         modifier = modifier,
@@ -279,11 +289,12 @@ fun StreakDots(
     modifier: Modifier = Modifier,
 ) {
     if (days.isEmpty()) return
-    val keptColor = MaterialTheme.colorScheme.primary
-    val brokenColor = MaterialTheme.colorScheme.error
-    val skippedColor = MaterialTheme.colorScheme.surfaceVariant
-    val skippedBorder = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
-    val todayRing = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f)
+    val keptColor = DaycapTheme.extended.dotOn
+    val brokenColor = DaycapTheme.extended.signal
+    val skippedColor = DaycapTheme.extended.dotOff
+    val skippedBorder = DaycapTheme.extended.hairline
+    val todayRing = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+    val dotShape = RoundedCornerShape(2.dp)
     val columns = if (days.size <= 7) days.size else 10
     val dotSize = if (columns <= 7) 26.dp else 20.dp
     val lastDay = days.last()
@@ -310,13 +321,13 @@ fun StreakDots(
                     }
                     var dotModifier = Modifier
                         .size(dotSize)
-                        .clip(CircleShape)
+                        .clip(dotShape)
                         .background(dotColor)
                         .semantics {
                             contentDescription = "${DaycapFormat.formatDay(item.day)}: $statusLabel"
                         }
                     if (item.status == DayStatus.SKIPPED) {
-                        dotModifier = dotModifier.border(1.dp, skippedBorder, CircleShape)
+                        dotModifier = dotModifier.border(1.dp, skippedBorder, dotShape)
                     }
                     Box(
                         modifier = Modifier.weight(1f),
@@ -326,7 +337,7 @@ fun StreakDots(
                             Box(
                                 modifier = Modifier
                                     .size(dotSize + 6.dp)
-                                    .border(1.5.dp, todayRing, CircleShape),
+                                    .border(1.5.dp, todayRing, dotShape),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Box(modifier = dotModifier)
@@ -347,9 +358,9 @@ fun StreakDots(
 @Composable
 fun StreakLegend(modifier: Modifier = Modifier) {
     val items = listOf(
-        "Kept" to MaterialTheme.colorScheme.primary,
-        "Over limit" to MaterialTheme.colorScheme.error,
-        "No limit yet" to MaterialTheme.colorScheme.surfaceVariant,
+        "Kept" to DaycapTheme.extended.dotOn,
+        "Over limit" to DaycapTheme.extended.signal,
+        "No limit yet" to DaycapTheme.extended.dotOff,
     )
     Row(
         modifier = modifier,
@@ -364,17 +375,17 @@ fun StreakLegend(modifier: Modifier = Modifier) {
                 Box(
                     modifier = Modifier
                         .size(9.dp)
-                        .clip(CircleShape)
+                        .clip(RoundedCornerShape(2.dp))
                         .background(color)
                         .border(
                             width = if (label == "No limit yet") 1.dp else 0.dp,
                             color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f),
-                            shape = CircleShape,
+                            shape = RoundedCornerShape(2.dp),
                         ),
                 )
                 Text(
                     text = label,
-                    style = MaterialTheme.typography.labelMedium,
+                    style = DaycapType.MonoCaption,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }

@@ -13,14 +13,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -44,6 +45,9 @@ import dev.greednim.daycap.ui.components.AppIcon
 import dev.greednim.daycap.ui.components.DaycapTopBar
 import dev.greednim.daycap.ui.components.StatusPill
 import dev.greednim.daycap.ui.components.StatusTone
+import dev.greednim.daycap.ui.theme.DaycapTheme
+import dev.greednim.daycap.ui.theme.DaycapType
+import dev.greednim.daycap.ui.theme.Space
 
 @Composable
 fun AppPickerScreen(
@@ -84,20 +88,20 @@ fun AppPickerScreen(
         DaycapTopBar(onBack = onBack)
         Text(
             text = "Choose an app",
-            style = MaterialTheme.typography.headlineMedium,
+            style = MaterialTheme.typography.displayMedium,
             color = MaterialTheme.colorScheme.onBackground,
         )
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(Space.xs))
         Text(
             text = "Launchable apps Daycap can block. Daycap, Settings, launchers, dialers, and System UI are excluded.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(Space.lg))
         OutlinedTextField(
             value = query,
             onValueChange = { query = it },
-            placeholder = { Text("Search apps") },
+            placeholder = { Text("Search apps", style = DaycapType.MonoLabel) },
             singleLine = true,
             leadingIcon = {
                 Icon(imageVector = Icons.Filled.Search, contentDescription = null)
@@ -111,10 +115,10 @@ fun AppPickerScreen(
             } else {
                 null
             },
-            shape = RoundedCornerShape(16.dp),
+            shape = MaterialTheme.shapes.small,
             modifier = Modifier.fillMaxWidth(),
         )
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(Space.md))
 
         when {
             apps == null -> {
@@ -125,11 +129,15 @@ fun AppPickerScreen(
                     contentAlignment = Alignment.Center,
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        CircularProgressIndicator()
-                        Spacer(Modifier.height(12.dp))
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(24.dp),
+                            strokeWidth = 2.dp,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Spacer(Modifier.height(Space.md))
                         Text(
-                            text = "Loading apps…",
-                            style = MaterialTheme.typography.bodyMedium,
+                            text = "LOADING APPS",
+                            style = DaycapType.MonoCaption,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
@@ -181,36 +189,39 @@ private fun PickerRow(
     configured: Boolean,
     onClick: () -> Unit,
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        AppIcon(packageName = app.packageName, size = 42.dp)
-        Column(
+    Column(modifier = Modifier.fillMaxWidth()) {
+        HorizontalDivider(thickness = 1.dp, color = DaycapTheme.extended.hairline)
+        Row(
             modifier = Modifier
-                .weight(1f)
-                .padding(horizontal = 12.dp),
+                .fillMaxWidth()
+                .clickable(onClick = onClick)
+                .padding(vertical = Space.md),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = app.label,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = app.packageName,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        if (configured) {
-            StatusPill("Configured", StatusTone.NEUTRAL)
+            AppIcon(packageName = app.packageName, size = 40.dp)
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = Space.md),
+            ) {
+                Text(
+                    text = app.label,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = app.packageName,
+                    style = DaycapType.MonoCaption,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (configured) {
+                StatusPill("Configured", StatusTone.NEUTRAL)
+            }
         }
     }
 }

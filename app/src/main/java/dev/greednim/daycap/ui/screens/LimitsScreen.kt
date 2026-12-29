@@ -1,7 +1,6 @@
 package dev.greednim.daycap.ui.screens
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -24,11 +23,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.greednim.daycap.domain.model.Rule
 import dev.greednim.daycap.ui.AppViewModel
-import dev.greednim.daycap.ui.components.DaycapCard
 import dev.greednim.daycap.ui.components.DaycapPrimaryButton
 import dev.greednim.daycap.ui.components.RuleCard
-import dev.greednim.daycap.ui.components.StatusPill
-import dev.greednim.daycap.ui.components.StatusTone
+import dev.greednim.daycap.ui.components.StatusDot
+import dev.greednim.daycap.ui.theme.DaycapType
+import dev.greednim.daycap.ui.theme.Space
 
 @Composable
 fun LimitsScreen(
@@ -64,19 +63,19 @@ fun LimitsScreen(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = "DAYCAP",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
+                style = DaycapType.MonoLabel,
+                color = MaterialTheme.colorScheme.onBackground,
             )
             Spacer(Modifier.weight(1f))
-            StatusPill(
-                text = if (activeCount == 0) "No limits" else "$activeCount active",
-                tone = if (activeCount == 0) StatusTone.NEUTRAL else StatusTone.POSITIVE,
+            StatusDot(
+                label = if (activeCount == 0) "No limits" else "$activeCount active",
+                active = activeCount > 0,
             )
         }
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(Space.xl))
         Text(
             text = "Limits",
-            style = MaterialTheme.typography.headlineMedium,
+            style = MaterialTheme.typography.displayMedium,
             color = MaterialTheme.colorScheme.onBackground,
         )
         Text(
@@ -85,46 +84,42 @@ fun LimitsScreen(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(Space.xl))
 
         if (sortedRules.isEmpty()) {
-            DaycapCard {
-                Text(
-                    text = "No app limits yet",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    text = "Choose an app and give it a daily cap, quiet hours, or both. " +
-                        "Daycap blocks it the moment a limit is reached.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(Modifier.height(16.dp))
-                DaycapPrimaryButton(text = "Choose an app", onClick = onAddApp)
-            }
+            Text(
+                text = "No app limits yet",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Spacer(Modifier.height(Space.xs))
+            Text(
+                text = "Choose an app and give it a daily cap, quiet hours, or both. " +
+                    "Daycap blocks it the moment a limit is reached.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(Space.lg))
+            DaycapPrimaryButton(text = "Choose an app", onClick = onAddApp)
         } else {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                sortedRules.forEach { rule ->
-                    RuleCard(
-                        rule = rule,
-                        usageMs = usageMap[rule.packageName] ?: 0L,
-                        passUsed = rule.packageName in passPackages,
-                        onClick = { onOpenRule(rule.packageName) },
-                    )
-                }
+            sortedRules.forEach { rule ->
+                RuleCard(
+                    rule = rule,
+                    usageMs = usageMap[rule.packageName] ?: 0L,
+                    passUsed = rule.packageName in passPackages,
+                    onClick = { onOpenRule(rule.packageName) },
+                )
             }
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(Space.lg))
             DaycapPrimaryButton(text = "Add app", onClick = onAddApp)
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(Space.md))
             Text(
                 text = "Disabled rules stay here, paused, until you turn them back on or delete them.",
-                style = MaterialTheme.typography.labelMedium,
+                style = DaycapType.MonoCaption,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.fillMaxWidth(),
             )
         }
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(Space.xl))
     }
 }

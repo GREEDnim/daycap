@@ -16,6 +16,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -26,19 +27,21 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.greednim.daycap.ui.AppViewModel
 import dev.greednim.daycap.ui.DaycapFormat
 import dev.greednim.daycap.ui.PermissionTarget
-import dev.greednim.daycap.ui.components.DaycapCard
 import dev.greednim.daycap.ui.components.DaycapOutlinedButton
 import dev.greednim.daycap.ui.components.PermissionChecklist
 import dev.greednim.daycap.ui.components.PinSetDialog
 import dev.greednim.daycap.ui.components.PinVerifyDialog
 import dev.greednim.daycap.ui.components.SectionHeader
-import dev.greednim.daycap.ui.components.StatusPill
-import dev.greednim.daycap.ui.components.StatusTone
+import dev.greednim.daycap.ui.components.StatusDot
+import dev.greednim.daycap.ui.theme.DaycapTheme
+import dev.greednim.daycap.ui.theme.DaycapType
+import dev.greednim.daycap.ui.theme.Space
 
 @Composable
 fun SettingsScreen(
@@ -68,16 +71,16 @@ fun SettingsScreen(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = "DAYCAP",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
+                style = DaycapType.MonoLabel,
+                color = MaterialTheme.colorScheme.onBackground,
             )
             Spacer(Modifier.weight(1f))
-            StatusPill("v0.1.0", StatusTone.NEUTRAL)
+            StatusDot(label = "v0.1.0", active = true)
         }
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(Space.xl))
         Text(
             text = "Settings",
-            style = MaterialTheme.typography.headlineMedium,
+            style = MaterialTheme.typography.displayMedium,
             color = MaterialTheme.colorScheme.onBackground,
         )
         Text(
@@ -86,216 +89,234 @@ fun SettingsScreen(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(Space.xl))
         SectionHeader(title = "Permissions")
-        DaycapCard {
-            PermissionChecklist(
-                permissions = permissions,
-                strictArmed = current.isStrictArmed,
-                onPermissionClick = { target: PermissionTarget ->
-                    context.startActivity(viewModel.settingsIntent(target))
+        Spacer(Modifier.height(Space.xs))
+        PermissionChecklist(
+            permissions = permissions,
+            strictArmed = current.isStrictArmed,
+            onPermissionClick = { target: PermissionTarget ->
+                context.startActivity(viewModel.settingsIntent(target))
+            },
+            onAppInfoClick = {
+                context.startActivity(viewModel.settingsIntent(PermissionTarget.APP_DETAILS))
+            },
+        )
+
+        Spacer(Modifier.height(Space.xl))
+        SectionHeader(title = "Strict mode")
+        Spacer(Modifier.height(Space.md))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Strict mode",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = if (current.hasPin) {
+                        "Hard full-screen block with no emergency pass. Rule changes require your PIN."
+                    } else {
+                        "Set a 4–6 digit PIN first to enable the hard full-screen block."
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Spacer(Modifier.width(Space.md))
+            Switch(
+                checked = current.isStrictArmed,
+                enabled = current.hasPin,
+                onCheckedChange = { checked ->
+                    if (checked) {
+                        viewModel.setStrictMode(true)
+                    } else {
+                        showDisableStrict = true
+                    }
                 },
-                onAppInfoClick = {
-                    context.startActivity(viewModel.settingsIntent(PermissionTarget.APP_DETAILS))
-                },
+                colors = SwitchDefaults.colors(
+                    checkedTrackColor = MaterialTheme.colorScheme.primary,
+                    checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+                    uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant,
+                    uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    uncheckedBorderColor = DaycapTheme.extended.hairline,
+                ),
             )
         }
 
-        Spacer(Modifier.height(20.dp))
-        SectionHeader(title = "Strict mode")
-        DaycapCard {
+        if (!current.hasPin) {
+            Spacer(Modifier.height(Space.md))
+            DaycapOutlinedButton(
+                text = "Set PIN",
+                onClick = { showSetPin = true },
+            )
+        }
+
+        if (current.isStrictArmed) {
+            Spacer(Modifier.height(Space.lg))
+            HorizontalDivider(thickness = 1.dp, color = DaycapTheme.extended.hairline)
+            Spacer(Modifier.height(Space.md))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Strict mode",
+                        text = "Auto-return Home",
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
                     Spacer(Modifier.height(2.dp))
                     Text(
-                        text = if (current.hasPin) {
-                            "Hard full-screen block with no emergency pass. Rule changes require your PIN."
-                        } else {
-                            "Set a 4–6 digit PIN first to enable the hard full-screen block."
-                        },
+                        text = "Send blocked apps straight Home instead of showing the hard block screen.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                Spacer(Modifier.width(12.dp))
+                Spacer(Modifier.width(Space.md))
                 Switch(
-                    checked = current.isStrictArmed,
-                    enabled = current.hasPin,
-                    onCheckedChange = { checked ->
-                        if (checked) {
-                            viewModel.setStrictMode(true)
-                        } else {
-                            showDisableStrict = true
-                        }
-                    },
+                    checked = current.strictAutoHome,
+                    onCheckedChange = { viewModel.setStrictAutoHome(it) },
+                    colors = SwitchDefaults.colors(
+                        checkedTrackColor = MaterialTheme.colorScheme.primary,
+                        checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+                        uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant,
+                        uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        uncheckedBorderColor = DaycapTheme.extended.hairline,
+                    ),
                 )
             }
-
-            if (!current.hasPin) {
-                Spacer(Modifier.height(14.dp))
-                DaycapOutlinedButton(
-                    text = "Set PIN",
-                    onClick = { showSetPin = true },
-                )
-            }
-
-            if (current.isStrictArmed) {
-                Spacer(Modifier.height(14.dp))
-                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
-                Spacer(Modifier.height(12.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Auto-return Home",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                        Spacer(Modifier.height(2.dp))
-                        Text(
-                            text = "Send blocked apps straight Home instead of showing the hard block screen.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    Spacer(Modifier.width(12.dp))
-                    Switch(
-                        checked = current.strictAutoHome,
-                        onCheckedChange = { viewModel.setStrictAutoHome(it) },
-                    )
-                }
-                if (!permissions.overlayGranted) {
-                    Spacer(Modifier.height(10.dp))
-                    Text(
-                        text = "Display over other apps is off. Strict mode will fall back to the " +
-                            "accessibility overlay without the hard block screen.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
-            }
-
-            Spacer(Modifier.height(12.dp))
-            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
-            Spacer(Modifier.height(8.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (current.hasPin) {
-                    TextButton(onClick = { showChangePin = true }) {
-                        Text("Change PIN", style = MaterialTheme.typography.labelLarge)
-                    }
-                    if (!current.isStrictArmed) {
-                        TextButton(onClick = { showRemovePin = true }) {
-                            Text(
-                                text = "Remove PIN",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.error,
-                            )
-                        }
-                    }
-                }
-            }
-            if (current.isStrictArmed) {
+            if (!permissions.overlayGranted) {
+                Spacer(Modifier.height(Space.sm))
                 Text(
-                    text = "Turn off strict mode to remove the PIN.",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    text = "Display over other apps is off. Strict mode will fall back to the " +
+                        "accessibility overlay without the hard block screen.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = DaycapTheme.extended.signal,
                 )
             }
-            Spacer(Modifier.height(6.dp))
-            Text(
-                text = "Forgot PIN? Clear Daycap's app data or reinstall to reset it.",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
 
-        Spacer(Modifier.height(20.dp))
-        SectionHeader(title = "Diagnostics")
-        DaycapCard {
-            Text(
-                text = "Live enforcement state from the accessibility service.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.height(12.dp))
-            DiagnosticRow(
-                label = "Service",
-                value = if (diagnostics.serviceConnected) "Connected" else "Not connected",
-                warning = !diagnostics.serviceConnected,
-            )
-            DiagnosticRow(
-                label = "Rules loaded",
-                value = diagnostics.rulesCount.toString(),
-            )
-            DiagnosticRow(
-                label = "Active rules in store",
-                value = rules.size.toString(),
-            )
-            DiagnosticRow(
-                label = "Last foreground",
-                value = diagnostics.lastForegroundPackage ?: "—",
-            )
-            DiagnosticRow(
-                label = "Last decision",
-                value = diagnostics.lastDecision ?: "—",
-            )
-            DiagnosticRow(
-                label = "Last decision at",
-                value = diagnostics.lastDecisionAtMs?.let { DaycapFormat.formatClockTime(it) } ?: "—",
-            )
-            DiagnosticRow(
-                label = "Next boundary",
-                value = diagnostics.nextBoundaryAtMs?.let { DaycapFormat.formatClockTime(it) } ?: "—",
-            )
-            DiagnosticRow(
-                label = "Active block",
-                value = diagnostics.blockedPackage?.let { pkg ->
-                    val mode = diagnostics.presentation?.name?.replace('_', ' ')?.lowercase()
-                    if (mode != null) "$pkg · $mode" else pkg
-                } ?: "None",
-            )
-            DiagnosticRow(
-                label = "Overlay",
-                value = diagnostics.activeOverlayPackage ?: "None",
-            )
-            if (diagnostics.degradedReasons.isNotEmpty()) {
-                Spacer(Modifier.height(4.dp))
-                diagnostics.degradedReasons.forEach { reason ->
-                    Text(
-                        text = reason,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                    Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(Space.md))
+        HorizontalDivider(thickness = 1.dp, color = DaycapTheme.extended.hairline)
+        Spacer(Modifier.height(Space.xs))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(Space.xs),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (current.hasPin) {
+                TextButton(onClick = { showChangePin = true }) {
+                    Text("CHANGE PIN", style = DaycapType.MonoLabel)
+                }
+                if (!current.isStrictArmed) {
+                    TextButton(onClick = { showRemovePin = true }) {
+                        Text(
+                            text = "REMOVE PIN",
+                            style = DaycapType.MonoLabel,
+                            color = DaycapTheme.extended.signal,
+                        )
+                    }
                 }
             }
         }
-
-        Spacer(Modifier.height(20.dp))
-        SectionHeader(title = "About")
-        DaycapCard {
+        if (current.isStrictArmed) {
             Text(
-                text = "Daycap 0.1.0",
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = "Local-only personal blocker. No account, no network, no analytics, " +
-                    "no ads. Data stays on this device.",
-                style = MaterialTheme.typography.bodyMedium,
+                text = "Turn off strict mode to remove the PIN.",
+                style = DaycapType.MonoCaption,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Spacer(Modifier.height(28.dp))
+        Spacer(Modifier.height(Space.xs))
+        Text(
+            text = "Forgot PIN? Clear Daycap's app data or reinstall to reset it.",
+            style = DaycapType.MonoCaption,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+
+        Spacer(Modifier.height(Space.xl))
+        SectionHeader(title = "Diagnostics")
+        Spacer(Modifier.height(Space.md))
+        Text(
+            text = "Live enforcement state from the accessibility service.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(Space.md))
+        DiagnosticRow(
+            label = "Service",
+            value = if (diagnostics.serviceConnected) "Connected" else "Not connected",
+            warning = !diagnostics.serviceConnected,
+        )
+        DiagnosticRow(
+            label = "Rules loaded",
+            value = diagnostics.rulesCount.toString(),
+        )
+        DiagnosticRow(
+            label = "Active rules in store",
+            value = rules.size.toString(),
+        )
+        DiagnosticRow(
+            label = "Last foreground",
+            value = diagnostics.lastForegroundPackage ?: "—",
+        )
+        DiagnosticRow(
+            label = "Last decision",
+            value = diagnostics.lastDecision ?: "—",
+        )
+        DiagnosticRow(
+            label = "Last decision at",
+            value = diagnostics.lastDecisionAtMs?.let { DaycapFormat.formatClockTime(it) } ?: "—",
+        )
+        DiagnosticRow(
+            label = "Next boundary",
+            value = diagnostics.nextBoundaryAtMs?.let { DaycapFormat.formatClockTime(it) } ?: "—",
+        )
+        DiagnosticRow(
+            label = "Active block",
+            value = diagnostics.blockedPackage?.let { pkg ->
+                val mode = diagnostics.presentation?.name?.replace('_', ' ')?.lowercase()
+                if (mode != null) "$pkg · $mode" else pkg
+            } ?: "None",
+        )
+        DiagnosticRow(
+            label = "Overlay",
+            value = diagnostics.activeOverlayPackage ?: "None",
+        )
+        if (diagnostics.degradedReasons.isNotEmpty()) {
+            Spacer(Modifier.height(Space.sm))
+            diagnostics.degradedReasons.forEach { reason ->
+                Text(
+                    text = reason,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = DaycapTheme.extended.signal,
+                )
+                Spacer(Modifier.height(Space.xs))
+            }
+        }
+
+        Spacer(Modifier.height(Space.xl))
+        SectionHeader(title = "About")
+        Spacer(Modifier.height(Space.md))
+        Text(
+            text = "Daycap 0.1.0",
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Spacer(Modifier.height(Space.xs))
+        Text(
+            text = "Local-only personal blocker. No account, no network, no analytics, " +
+                "no ads. Data stays on this device.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(Space.xxl))
+        Text(
+            text = "NO ACCOUNT · NO NETWORK · NO POLLING LOOP",
+            modifier = Modifier.fillMaxWidth(),
+            style = DaycapType.MonoCaption,
+            textAlign = TextAlign.Center,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(Space.lg))
     }
 
     if (showSetPin) {
@@ -349,16 +370,17 @@ private fun DiagnosticRow(
     value: String,
     warning: Boolean = false,
 ) {
-    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
+    Column(modifier = Modifier.fillMaxWidth().padding(vertical = Space.xs)) {
         Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
+            text = label.uppercase(),
+            style = DaycapType.MonoCaption,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        Spacer(Modifier.height(2.dp))
         Text(
             text = value,
-            style = MaterialTheme.typography.bodyMedium,
-            color = if (warning) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+            style = DaycapType.MonoLabel,
+            color = if (warning) DaycapTheme.extended.signal else MaterialTheme.colorScheme.onSurface,
         )
     }
 }

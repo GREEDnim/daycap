@@ -1,5 +1,7 @@
 package dev.greednim.daycap.ui.components
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -10,20 +12,24 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.greednim.daycap.domain.model.Rule
 import dev.greednim.daycap.ui.DaycapFormat
+import dev.greednim.daycap.ui.theme.DaycapTheme
+import dev.greednim.daycap.ui.theme.DaycapType
+import dev.greednim.daycap.ui.theme.Space
 
-/** Summary row for one app rule, tap to edit. */
+/** Ruled summary row for one app rule, tap to edit. */
 @Composable
 fun RuleCard(
     rule: Rule,
@@ -34,11 +40,16 @@ fun RuleCard(
 ) {
     val limitMs = rule.dailyLimitMinutes.toLong() * 60_000L
     val overLimit = rule.enabled && limitMs > 0 && usageMs >= limitMs
-    val progress = if (limitMs > 0) {
+    val targetProgress = if (limitMs > 0) {
         (usageMs.toFloat() / limitMs.toFloat()).coerceIn(0f, 1f)
     } else {
         0f
     }
+    val progress by animateFloatAsState(
+        targetValue = targetProgress,
+        animationSpec = spring(dampingRatio = 0.9f, stiffness = 300f),
+        label = "ruleProgress",
+    )
     val details = buildList {
         if (rule.dailyLimitMinutes > 0) add(DaycapFormat.formatLimit(rule.dailyLimitMinutes))
         rule.schedules.filter { it.enabled }.forEach { schedule ->
@@ -58,17 +69,25 @@ fun RuleCard(
         "Used ${DaycapFormat.formatDuration(usageMs)} today"
     }
 
-    DaycapCard(modifier = modifier.clickable(onClick = onClick)) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .heightIn(min = 72.dp)
+            .padding(vertical = Space.md),
+    ) {
+        HorizontalDivider(thickness = 1.dp, color = DaycapTheme.extended.hairline)
+        Spacer(Modifier.height(Space.md))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            AppIcon(packageName = rule.packageName, size = 44.dp)
+            AppIcon(packageName = rule.packageName, size = 40.dp)
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(start = 12.dp),
+                    .padding(start = Space.md),
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(Space.sm),
                 ) {
                     Text(
                         text = rule.appName,
@@ -84,44 +103,45 @@ fun RuleCard(
                     if (!rule.enabled) {
                         StatusPill("Paused", StatusTone.NEUTRAL)
                     }
+                    if (overLimit) {
+                        StatusPill("Over limit", StatusTone.WARNING)
+                    }
                 }
-                Spacer(Modifier.height(2.dp))
+                Spacer(Modifier.height(Space.xs))
                 Text(
-                    text = details,
-                    style = MaterialTheme.typography.bodyMedium,
+                    text = details.uppercase(),
+                    style = DaycapType.MonoCaption,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 if (rule.dailyLimitMinutes > 0) {
-                    Spacer(Modifier.height(10.dp))
+                    Spacer(Modifier.height(Space.sm))
                     val barColor = when {
-                        overLimit -> MaterialTheme.colorScheme.error
-                        !rule.enabled -> MaterialTheme.colorScheme.outline
-                        else -> MaterialTheme.colorScheme.primary
+                        overLimit -> DaycapTheme.extended.signal
+                        !rule.enabled -> DaycapTheme.extended.dotOff
+                        else -> DaycapTheme.extended.dotOn
                     }
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(6.dp)
-                            .clip(RoundedCornerShape(100.dp))
-                            .background(MaterialTheme.colorScheme.surfaceVariant),
+                            .height(3.dp)
+                            .background(DaycapTheme.extended.dotOff),
                     ) {
                         if (progress > 0f) {
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth(progress)
                                     .fillMaxHeight()
-                                    .clip(RoundedCornerShape(100.dp))
                                     .background(barColor),
                             )
                         }
                     }
                 }
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(Space.sm))
                 Text(
-                    text = usageLabel,
-                    style = MaterialTheme.typography.labelMedium,
+                    text = usageLabel.uppercase(),
+                    style = DaycapType.MonoCaption,
                     color = if (overLimit) {
-                        MaterialTheme.colorScheme.error
+                        DaycapTheme.extended.signal
                     } else {
                         MaterialTheme.colorScheme.onSurfaceVariant
                     },

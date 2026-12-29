@@ -1,6 +1,14 @@
 package dev.greednim.daycap.ui.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -10,21 +18,34 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import dev.greednim.daycap.ui.theme.DaycapTheme
+import dev.greednim.daycap.ui.theme.DaycapType
+import dev.greednim.daycap.ui.theme.Space
 
-/** Calm bordered card used across all Daycap screens. */
+/** Minimal raised surface with a hairline functional border. */
 @Composable
 fun DaycapCard(
     modifier: Modifier = Modifier,
@@ -32,15 +53,15 @@ fun DaycapCard(
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
+        shape = MaterialTheme.shapes.small,
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.28f)),
+        border = BorderStroke(1.dp, DaycapTheme.extended.hairline),
     ) {
-        Column(modifier = Modifier.padding(18.dp), content = content)
+        Column(modifier = Modifier.padding(Space.lg), content = content)
     }
 }
 
-/** Compact metric tile used on Today, Insights, and per-app detail. */
+/** Ruled metric block — no boxed card, tabular mono numerals. */
 @Composable
 fun StatCard(
     label: String,
@@ -48,33 +69,31 @@ fun StatCard(
     modifier: Modifier = Modifier,
     caption: String? = null,
 ) {
-    Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.28f)),
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+    Column(modifier = modifier) {
+        HorizontalDivider(
+            thickness = 1.dp,
+            color = DaycapTheme.extended.hairline,
+        )
+        Spacer(Modifier.height(Space.md))
+        Text(
+            text = label.uppercase(),
+            style = DaycapType.MonoCaption,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(6.dp))
+        Text(
+            text = value,
+            style = DaycapType.TabularStat,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+        )
+        if (caption != null) {
+            Spacer(Modifier.height(Space.xs))
             Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium,
+                text = caption,
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Spacer(Modifier.height(6.dp))
-            Text(
-                text = value,
-                style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-            )
-            if (caption != null) {
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    text = caption,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
         }
     }
 }
@@ -86,26 +105,29 @@ fun SectionHeader(
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
 ) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(top = 4.dp, bottom = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.weight(1f),
-        )
-        if (actionLabel != null && onAction != null) {
-            TextButton(
-                onClick = onAction,
-                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-            ) {
-                Text(actionLabel, style = MaterialTheme.typography.labelLarge)
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = Space.xs, bottom = Space.xs),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = title.uppercase(),
+                style = DaycapType.MonoLabel,
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.weight(1f),
+            )
+            if (actionLabel != null && onAction != null) {
+                TextButton(
+                    onClick = onAction,
+                    contentPadding = PaddingValues(horizontal = Space.sm, vertical = Space.xs),
+                ) {
+                    Text(actionLabel.uppercase(), style = DaycapType.MonoLabel)
+                }
             }
         }
+        HorizontalDivider(thickness = 1.dp, color = DaycapTheme.extended.hairline)
     }
 }
 
@@ -115,29 +137,131 @@ enum class StatusTone {
     NEUTRAL,
 }
 
+/** Sharp mono status tag; paired with a label so state never relies on color alone. */
 @Composable
 fun StatusPill(
     text: String,
     tone: StatusTone,
     modifier: Modifier = Modifier,
 ) {
-    val background = when (tone) {
-        StatusTone.POSITIVE -> MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
-        StatusTone.WARNING -> MaterialTheme.colorScheme.error.copy(alpha = 0.14f)
-        StatusTone.NEUTRAL -> MaterialTheme.colorScheme.surfaceVariant
-    }
-    val foreground = when (tone) {
-        StatusTone.POSITIVE -> MaterialTheme.colorScheme.primary
-        StatusTone.WARNING -> MaterialTheme.colorScheme.error
-        StatusTone.NEUTRAL -> MaterialTheme.colorScheme.onSurfaceVariant
-    }
-    Surface(modifier = modifier, shape = RoundedCornerShape(100.dp), color = background) {
+    val foreground by animateColorAsState(
+        targetValue = when (tone) {
+            StatusTone.POSITIVE -> MaterialTheme.colorScheme.onSurface
+            StatusTone.WARNING -> DaycapTheme.extended.signal
+            StatusTone.NEUTRAL -> MaterialTheme.colorScheme.onSurfaceVariant
+        },
+        animationSpec = tween(180),
+        label = "statusPillForeground",
+    )
+    val background by animateColorAsState(
+        targetValue = when (tone) {
+            StatusTone.POSITIVE -> MaterialTheme.colorScheme.surfaceVariant
+            StatusTone.WARNING -> DaycapTheme.extended.signalSoft
+            StatusTone.NEUTRAL -> MaterialTheme.colorScheme.surfaceVariant
+        },
+        animationSpec = tween(180),
+        label = "statusPillBackground",
+    )
+    Surface(
+        modifier = modifier,
+        shape = MaterialTheme.shapes.extraSmall,
+        color = background,
+    ) {
         Text(
-            text = text,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-            style = MaterialTheme.typography.labelMedium,
+            text = text.uppercase(),
+            modifier = Modifier.padding(horizontal = Space.sm, vertical = Space.xs),
+            style = DaycapType.MonoCaption,
             color = foreground,
+            maxLines = 1,
         )
+    }
+}
+
+/** Wordmark + single status dot — Signal Dot's header signature. */
+@Composable
+fun StatusDot(
+    label: String,
+    active: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val dotColor by animateColorAsState(
+        targetValue = if (active) DaycapTheme.extended.dotOn else DaycapTheme.extended.signal,
+        animationSpec = tween(220),
+        label = "statusDot",
+    )
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Space.sm),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(7.dp)
+                .clip(MaterialTheme.shapes.extraSmall)
+                .background(dotColor),
+        )
+        Text(
+            text = label.uppercase(),
+            style = DaycapType.MonoCaption,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+        )
+    }
+}
+
+/** 24-cell time matrix: elapsed hours as filled cells, optional signal cell. */
+@Composable
+fun TimeMatrix(
+    progress: Float,
+    signalCell: Int? = null,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val reducedMotion = android.provider.Settings.Global.getFloat(
+        context.contentResolver,
+        android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,
+        1f,
+    ) == 0f
+    val target by animateFloatAsState(
+        targetValue = progress.coerceIn(0f, 1f),
+        animationSpec = if (reducedMotion) {
+            spring(dampingRatio = 1f, stiffness = 1000f)
+        } else {
+            spring(dampingRatio = 0.9f, stiffness = 260f)
+        },
+        label = "timeMatrix",
+    )
+    val filled = (target * 24f).toInt().coerceIn(0, 24)
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .semantics {
+                contentDescription = "Day progress: $filled of 24 hours elapsed"
+            },
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        for (cell in 0 until 24) {
+            val color = when {
+                signalCell == cell -> DaycapTheme.extended.signal
+                cell < filled -> DaycapTheme.extended.dotOn
+                else -> DaycapTheme.extended.dotOff
+            }
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(10.dp)
+                    .clip(MaterialTheme.shapes.extraSmall)
+                    .background(color),
+            )
+        }
+    }
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text("00:00", style = DaycapType.MonoCaption, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("12:00", style = DaycapType.MonoCaption, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("24:00", style = DaycapType.MonoCaption, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -154,7 +278,11 @@ fun DaycapPrimaryButton(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 52.dp),
-        shape = RoundedCornerShape(16.dp),
+        shape = MaterialTheme.shapes.small,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
+        ),
     ) {
         Text(text, style = MaterialTheme.typography.titleMedium)
     }
@@ -168,26 +296,16 @@ fun DaycapOutlinedButton(
     enabled: Boolean = true,
     destructive: Boolean = false,
 ) {
+    val content = if (destructive) DaycapTheme.extended.signal else MaterialTheme.colorScheme.onSurface
     OutlinedButton(
         onClick = onClick,
         enabled = enabled,
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 52.dp),
-        shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(
-            1.dp,
-            if (destructive) {
-                MaterialTheme.colorScheme.error.copy(alpha = 0.55f)
-            } else {
-                MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)
-            },
-        ),
-        colors = if (destructive) {
-            ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
-        } else {
-            ButtonDefaults.outlinedButtonColors()
-        },
+        shape = MaterialTheme.shapes.small,
+        border = BorderStroke(1.dp, if (destructive) content else DaycapTheme.extended.hairline),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = content),
     ) {
         Text(text, style = MaterialTheme.typography.titleMedium)
     }
@@ -201,20 +319,20 @@ fun DaycapTopBar(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(bottom = 6.dp),
+            .height(48.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (onBack != null) {
-            TextButton(
-                onClick = onBack,
-                contentPadding = PaddingValues(horizontal = 0.dp, vertical = 4.dp),
-            ) {
-                Text("‹ Back", style = MaterialTheme.typography.labelLarge)
+            IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = "Back",
+                )
             }
         }
         Spacer(Modifier.weight(1f))
         if (trailing != null) {
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(Space.sm))
             trailing()
         }
     }

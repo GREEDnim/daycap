@@ -13,11 +13,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -32,6 +32,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import dev.greednim.daycap.domain.model.ScheduleDraft
 import dev.greednim.daycap.ui.DaycapFormat
+import dev.greednim.daycap.ui.theme.DaycapTheme
+import dev.greednim.daycap.ui.theme.DaycapType
+import dev.greednim.daycap.ui.theme.Space
 
 data class ScheduleUiState(
     val exists: Boolean = false,
@@ -96,25 +99,31 @@ fun ScheduleEditor(
                 onCheckedChange = { checked ->
                     onStateChange(state.copy(enabled = checked, exists = state.exists || checked))
                 },
+                colors = SwitchDefaults.colors(
+                    checkedTrackColor = MaterialTheme.colorScheme.primary,
+                    checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+                    uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant,
+                    uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    uncheckedBorderColor = DaycapTheme.extended.hairline,
+                ),
             )
         }
 
         if (state.enabled) {
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(Space.lg))
             DaySelector(
                 daysMask = state.daysMask,
                 onDaysMaskChange = { onStateChange(state.copy(daysMask = it)) },
             )
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(Space.md))
             TimeRow(label = "Starts", minute = state.startMinute) { pickingStart = true }
-            Spacer(Modifier.height(8.dp))
             TimeRow(label = "Ends", minute = state.endMinute) { pickingEnd = true }
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(Space.md))
             if (!state.timesValid) {
                 Text(
                     text = "Start and end must differ.",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.error,
+                    color = DaycapTheme.extended.signal,
                 )
             } else {
                 Text(
@@ -123,8 +132,8 @@ fun ScheduleEditor(
                         endMinute = state.endMinute,
                         daysMask = state.daysMask,
                     ),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.primary,
+                    style = DaycapType.MonoLabel,
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
                 if (state.isOvernight) {
                     Text(
@@ -175,8 +184,8 @@ private fun DaySelector(
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .height(40.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .height(48.dp)
+                    .clip(MaterialTheme.shapes.small)
                     .background(
                         if (selected) {
                             MaterialTheme.colorScheme.primary
@@ -193,7 +202,7 @@ private fun DaySelector(
             ) {
                 Text(
                     text = DAY_LETTERS[index],
-                    style = MaterialTheme.typography.labelLarge,
+                    style = DaycapType.MonoLabel,
                     color = if (selected) {
                         MaterialTheme.colorScheme.onPrimary
                     } else {
@@ -221,10 +230,10 @@ private fun TimeRow(
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f),
         )
-        OutlinedButton(onClick = onClick, shape = RoundedCornerShape(12.dp)) {
+        OutlinedButton(onClick = onClick, shape = MaterialTheme.shapes.small) {
             Text(
                 text = DaycapFormat.formatMinuteOfDay(minute),
-                style = MaterialTheme.typography.titleMedium,
+                style = DaycapType.MonoLabel,
             )
         }
     }
@@ -257,23 +266,23 @@ private fun TimePickerDialog(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(MaterialTheme.shapes.extraSmall)
                             .background(
                                 if (selected) {
-                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+                                    MaterialTheme.colorScheme.primary
                                 } else {
                                     Color.Transparent
                                 },
                             )
                             .clickable { onPick(minute) }
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                            .padding(horizontal = Space.md, vertical = Space.md),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
                             text = DaycapFormat.formatMinuteOfDay(minute),
-                            style = MaterialTheme.typography.bodyLarge,
+                            style = DaycapType.MonoLabel,
                             color = if (selected) {
-                                MaterialTheme.colorScheme.primary
+                                MaterialTheme.colorScheme.onPrimary
                             } else {
                                 MaterialTheme.colorScheme.onSurface
                             },

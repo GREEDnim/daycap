@@ -1,6 +1,9 @@
 package dev.greednim.daycap.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,10 +25,11 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -50,7 +54,6 @@ import dev.greednim.daycap.domain.model.ScheduleDraft
 import dev.greednim.daycap.ui.AppViewModel
 import dev.greednim.daycap.ui.DaycapFormat
 import dev.greednim.daycap.ui.components.AppIcon
-import dev.greednim.daycap.ui.components.DaycapCard
 import dev.greednim.daycap.ui.components.DaycapOutlinedButton
 import dev.greednim.daycap.ui.components.DaycapPrimaryButton
 import dev.greednim.daycap.ui.components.DaycapTopBar
@@ -59,6 +62,9 @@ import dev.greednim.daycap.ui.components.ScheduleEditor
 import dev.greednim.daycap.ui.components.ScheduleUiState
 import dev.greednim.daycap.ui.components.StatusPill
 import dev.greednim.daycap.ui.components.StatusTone
+import dev.greednim.daycap.ui.theme.DaycapTheme
+import dev.greednim.daycap.ui.theme.DaycapType
+import dev.greednim.daycap.ui.theme.Space
 
 private val LIMIT_PRESETS = listOf(15, 30, 45, 60, 90, 120)
 private const val MAX_DAILY_LIMIT_MINUTES = 1440
@@ -243,7 +249,7 @@ private fun RuleEditorContent(
         )
         Text(
             text = if (existing == null) "New limit" else "Edit limit",
-            style = MaterialTheme.typography.headlineMedium,
+            style = MaterialTheme.typography.displayMedium,
             color = MaterialTheme.colorScheme.onBackground,
         )
         Spacer(Modifier.height(4.dp))
@@ -274,7 +280,7 @@ private fun RuleEditorContent(
                 )
                 Text(
                     text = packageName,
-                    style = MaterialTheme.typography.labelMedium,
+                    style = DaycapType.MonoCaption,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -284,7 +290,7 @@ private fun RuleEditorContent(
 
         Spacer(Modifier.height(16.dp))
 
-        DaycapCard {
+        EditorSection {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
@@ -311,13 +317,20 @@ private fun RuleEditorContent(
                         enabled = it
                         actionError = null
                     },
+                    colors = SwitchDefaults.colors(
+                        checkedTrackColor = MaterialTheme.colorScheme.primary,
+                        checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+                        uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant,
+                        uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        uncheckedBorderColor = DaycapTheme.extended.hairline,
+                    ),
                 )
             }
         }
 
         Spacer(Modifier.height(12.dp))
 
-        DaycapCard {
+        EditorSection {
             Text(
                 text = "Daily limit",
                 style = MaterialTheme.typography.titleMedium,
@@ -347,6 +360,7 @@ private fun RuleEditorContent(
                     keyboardType = KeyboardType.Number,
                     imeAction = ImeAction.Done,
                 ),
+                shape = MaterialTheme.shapes.small,
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(Modifier.height(8.dp))
@@ -357,14 +371,14 @@ private fun RuleEditorContent(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 LIMIT_PRESETS.forEach { preset ->
-                    FilterChip(
+                    PresetChip(
+                        label = "${preset}m",
                         selected = limitValue == preset,
+                        enabled = !saving && !deleting,
                         onClick = {
                             limitText = preset.toString()
                             actionError = null
                         },
-                        enabled = !saving && !deleting,
-                        label = { Text("${preset}m") },
                     )
                 }
             }
@@ -372,7 +386,7 @@ private fun RuleEditorContent(
 
         Spacer(Modifier.height(12.dp))
 
-        DaycapCard {
+        EditorSection {
             ScheduleEditor(
                 state = schedule,
                 onStateChange = {
@@ -388,7 +402,7 @@ private fun RuleEditorContent(
             val passElsewhere = passesToday.firstOrNull { it.packageName != packageName }
             val anyPass = passToday ?: passElsewhere
             val now = System.currentTimeMillis()
-            DaycapCard {
+            EditorSection {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = "Emergency pass",
@@ -446,7 +460,7 @@ private fun RuleEditorContent(
             Text(
                 text = message,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.error,
+                color = DaycapTheme.extended.signal,
             )
             Spacer(Modifier.height(10.dp))
         }
@@ -534,6 +548,54 @@ private fun RuleEditorContent(
                 performDelete()
             },
             verify = viewModel::verifyPin,
+        )
+    }
+}
+
+@Composable
+private fun EditorSection(
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        HorizontalDivider(thickness = 1.dp, color = DaycapTheme.extended.hairline)
+        Spacer(Modifier.height(Space.lg))
+        content()
+        Spacer(Modifier.height(Space.lg))
+    }
+}
+
+@Composable
+private fun PresetChip(
+    label: String,
+    selected: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .height(48.dp)
+            .background(
+                if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.background,
+                MaterialTheme.shapes.extraSmall,
+            )
+            .border(
+                1.dp,
+                if (selected) MaterialTheme.colorScheme.primary else DaycapTheme.extended.hairline,
+                MaterialTheme.shapes.extraSmall,
+            )
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = Space.md),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            style = DaycapType.MonoLabel,
+            color = if (selected) {
+                MaterialTheme.colorScheme.onPrimary
+            } else {
+                MaterialTheme.colorScheme.onSurface
+            },
         )
     }
 }

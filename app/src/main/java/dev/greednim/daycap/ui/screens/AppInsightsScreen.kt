@@ -1,6 +1,7 @@
 package dev.greednim.daycap.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,10 +12,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,13 +39,15 @@ import dev.greednim.daycap.ui.DaycapFormat
 import dev.greednim.daycap.ui.InsightsData
 import dev.greednim.daycap.ui.components.AppIcon
 import dev.greednim.daycap.ui.components.ChartDay
-import dev.greednim.daycap.ui.components.DaycapCard
 import dev.greednim.daycap.ui.components.DaycapTopBar
 import dev.greednim.daycap.ui.components.SectionHeader
 import dev.greednim.daycap.ui.components.StatCard
 import dev.greednim.daycap.ui.components.StatusPill
 import dev.greednim.daycap.ui.components.StatusTone
 import dev.greednim.daycap.ui.components.UsageBarChart
+import dev.greednim.daycap.ui.theme.DaycapTheme
+import dev.greednim.daycap.ui.theme.DaycapType
+import dev.greednim.daycap.ui.theme.Space
 import java.time.ZoneId
 
 @Composable
@@ -74,11 +79,11 @@ fun AppInsightsScreen(
     ) {
         DaycapTopBar(onBack = onBack)
         Row(verticalAlignment = Alignment.CenterVertically) {
-            AppIcon(packageName = packageName, size = 52.dp)
+            AppIcon(packageName = packageName, size = 48.dp)
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(start = 14.dp),
+                    .padding(start = Space.md),
             ) {
                 Text(
                     text = appName,
@@ -89,21 +94,21 @@ fun AppInsightsScreen(
                 )
                 Text(
                     text = packageName,
-                    style = MaterialTheme.typography.labelMedium,
+                    style = DaycapType.MonoCaption,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
         }
-        Spacer(Modifier.height(16.dp))
-        RuleSummaryCard(rule = rule)
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(Space.lg))
+        RuleSummary(rule = rule)
+        Spacer(Modifier.height(Space.xl))
         RangeToggle(
             selectedDays = rangeDays,
             onSelect = { rangeDays = it },
         )
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(Space.lg))
 
         if (data == null) {
             Box(
@@ -113,11 +118,15 @@ fun AppInsightsScreen(
                 contentAlignment = Alignment.Center,
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    CircularProgressIndicator()
-                    Spacer(Modifier.height(12.dp))
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(24.dp),
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Spacer(Modifier.height(Space.md))
                     Text(
-                        text = "Loading history…",
-                        style = MaterialTheme.typography.bodyMedium,
+                        text = "LOADING HISTORY",
+                        style = DaycapType.MonoCaption,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -130,90 +139,90 @@ fun AppInsightsScreen(
                 rangeDays = rangeDays,
             )
         }
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(Space.xl))
     }
 }
 
 @Composable
-private fun RuleSummaryCard(rule: Rule?) {
+private fun RuleSummary(rule: Rule?) {
+    HorizontalDivider(thickness = 1.dp, color = DaycapTheme.extended.hairline)
     if (rule == null) {
-        DaycapCard {
-            Text(
-                text = "No rule for this app",
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = "Usage is shown for reference. Add a daily limit to include this app " +
-                    "in your streak.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        Spacer(Modifier.height(Space.md))
+        Text(
+            text = "NO RULE FOR THIS APP",
+            style = DaycapType.MonoLabel,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(Space.xs))
+        Text(
+            text = "Usage is shown for reference. Add a daily limit to include this app " +
+                "in your streak.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(Space.md))
         return
     }
-    DaycapCard {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "Daily limit",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    text = if (rule.dailyLimitMinutes > 0) {
-                        DaycapFormat.formatLimit(rule.dailyLimitMinutes)
-                    } else {
-                        "No daily cap"
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            StatusPill(
-                text = if (rule.enabled) "Active" else "Paused",
-                tone = if (rule.enabled) StatusTone.POSITIVE else StatusTone.NEUTRAL,
-            )
-        }
-        val schedules = rule.schedules.filter { it.enabled }
-        if (schedules.isNotEmpty()) {
-            Spacer(Modifier.height(10.dp))
+    Spacer(Modifier.height(Space.md))
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = "DAILY LIMIT",
+            style = DaycapType.MonoLabel,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
+        )
+        StatusPill(
+            text = if (rule.enabled) "Active" else "Paused",
+            tone = if (rule.enabled) StatusTone.POSITIVE else StatusTone.NEUTRAL,
+        )
+    }
+    Spacer(Modifier.height(Space.xs))
+    Text(
+        text = if (rule.dailyLimitMinutes > 0) {
+            DaycapFormat.formatLimit(rule.dailyLimitMinutes)
+        } else {
+            "No daily cap"
+        },
+        style = MaterialTheme.typography.titleLarge,
+        color = MaterialTheme.colorScheme.onSurface,
+    )
+    val schedules = rule.schedules.filter { it.enabled }
+    if (schedules.isNotEmpty()) {
+        Spacer(Modifier.height(Space.md))
+        Text(
+            text = "QUIET HOURS",
+            style = DaycapType.MonoCaption,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(Space.xs))
+        schedules.forEach { schedule ->
             Text(
-                text = "Quiet hours",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.height(2.dp))
-            schedules.forEach { schedule ->
-                Text(
-                    text = DaycapFormat.formatSchedule(
-                        schedule.startMinute,
-                        schedule.endMinute,
-                        schedule.daysMask,
-                    ),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-            }
-        }
-        if (!rule.enabled) {
-            Spacer(Modifier.height(8.dp))
-            Text(
-                text = "This rule is paused and not enforced.",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        } else if (rule.dailyLimitMinutes == 0) {
-            Spacer(Modifier.height(8.dp))
-            Text(
-                text = "No daily cap: only quiet hours apply, so this app does not affect your streak.",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                text = DaycapFormat.formatSchedule(
+                    schedule.startMinute,
+                    schedule.endMinute,
+                    schedule.daysMask,
+                ),
+                style = DaycapType.MonoLabel,
+                color = MaterialTheme.colorScheme.onSurface,
             )
         }
     }
+    if (!rule.enabled) {
+        Spacer(Modifier.height(Space.sm))
+        Text(
+            text = "This rule is paused and not enforced.",
+            style = DaycapType.MonoCaption,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    } else if (rule.dailyLimitMinutes == 0) {
+        Spacer(Modifier.height(Space.sm))
+        Text(
+            text = "No daily cap: only quiet hours apply, so this app does not affect your streak.",
+            style = DaycapType.MonoCaption,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    Spacer(Modifier.height(Space.md))
 }
 
 @Composable
@@ -254,30 +263,36 @@ private fun AppInsightsContent(
     }
 
     if (!data.usageAccessGranted) {
-        DaycapCard {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .border(1.dp, DaycapTheme.extended.signal, MaterialTheme.shapes.extraSmall)
+                .background(DaycapTheme.extended.signalSoft)
+                .padding(Space.md),
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = "Usage access is off",
                     style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = DaycapTheme.extended.signal,
                     modifier = Modifier.weight(1f),
                 )
                 StatusPill("Cached data", StatusTone.WARNING)
             }
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(Space.xs))
             Text(
                 text = "Showing previously cached history only. Today's usage may be missing until " +
                     "usage access is granted again.",
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = DaycapTheme.extended.signal,
             )
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(Space.lg))
     }
 
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(Space.lg),
     ) {
         StatCard(
             label = "Average / day",
@@ -295,21 +310,19 @@ private fun AppInsightsContent(
         )
     }
 
-    Spacer(Modifier.height(18.dp))
+    Spacer(Modifier.height(Space.xl))
     SectionHeader(title = "Daily usage")
-    Spacer(Modifier.height(4.dp))
-    DaycapCard {
-        UsageBarChart(days = chartDays, chartHeight = 200.dp)
-        Spacer(Modifier.height(10.dp))
-        Text(
-            text = if (insight.dailyLimitMinutes.isNotEmpty()) {
-                "Dashed line is that day's daily limit; coral bars are days over it. " +
-                    "Daycap overlay time is excluded."
-            } else {
-                "No daily limit applied to this app in this range. Daycap overlay time is excluded."
-            },
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
+    Spacer(Modifier.height(Space.lg))
+    UsageBarChart(days = chartDays, chartHeight = 200.dp)
+    Spacer(Modifier.height(Space.md))
+    Text(
+        text = if (insight.dailyLimitMinutes.isNotEmpty()) {
+            "Dashed line is that day's daily limit; signal-red bars are days over it. " +
+                "Daycap overlay time is excluded."
+        } else {
+            "No daily limit applied to this app in this range. Daycap overlay time is excluded."
+        },
+        style = DaycapType.MonoCaption,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
