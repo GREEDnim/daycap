@@ -3,6 +3,7 @@ package dev.greednim.daycap.ui.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -61,6 +63,7 @@ fun SettingsScreen(
     var showChangePin by remember { mutableStateOf(false) }
     var showRemovePin by remember { mutableStateOf(false) }
     var showDisableStrict by remember { mutableStateOf(false) }
+    var showDiagnostics by rememberSaveable { mutableStateOf(false) }
 
     Column(
         modifier = modifier
@@ -252,40 +255,51 @@ fun SettingsScreen(
             warning = !diagnostics.serviceConnected,
         )
         DiagnosticRow(
-            label = "Rules loaded",
-            value = diagnostics.rulesCount.toString(),
-        )
-        DiagnosticRow(
-            label = "Saved rules",
-            value = rules.size.toString(),
-        )
-        DiagnosticRow(
-            label = "Last app seen",
-            value = diagnostics.lastForegroundPackage ?: "—",
-        )
-        DiagnosticRow(
-            label = "Last decision",
-            value = diagnostics.lastDecision ?: "—",
-        )
-        DiagnosticRow(
-            label = "Decision time",
-            value = diagnostics.lastDecisionAtMs?.let { DaycapFormat.formatClockTime(it) } ?: "—",
-        )
-        DiagnosticRow(
-            label = "Next timer",
-            value = diagnostics.nextBoundaryAtMs?.let { DaycapFormat.formatClockTime(it) } ?: "—",
-        )
-        DiagnosticRow(
             label = "Active block",
             value = diagnostics.blockedPackage?.let { pkg ->
                 val mode = diagnostics.presentation?.name?.replace('_', ' ')?.lowercase()
                 if (mode != null) "$pkg · $mode" else pkg
             } ?: "None",
         )
-        DiagnosticRow(
-            label = "Block overlay",
-            value = diagnostics.activeOverlayPackage ?: "None",
-        )
+        if (showDiagnostics) {
+            DiagnosticRow(
+                label = "Rules loaded",
+                value = diagnostics.rulesCount.toString(),
+            )
+            DiagnosticRow(
+                label = "Saved rules",
+                value = rules.size.toString(),
+            )
+            DiagnosticRow(
+                label = "Last app seen",
+                value = diagnostics.lastForegroundPackage ?: "—",
+            )
+            DiagnosticRow(
+                label = "Last decision",
+                value = diagnostics.lastDecision ?: "—",
+            )
+            DiagnosticRow(
+                label = "Decision time",
+                value = diagnostics.lastDecisionAtMs?.let { DaycapFormat.formatClockTime(it) } ?: "—",
+            )
+            DiagnosticRow(
+                label = "Next timer",
+                value = diagnostics.nextBoundaryAtMs?.let { DaycapFormat.formatClockTime(it) } ?: "—",
+            )
+            DiagnosticRow(
+                label = "Block overlay",
+                value = diagnostics.activeOverlayPackage ?: "None",
+            )
+        }
+        TextButton(
+            onClick = { showDiagnostics = !showDiagnostics },
+            contentPadding = PaddingValues(horizontal = 0.dp, vertical = 4.dp),
+        ) {
+            Text(
+                text = if (showDiagnostics) "HIDE TECHNICAL DETAILS" else "SHOW TECHNICAL DETAILS",
+                style = DaycapType.MonoLabel,
+            )
+        }
         if (diagnostics.degradedReasons.isNotEmpty()) {
             Spacer(Modifier.height(Space.sm))
             diagnostics.degradedReasons.forEach { reason ->

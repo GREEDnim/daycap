@@ -28,19 +28,14 @@ root or Device Owner.
 - **Small copy fixes:** strict PIN guidance ("Set a 4–6 digit PIN, then turn on
   strict mode"), Forgot PIN only when a PIN exists, "Saved rules" diagnostics label.
 
-## Batch 2 — Insights, charts & app detail
-- Fixed streak display window (or explicit label), stronger skipped-dot contrast,
-  1-day presentation not a lone dot, 30-day labels anchored to today.
-- Chart day inspector (tap/scrub + TalkBack per-day semantics) shared by Insights
-  and AppInsights.
-- Insights breakdown: keep configured apps, `Over limit today` pill, used-vs-limit,
-  hidden sub-minute count/exclusion note; add search/filter (`All / Limited / Over`).
-- AppInsights: `Edit limit` / `Add daily limit` actions, usage-access CTA, carry
-  selected range into detail; fresh-start stacked bars / consistent totals.
-- Freshness: `Updated HH:mm`, manual refresh, stale/saved badge, refresh-on-date-change,
-  dedupe refresh triggers; error+retry when snapshot cannot load.
-- Matrix: decide/label day progress vs tracked hourly usage; live tick + signal cell.
-- Settings/PIN/limitations copy: rule vs daily limit glossary, diagnostics disclosure.
+## Batch 2 — Insights, charts & app detail (implemented)
+- **Streak:** fixed trailing 30-day dot window independent of chart range (`LAST 30 DAYS`), stronger skipped-dot outline/legend, `60+ days` cap formatting for current/best streaks.
+- **Charts:** `ChartDay` carries fresh-start baseline + day status; raw bars with offset limit threshold for fresh-start; tap any bar to select (highlight + date/usage/limit/status readout) with per-day TalkBack content descriptions; 30-day labels anchored to the latest day.
+- **Insights:** breakdown keeps configured rules, marks `Over limit` apps today, shows used/under meta, hidden sub-minute count, search field and `ALL / LIMITED / OVER LIMIT` filter tabs; `OVER LIMIT` keeps apps over today or any day in range; 1-day "Today" stat label.
+- **App detail:** `Edit rule` / `Add daily limit` actions, shared Usage-access card with CTA, range carried from Insights in the route, fresh-start stats/chart contract consistent, updated/refresh row.
+- **Freshness/errors:** `Updated HH:mm` + manual `REFRESH` on Insights and app detail, `Couldn't refresh — showing saved data` fallback, first-load error + retry, exact one-shot midnight refresh (no polling), insights error flow in ViewModel.
+- **Today matrix:** live minute tick, explicit `DAY PROGRESS` + `% of day elapsed` label, current-hour signal cell when any active rule is over limit, scope caption `Apps Daycap can block`.
+- **Settings:** technical diagnostics rows moved behind `SHOW TECHNICAL DETAILS`; blocking service + active block stay visible.
 
 ## Batch 3 — Rule authoring, schedule, block screens
 - Schedule editor redesign: explicit confirm/cancel time picker (hour/minute or wheel,
@@ -50,6 +45,9 @@ root or Device Owner.
   save/delete snackbar + undo; disable all inputs while saving; loading error/retry.
 - App picker: truthful row summary (`1 min/day`, `Quiet hours`, `Paused`) and trimmed
   package-noise density.
+- Copy glossary: **rule** = per-app configuration; **daily limit** / **quiet hours**
+  = its parts (replace `New limit`/`Edit limit`/`Delete limit`, picker `Limit set`,
+  Today quiet-only "active limits" count).
 - Block overlay/strict: two-tap pass confirmation + cost copy, pass-used note,
   quiet-hours end time, bundled fonts + scroll safety + icon a11y dedupe, 5-minute
   wording, optional compact matrix.

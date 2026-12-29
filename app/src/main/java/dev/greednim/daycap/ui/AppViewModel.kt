@@ -21,6 +21,7 @@ import dev.greednim.daycap.domain.model.ScheduleDraft
 import dev.greednim.daycap.platform.InstalledApp
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -97,6 +98,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     private val _insights = MutableStateFlow<InsightsData?>(null)
     val insights: StateFlow<InsightsData?> = _insights.asStateFlow()
 
+    private val _insightsFailed = MutableStateFlow(false)
+    val insightsFailed: StateFlow<Boolean> = _insightsFailed.asStateFlow()
+
     private val insightsRefreshMutex = Mutex()
     private var lastInsightsRefreshAtMs = 0L
 
@@ -113,61 +117,69 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
      */
     fun refreshInsights(force: Boolean = true) {
         viewModelScope.launch {
-            insightsRefreshMutex.withLock {
-                val startedAt = System.currentTimeMillis()
-                val zone = ZoneId.systemDefault()
-                val today = TimeMath.localDateAt(startedAt, zone)
-                val startDay = today.minusDays((StreakCalculator.BEST_STREAK_WINDOW_DAYS - 1).toLong())
-                val profileId = container.profileRepository.getOrCreateActiveProfile().id
-                val permissions = container.permissionChecker.status()
-                _permissions.value = permissions
-                container.ruleRepository.ensureDailySnapshots(profileId, today, startedAt)
-                val rules = container.ruleRepository.getActiveRules(profileId)
-                val snapshots = container.ruleRepository.getSnapshots(profileId, startDay, today)
+            try {
+                insightsRefreshMutex.withLock {
+                    val startedAt = System.currentTimeMillis()
+                    val zone = ZoneId.systemDefault()
+                    val today = TimeMath.localDateAt(startedAt, zone)
+                    val startDay = today.minusDays((StreakCalculator.BEST_STREAK_WINDOW_DAYS - 1).toLong())
+                    val profileId = container.profileRepository.getOrCreateActiveProfile().id
+                    val permissions = container.permissionChecker.status()
+                    _permissions.value = permissions
+                    container.ruleRepository.ensureDailySnapshots(profileId, today, startedAt)
+                    val rules = container.ruleRepository.getActiveRules(profileId)
+                    val snapshots = container.ruleRepository.getSnapshots(profileId, startDay, today)
 
-                // Seed from the Room cache immediately on cold start so Insights
-                // and Today's streak never wait for the 60-day UsageStats scan.
-                if (_insights.value == null) {
-                    val cached = container.usageStatsRepository.cachedRangeUsage(
-                        profileId = profileId,
-                        startDay = startDay,
-                        endDay = today,
-                    )
+                    // Seed from the Room cache immediately on cold start so Insights
+                    // and Today's streak never wait for the 60-day UsageStats scan.
+                    if (_insights.value == null) {
+                        val cached = container.usageStatsRepository.cachedRangeUsage(
+                            profileId = profileId,
+                            startDay = startDay,
+                            endDay = today,
+                        )
+                        _insights.value = buildInsightsData(
+                            today = today,
+                            rangeUsage = cached,
+                            snapshots = snapshots,
+                            rules = rules,
+                            usageAccessGranted = permissions.usageAccessGranted,
+                            refreshedAtMs = startedAt,
+                        )
+                        _insightsFailed.value = false
+                    }
+
+                    if (!force &&
+                        startedAt - lastInsightsRefreshAtMs < INSIGHTS_MIN_REFRESH_INTERVAL_MS
+                    ) {
+                        return@withLock
+                    }
+
+                    val rangeUsage = if (permissions.usageAccessGranted) {
+                        container.usageStatsRepository.refreshRangeUsage(
+                            profileId = profileId,
+                            startDay = startDay,
+                            endDay = today,
+                            nowMs = startedAt,
+                        )
+                    } else {
+                        container.usageStatsRepository.cachedRangeUsage(profileId, startDay, today)
+                    }
                     _insights.value = buildInsightsData(
                         today = today,
-                        rangeUsage = cached,
+                        rangeUsage = rangeUsage,
                         snapshots = snapshots,
                         rules = rules,
                         usageAccessGranted = permissions.usageAccessGranted,
                         refreshedAtMs = startedAt,
                     )
+                    _insightsFailed.value = false
+                    lastInsightsRefreshAtMs = System.currentTimeMillis()
                 }
-
-                if (!force &&
-                    startedAt - lastInsightsRefreshAtMs < INSIGHTS_MIN_REFRESH_INTERVAL_MS
-                ) {
-                    return@withLock
-                }
-
-                val rangeUsage = if (permissions.usageAccessGranted) {
-                    container.usageStatsRepository.refreshRangeUsage(
-                        profileId = profileId,
-                        startDay = startDay,
-                        endDay = today,
-                        nowMs = startedAt,
-                    )
-                } else {
-                    container.usageStatsRepository.cachedRangeUsage(profileId, startDay, today)
-                }
-                _insights.value = buildInsightsData(
-                    today = today,
-                    rangeUsage = rangeUsage,
-                    snapshots = snapshots,
-                    rules = rules,
-                    usageAccessGranted = permissions.usageAccessGranted,
-                    refreshedAtMs = startedAt,
-                )
-                lastInsightsRefreshAtMs = System.currentTimeMillis()
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (_: Throwable) {
+                _insightsFailed.value = true
             }
         }
     }

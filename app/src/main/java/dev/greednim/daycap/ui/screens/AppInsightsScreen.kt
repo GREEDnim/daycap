@@ -1,10 +1,10 @@
 package dev.greednim.daycap.ui.screens
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,6 +20,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -29,22 +30,26 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.greednim.daycap.domain.StreakCalculator
-import dev.greednim.daycap.domain.UsageBaseline
 import dev.greednim.daycap.domain.model.Rule
 import dev.greednim.daycap.ui.AppViewModel
 import dev.greednim.daycap.ui.DaycapFormat
 import dev.greednim.daycap.ui.InsightsData
+import dev.greednim.daycap.ui.PermissionTarget
 import dev.greednim.daycap.ui.components.AppIcon
 import dev.greednim.daycap.ui.components.ChartDay
+import dev.greednim.daycap.ui.components.DaycapOutlinedButton
+import dev.greednim.daycap.ui.components.DaycapPrimaryButton
 import dev.greednim.daycap.ui.components.DaycapTopBar
 import dev.greednim.daycap.ui.components.SectionHeader
 import dev.greednim.daycap.ui.components.StatCard
 import dev.greednim.daycap.ui.components.StatusPill
 import dev.greednim.daycap.ui.components.StatusTone
+import dev.greednim.daycap.ui.components.UsageAccessOffCard
 import dev.greednim.daycap.ui.components.UsageBarChart
 import dev.greednim.daycap.ui.theme.DaycapTheme
 import dev.greednim.daycap.ui.theme.DaycapType
@@ -56,16 +61,20 @@ fun AppInsightsScreen(
     viewModel: AppViewModel,
     packageName: String,
     onBack: () -> Unit,
+    onEditRule: () -> Unit,
+    initialRangeDays: Int = 7,
     modifier: Modifier = Modifier,
 ) {
     val insights by viewModel.insights.collectAsStateWithLifecycle()
+    val insightsFailed by viewModel.insightsFailed.collectAsStateWithLifecycle()
     val rules by viewModel.rules.collectAsStateWithLifecycle()
-    var rangeDays by rememberSaveable { mutableStateOf(7) }
+    var rangeDays by rememberSaveable(initialRangeDays) { mutableStateOf(initialRangeDays) }
     val rule = remember(rules, packageName) {
         rules.firstOrNull { it.packageName == packageName }
     }
     val data = insights
     val appName = data?.appLabels?.get(packageName) ?: rule?.appName ?: packageName
+    val context = LocalContext.current
 
     LaunchedEffect(Unit) { viewModel.refreshInsights(force = false) }
 
@@ -103,33 +112,84 @@ fun AppInsightsScreen(
             }
         }
         Spacer(Modifier.height(Space.lg))
-        RuleSummary(rule = rule)
+        RuleSummary(rule = rule, onEditRule = onEditRule)
         Spacer(Modifier.height(Space.xl))
         RangeToggle(
             selectedDays = rangeDays,
             onSelect = { rangeDays = it },
         )
+        if (data != null) {
+            Spacer(Modifier.height(Space.xs))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = if (insightsFailed) {
+                        "Couldn't refresh — showing saved data"
+                    } else {
+                        "Updated ${DaycapFormat.formatClockTime(data.refreshedAtMs)}"
+                    },
+                    style = DaycapType.MonoCaption,
+                    color = if (insightsFailed) {
+                        DaycapTheme.extended.signal
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(
+                    onClick = { viewModel.refreshInsights(force = true) },
+                    contentPadding = PaddingValues(horizontal = Space.sm, vertical = 0.dp),
+                ) {
+                    Text("REFRESH", style = DaycapType.MonoLabel)
+                }
+            }
+        }
         Spacer(Modifier.height(Space.lg))
 
         if (data == null) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(220.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(24.dp),
-                        strokeWidth = 2.dp,
+            if (insightsFailed) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = Space.xl),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        text = "Couldn't load history",
+                        style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
-                    Spacer(Modifier.height(Space.md))
+                    Spacer(Modifier.height(Space.xs))
                     Text(
-                        text = "LOADING HISTORY",
-                        style = DaycapType.MonoCaption,
+                        text = "Check Usage access and try again.",
+                        style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    Spacer(Modifier.height(Space.md))
+                    DaycapOutlinedButton(
+                        text = "Try again",
+                        onClick = { viewModel.refreshInsights(force = true) },
+                    )
+                }
+            } else {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(220.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(24.dp),
+                            strokeWidth = 2.dp,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Spacer(Modifier.height(Space.md))
+                        Text(
+                            text = "LOADING HISTORY",
+                            style = DaycapType.MonoCaption,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
         } else {
@@ -138,6 +198,9 @@ fun AppInsightsScreen(
                 packageName = packageName,
                 appName = appName,
                 rangeDays = rangeDays,
+                onOpenUsageAccess = {
+                    context.startActivity(viewModel.settingsIntent(PermissionTarget.USAGE_ACCESS))
+                },
             )
         }
         Spacer(Modifier.height(Space.xl))
@@ -145,7 +208,7 @@ fun AppInsightsScreen(
 }
 
 @Composable
-private fun RuleSummary(rule: Rule?) {
+private fun RuleSummary(rule: Rule?, onEditRule: () -> Unit) {
     HorizontalDivider(thickness = 1.dp, color = DaycapTheme.extended.hairline)
     if (rule == null) {
         Spacer(Modifier.height(Space.md))
@@ -161,6 +224,8 @@ private fun RuleSummary(rule: Rule?) {
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        Spacer(Modifier.height(Space.md))
+        DaycapPrimaryButton(text = "Add daily limit", onClick = onEditRule)
         Spacer(Modifier.height(Space.md))
         return
     }
@@ -224,6 +289,8 @@ private fun RuleSummary(rule: Rule?) {
         )
     }
     Spacer(Modifier.height(Space.md))
+    DaycapOutlinedButton(text = "Edit rule", onClick = onEditRule)
+    Spacer(Modifier.height(Space.md))
 }
 
 @Composable
@@ -232,6 +299,7 @@ private fun AppInsightsContent(
     packageName: String,
     appName: String,
     rangeDays: Int,
+    onOpenUsageAccess: () -> Unit,
 ) {
     val zone = ZoneId.systemDefault()
     val dayList = remember(data.today, rangeDays) {
@@ -254,46 +322,18 @@ private fun AppInsightsContent(
     val chartDays = remember(insight, dayList) {
         val labels = DaycapFormat.chartDayLabels(dayList)
         dayList.mapIndexed { index, day ->
-            val rawUsageMs = insight.dailyUsageMs[day] ?: 0L
-            val baselineMs = insight.dailyBaselineUsageMs[day] ?: 0L
             ChartDay(
                 day = day,
-                usageMs = if (baselineMs > 0L) {
-                    UsageBaseline.countedUsageMs(rawUsageMs, baselineMs)
-                } else {
-                    rawUsageMs
-                },
+                usageMs = insight.dailyUsageMs[day] ?: 0L,
                 limitMinutes = insight.dailyLimitMinutes[day],
                 label = labels[index],
+                baselineMs = insight.dailyBaselineUsageMs[day] ?: 0L,
             )
         }
     }
 
     if (!data.usageAccessGranted) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .border(1.dp, DaycapTheme.extended.signal, MaterialTheme.shapes.extraSmall)
-                .background(DaycapTheme.extended.signalSoft)
-                .padding(Space.md),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = "Usage access is off",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = DaycapTheme.extended.signal,
-                    modifier = Modifier.weight(1f),
-                )
-                StatusPill("Saved data", StatusTone.WARNING)
-            }
-            Spacer(Modifier.height(Space.xs))
-            Text(
-                text = "Showing saved history only. Today's usage may be missing until " +
-                    "Usage access is turned back on.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = DaycapTheme.extended.signal,
-            )
-        }
+        UsageAccessOffCard(onOpenUsageAccess = onOpenUsageAccess)
         Spacer(Modifier.height(Space.lg))
     }
 
@@ -304,7 +344,7 @@ private fun AppInsightsContent(
         horizontalArrangement = Arrangement.spacedBy(Space.lg),
     ) {
         StatCard(
-            label = "Average / day",
+            label = if (rangeDays == 1) "Today" else "Average / day",
             value = DaycapFormat.formatDuration(insight.averageMs),
             modifier = Modifier.weight(1f),
         )
@@ -325,7 +365,7 @@ private fun AppInsightsContent(
     UsageBarChart(days = chartDays, chartHeight = 200.dp)
     Spacer(Modifier.height(Space.md))
     val freshStartNote = if (insight.dailyBaselineUsageMs.isNotEmpty()) {
-        " Fresh-start days chart usage since the rule started."
+        " On fresh-start days the dashed limit starts from when the rule started."
     } else {
         ""
     }

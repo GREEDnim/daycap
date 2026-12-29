@@ -100,12 +100,26 @@ class DaycapFormatTest {
         val month = (0..29).map { LocalDate.of(2026, 12, 1).plusDays(it.toLong()) }
         val labels = DaycapFormat.chartDayLabels(month)
         assertEquals(30, labels.size)
-        assertEquals("Dec 1", labels[0])
-        assertEquals("Dec 8", labels[7])
-        assertEquals("Dec 29", labels[28])
-        assertEquals("", labels[1])
-        assertEquals(listOf("Dec 1", "Dec 8", "Dec 15", "Dec 22", "Dec 29"), labels.filter { it.isNotEmpty() })
+        // Anchored to the latest day (index 29 = Dec 30), stepping back 7 days.
+        assertEquals("", labels[0])
+        assertEquals("Dec 2", labels[1])
+        assertEquals("Dec 9", labels[8])
+        assertEquals("Dec 16", labels[15])
+        assertEquals("Dec 23", labels[22])
+        assertEquals("Dec 30", labels[29])
+        assertEquals(
+            listOf("Dec 2", "Dec 9", "Dec 16", "Dec 23", "Dec 30"),
+            labels.filter { it.isNotEmpty() },
+        )
         assertEquals(emptyList<String>(), DaycapFormat.chartDayLabels(emptyList()))
+    }
+
+    @Test
+    fun formatStreakDays_showsCapSuffix() {
+        assertEquals("0 days", DaycapFormat.formatStreakDays(0, 60))
+        assertEquals("59 days", DaycapFormat.formatStreakDays(59, 60))
+        assertEquals("60+ days", DaycapFormat.formatStreakDays(60, 60))
+        assertEquals("1+ days", DaycapFormat.formatStreakDays(1, 1))
     }
 
     @Test

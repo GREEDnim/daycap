@@ -92,6 +92,10 @@ object DaycapFormat {
 
     fun formatDays(count: Int): String = "$count ${if (count == 1) "day" else "days"}"
 
+    /** Formats a streak bounded by the calculation window as "60+ days" at the cap. */
+    fun formatStreakDays(count: Int, cap: Int): String =
+        if (cap > 0 && count >= cap) "$cap+ days" else formatDays(count)
+
     /** Compact y-axis label for usage charts: minutes under an hour, hours above. */
     fun formatAxisDuration(ms: Long): String {
         val clamped = ms.coerceAtLeast(0L)
@@ -109,7 +113,7 @@ object DaycapFormat {
         return "${kotlin.math.round(hours).toInt()}h"
     }
 
-    /** X-axis labels aligned to chart bars: weekday names for 7 days, sparse dates for 30. */
+    /** X-axis labels aligned to chart bars: weekday names for a week, sparse dates anchored to today for longer ranges. */
     fun chartDayLabels(days: List<LocalDate>): List<String> {
         if (days.isEmpty()) return emptyList()
         if (days.size <= 7) {
@@ -117,10 +121,11 @@ object DaycapFormat {
         }
         val labels = MutableList(days.size) { "" }
         val formatter = DateTimeFormatter.ofPattern("MMM d", Locale.US)
-        var index = 0
-        while (index < days.size) {
+        // Anchor the sparse labels to the latest day so the right edge is always labelled.
+        var index = days.lastIndex
+        while (index >= 0) {
             labels[index] = days[index].format(formatter)
-            index += 7
+            index -= 7
         }
         return labels
     }

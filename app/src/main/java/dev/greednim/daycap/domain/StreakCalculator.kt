@@ -47,6 +47,8 @@ data class AppUsageInsight(
     val latestLimitMinutes: Int?,
     /** Raw usage already consumed when a fresh-start rule began, by day. */
     val dailyBaselineUsageMs: Map<LocalDate, Long> = emptyMap(),
+    /** True when a rule exists for this app, even if only quiet hours are set. */
+    val hasRule: Boolean = false,
 ) {
     val cappedDays: Int get() = daysUnderLimit + daysOverLimit
 }
@@ -366,6 +368,7 @@ object StreakCalculator {
             daysOverLimit = over,
             latestLimitMinutes = dailyLimits.values.lastOrNull(),
             dailyBaselineUsageMs = dailyBaselines,
+            hasRule = context.rules.any { it.packageName == packageName },
         )
     }
 

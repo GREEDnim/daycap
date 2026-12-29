@@ -24,6 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,6 +32,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.greednim.daycap.domain.StreakCalculator
+import dev.greednim.daycap.domain.UsageBaseline
 import dev.greednim.daycap.ui.AppViewModel
 import dev.greednim.daycap.ui.DaycapFormat
 import dev.greednim.daycap.ui.PermissionTarget
@@ -47,7 +49,9 @@ import dev.greednim.daycap.ui.theme.DaycapTheme
 import dev.greednim.daycap.ui.theme.DaycapType
 import dev.greednim.daycap.ui.theme.Space
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.ZoneId
+import kotlinx.coroutines.delay
 
 @Composable
 fun TodayScreen(
@@ -95,21 +99,48 @@ fun TodayScreen(
     val limitedMs = rules.sumOf { usageMap[it.packageName] ?: 0L }
     val activeCount = rules.count { it.enabled }
     val pausedCount = rules.size - activeCount
-    val dayProgress = remember(today) {
-        val now = java.time.LocalDateTime.now(ZoneId.systemDefault())
+    val initialDayProgress = LocalDateTime.now(ZoneId.systemDefault()).let { now ->
         (now.hour * 60 + now.minute) / (24f * 60f)
+    }
+    val dayProgress by produceState(initialValue = initialDayProgress, key1 = today) {
+        while (true) {
+            val now = LocalDateTime.now(ZoneId.systemDefault())
+            value = (now.hour * 60 + now.minute) / (24f * 60f)
+            val elapsedInMinuteMs = now.second * 1_000L + now.nano / 1_000_000L
+            delay((60_000L - elapsedInMinuteMs).coerceAtLeast(1_000L))
+        }
+    }
+    val currentNow = LocalDateTime.now(ZoneId.systemDefault())
+    val nowEpochMs = System.currentTimeMillis()
+    val anyOverLimit = rules.any { rule ->
+        if (!rule.enabled || rule.dailyLimitMinutes <= 0) {
+            false
+        } else {
+            val counted = UsageBaseline.countedUsageMs(
+                rule = rule,
+                rawUsageMs = usageMap[rule.packageName] ?: 0L,
+                nowEpochMs = nowEpochMs,
+                zoneId = ZoneId.systemDefault(),
+            )
+            counted >= rule.dailyLimitMinutes * 60_000L
+        }
     }
     val streakValue = if (streak == null || !streak.hasStarted || streak.todayExempt) {
         "—"
     } else {
-        DaycapFormat.formatDays(streak.currentStreak)
+        DaycapFormat.formatStreakDays(
+            streak.currentStreak,
+            StreakCalculator.BEST_STREAK_WINDOW_DAYS,
+        )
     }
     val streakCaption = when {
         insights == null -> "Loading…"
         streak == null || !streak.hasStarted -> "No limit yet"
         streak.todayExempt -> "No active limit today"
-        streak.todayKept == true -> "Best ${DaycapFormat.formatDays(streak.bestStreak)} · kept today"
-        else -> "Over limit today · best ${DaycapFormat.formatDays(streak.bestStreak)}"
+        streak.todayKept == true ->
+            "Best ${DaycapFormat.formatStreakDays(streak.bestStreak, StreakCalculator.BEST_STREAK_WINDOW_DAYS)} · kept today"
+        else ->
+            "Over limit today · best ${DaycapFormat.formatStreakDays(streak.bestStreak, StreakCalculator.BEST_STREAK_WINDOW_DAYS)}"
     }
 
     Column(
@@ -227,8 +258,34 @@ fun TodayScreen(
             color = MaterialTheme.colorScheme.onBackground,
             maxLines = 1,
         )
+        Spacer(Modifier.height(Space.xs))
+        Text(
+            text = "Apps Daycap can block",
+            style = DaycapType.MonoCaption,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         Spacer(Modifier.height(Space.md))
-        TimeMatrix(progress = dayProgress)
+        TimeMatrix(
+            progress = dayProgress,
+            signalCell = if (anyOverLimit) currentNow.hour else null,
+        )
+        Spacer(Modifier.height(Space.xs))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = "DAY PROGRESS",
+                style = DaycapType.MonoCaption,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                text = "${(dayProgress * 100).toInt()}% of day elapsed",
+                style = DaycapType.MonoCaption,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
 
         // Compact summary: limited-app time + streak.
         Spacer(Modifier.height(Space.xl))

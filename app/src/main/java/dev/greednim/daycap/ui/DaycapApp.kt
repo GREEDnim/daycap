@@ -40,6 +40,7 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,6 +60,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import dev.greednim.daycap.domain.TimeMath
 import dev.greednim.daycap.ui.screens.AppInsightsScreen
 import dev.greednim.daycap.ui.screens.AppPickerScreen
 import dev.greednim.daycap.ui.screens.InsightsScreen
@@ -70,6 +72,8 @@ import dev.greednim.daycap.ui.screens.TodayScreen
 import dev.greednim.daycap.ui.theme.DaycapTheme
 import dev.greednim.daycap.ui.theme.DaycapType
 import dev.greednim.daycap.ui.theme.Space
+import java.time.ZoneId
+import kotlinx.coroutines.delay
 
 private object Routes {
     const val TODAY = "today"
@@ -78,11 +82,11 @@ private object Routes {
     const val SETTINGS = "settings"
     const val PICKER = "picker"
     const val RULE_PATTERN = "rule/{packageName}"
-    const val INSIGHT_PATTERN = "insight/{packageName}"
+    const val INSIGHT_PATTERN = "insight/{packageName}?range={range}"
 
     fun rule(packageName: String): String = "rule/$packageName"
 
-    fun insight(packageName: String): String = "insight/$packageName"
+    fun insight(packageName: String, rangeDays: Int): String = "insight/$packageName?range=$rangeDays"
 }
 
 private enum class TopLevelDestination(
@@ -102,6 +106,16 @@ private val TOP_LEVEL_ROUTES = TopLevelDestination.entries.map { it.route }.toSe
 fun DaycapApp(viewModel: AppViewModel) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val current = settings
+
+    // Refresh across midnight while the app stays open (one exact delay, no polling).
+    LaunchedEffect(viewModel) {
+        while (true) {
+            val now = System.currentTimeMillis()
+            val nextMidnight = TimeMath.nextMidnightEpochMs(now, ZoneId.systemDefault())
+            delay((nextMidnight - now).coerceAtLeast(1_000L) + 500L)
+            viewModel.onResume()
+        }
+    }
 
     when {
         current == null -> {
@@ -274,8 +288,8 @@ private fun MainShell(viewModel: AppViewModel) {
             composable(Routes.INSIGHTS) {
                 InsightsScreen(
                     viewModel = viewModel,
-                    onOpenApp = { packageName ->
-                        navController.navigate(Routes.insight(packageName))
+                    onOpenApp = { packageName, rangeDays ->
+                        navController.navigate(Routes.insight(packageName, rangeDays))
                     },
                 )
             }
@@ -312,13 +326,22 @@ private fun MainShell(viewModel: AppViewModel) {
             }
             composable(
                 route = Routes.INSIGHT_PATTERN,
-                arguments = listOf(navArgument("packageName") { type = NavType.StringType }),
+                arguments = listOf(
+                    navArgument("packageName") { type = NavType.StringType },
+                    navArgument("range") {
+                        type = NavType.IntType
+                        defaultValue = 7
+                    },
+                ),
             ) { entry ->
                 val packageName = entry.arguments?.getString("packageName").orEmpty()
+                val rangeDays = entry.arguments?.getInt("range") ?: 7
                 AppInsightsScreen(
                     viewModel = viewModel,
                     packageName = packageName,
+                    initialRangeDays = rangeDays,
                     onBack = { navController.popBackStack() },
+                    onEditRule = { navController.navigate(Routes.rule(packageName)) },
                 )
             }
         }
