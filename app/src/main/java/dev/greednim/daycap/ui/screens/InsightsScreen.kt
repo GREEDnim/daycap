@@ -270,7 +270,7 @@ fun InsightsScreen(
             item(key = "chart-caption") {
                 Spacer(Modifier.height(Space.md))
                 Text(
-                    text = "All tracked apps, excluding Daycap itself and time blocked under a Daycap overlay.",
+                    text = "Blockable apps, excluding Daycap itself and time blocked under a Daycap overlay.",
                     style = DaycapType.MonoCaption,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

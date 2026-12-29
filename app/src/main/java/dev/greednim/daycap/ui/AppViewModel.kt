@@ -9,6 +9,7 @@ import dev.greednim.daycap.data.prefs.DaycapSettings
 import dev.greednim.daycap.data.usage.DayUsage
 import dev.greednim.daycap.data.usage.RangeUsage
 import dev.greednim.daycap.domain.StreakCalculator
+import dev.greednim.daycap.domain.UsageFilter
 import dev.greednim.daycap.enforcement.DiagnosticsSnapshot
 import dev.greednim.daycap.enforcement.PermissionStatus
 import dev.greednim.daycap.domain.TimeMath
@@ -154,9 +155,15 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         usageAccessGranted: Boolean,
         refreshedAtMs: Long,
     ): InsightsData {
+        val excludedPackages = withContext(Dispatchers.Default) {
+            container.installedAppsCatalog.nonBlockablePackages()
+        }
         val usageByDay = LinkedHashMap<LocalDate, Map<String, Long>>()
         for (dayUsage in rangeUsage.days) {
-            usageByDay[dayUsage.day] = dayUsage.usageByPackage.filterValues { it > 0L }
+            usageByDay[dayUsage.day] = UsageFilter.visibleUsage(
+                dayUsage.usageByPackage,
+                excludedPackages,
+            )
         }
         val packages = buildSet {
             usageByDay.values.forEach { addAll(it.keys) }
@@ -320,17 +327,21 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     private suspend fun refreshTodayInternal(profileId: String, day: LocalDate, now: Long) {
         val usage = container.usageStatsRepository.refreshDayUsage(profileId, day, now)
+        val excludedPackages = withContext(Dispatchers.Default) {
+            container.installedAppsCatalog.nonBlockablePackages()
+        }
+        val displayUsage = usage.copy(
+            usageByPackage = UsageFilter.visibleUsage(usage.usageByPackage, excludedPackages),
+        )
         val passes = container.passRepository.passesForDay(profileId, day)
-        _todayUsage.value = usage
+        _todayUsage.value = displayUsage
         _todayPasses.value = passes
         val permissions = container.permissionChecker.status()
         _permissions.value = permissions
         val current = _insights.value
         if (current != null && current.today == day && permissions.usageAccessGranted) {
             _insights.value = current.copy(
-                usageByDay = current.usageByDay + (
-                    day to usage.usageByPackage.filterValues { it > 0L }
-                ),
+                usageByDay = current.usageByDay + (day to displayUsage.usageByPackage),
             )
         }
     }

@@ -26,6 +26,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -135,6 +137,7 @@ fun SettingsScreen(
             Switch(
                 checked = current.isStrictArmed,
                 enabled = current.hasPin,
+                modifier = Modifier.semantics { contentDescription = "Strict mode" },
                 onCheckedChange = { checked ->
                     if (checked) {
                         viewModel.setStrictMode(true)
@@ -182,6 +185,7 @@ fun SettingsScreen(
                 Switch(
                     checked = current.strictAutoHome,
                     onCheckedChange = { viewModel.setStrictAutoHome(it) },
+                    modifier = Modifier.semantics { contentDescription = "Auto-return Home" },
                     colors = SwitchDefaults.colors(
                         checkedTrackColor = MaterialTheme.colorScheme.primary,
                         checkedThumbColor = MaterialTheme.colorScheme.onPrimary,

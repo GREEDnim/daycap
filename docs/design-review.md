@@ -43,12 +43,36 @@ captures (light, dark, font scale 1.3, animator scale 0).
 - Expanded-width navigation: signal rail appears at ≥ 600dp (`28-tablet-today.png`,
   emulator at 1600×2560 / 320 dpi); compact phone keeps the bottom bar
   (`29-phone-final-today.png`).
-- `./gradlew testDebugUnitTest lintDebug` — 68 tests pass, lint clean.
+- `./gradlew testDebugUnitTest lintDebug` — 73 tests pass, lint clean.
+
+## Pass 4 — performance, filtering and verification
+- Top-level tab switches are instant cuts (`EnterTransition.None` / `ExitTransition.None`);
+  detail screens keep fade + slide.
+- Insights is a `LazyColumn`, so only visible app rows compose and decode icons.
+  The usage chart draws full bars on first composition and only animates when
+  switching 7 ↔ 30 days.
+- Measured on the Phone (2a): `insightsReport` 5 ms; first Insights open 99th
+  percentile 250 ms → 61 ms; Settings slow frame 150 ms → 30 ms; tap → Insights
+  content fully drawn ~0.2 s (60 fps screen recording). Same run fixed the `0m`
+  rows: apps under 1 min are hidden, sub-minute averages show `<1m`.
+- `UsageFilter` removes non-blockable surfaces (launcher, System UI, Settings,
+  dialer, installers, Daycap) from Today/Insights totals and breakdown; raw
+  usage remains in Room for enforcement and history.
+- Live enforcement verified on the Phone (2a): daily-limit block with auto-Home and
+  pinned overlay, live 1-minute boundary timer, 5-minute pass relaunch/countdown and
+  one-pass-per-day, quiet-hours block without pass, strict `BlockActivity` (Go home,
+  Back, Auto-return Home, PIN gates). Full results and caveats are in
+  [`docs/qa-enforcement.md`](qa-enforcement.md).
+- Accessibility/adaptation: font scale 1.3 on Insights, Settings, all four onboarding
+  steps and RuleEditor (no clipping); RTL via per-app locale `ar-EG` on Today, Limits,
+  Insights, Settings and RuleEditor; landscape shows the navigation rail. TalkBack
+  focus highlight rendered; accessibility-tree audit found four unlabeled switches
+  and each now carries a `contentDescription` (Strict mode, Auto-return Home,
+  Rule active, Quiet hours).
 
 ## Not verified
-- Live enforcement overlay inside `DaycapAccessibilityService` (Android's restricted
-  settings reset the adb-granted Accessibility toggle; the XML view is shared with
-  `BlockActivity` and was verified there).
-- TalkBack traversal, RTL, physical tablet/foldable hardware (rail only checked on a
-  resized emulator).
+- Full TalkBack gesture traversal of onboarding, chart and overlay (focus rendering
+  and labels audited; gesture-by-gesture pass pending).
+- Physical tablet/foldable hardware (rail checked on a resized emulator and phone
+  landscape).
 - M3 Expressive (`material3 1.5.0`) upgrades — deferred; current build stays on 1.3.2.

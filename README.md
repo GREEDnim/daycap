@@ -5,8 +5,10 @@ A calm, native Android app that enforces per-app daily limits and quiet-hour sch
 | Today | Insights |
 |---|---|
 | ![Today](docs/screenshots/today.png) | ![Insights](docs/screenshots/insights.png) |
-| **Onboarding** | **Strict block screen** |
-| ![Onboarding](docs/screenshots/onboarding-welcome.png) | ![Block screen](docs/screenshots/block-strict.png) |
+| **Onboarding** | **Normal block overlay** |
+| ![Onboarding](docs/screenshots/onboarding-welcome.png) | ![Block overlay](docs/screenshots/block-overlay.png) |
+| **Strict block screen** | **Settings** |
+| ![Strict block screen](docs/screenshots/block-strict.png) | ![Settings](docs/screenshots/settings.png) |
 
 More captures: [`docs/screenshots/`](docs/screenshots).
 
@@ -18,7 +20,7 @@ More captures: [`docs/screenshots/`](docs/screenshots).
 - **Emergency pass** — one 5-minute extension per day across all apps (daily limits only); the rule card shows a live `PASS m:ss` countdown while it is active.
 - **Strict mode** — optional 4–6 digit PIN, native `BlockActivity` hard block, pass hidden and cleared, optional auto-return Home; rule changes require the PIN.
 - **Today** — protection state first, then time tracked with the 24-cell day matrix, compact stats, and your limits with remaining time.
-- **Insights** — 7/30-day toggle, daily screen-time chart, streak history, and a searchable app breakdown (one app detail screen per app).
+- **Insights** — 7/30-day toggle, daily screen-time chart, streak history, and a searchable app breakdown (one app detail screen per app). System surfaces Daycap cannot block (launcher, System UI, Settings, dialer, installers) are excluded from tracked totals and breakdowns; raw usage is still recorded and enforced.
 - **Onboarding wizard** — Welcome → Usage access → Accessibility → Optional permissions → Start, with live permission status and required steps gating Continue.
 - **App picker** — searchable list of every launchable, blockable app (system UI, Settings, dialer, launcher and Daycap itself are excluded).
 - **Signal Dot design** — dark/light themes, custom fonts, rectilinear shapes, a 24-cell time matrix signature, a Matrix Lock adaptive icon with monochrome layer, and an animated system splash screen.
@@ -56,7 +58,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 ./gradlew testDebugUnitTest lintDebug
 ```
 
-70 JVM unit tests cover rule evaluation, schedules, boundary timers, streaks, formatting, and PIN hashing; lint reports no issues.
+73 JVM unit tests cover rule evaluation, schedules, boundary timers, streaks, usage filtering, formatting, and PIN hashing; lint reports no issues.
 
 ## How it works
 
@@ -116,7 +118,7 @@ PRODUCT.md · DESIGN.md         # product context and visual system
 
 ## Status
 
-Milestone 4 (hardening and physical Nothing Phone (2a) QA) plus the Signal Dot redesign, Matrix Lock icon, animated splash, stepped onboarding, and enforcement/insights fixes are implemented and verified on the device (Android 16 / Nothing OS). See [`docs/PLAN.md`](docs/PLAN.md) for the original architecture plan and [`docs/design-review.md`](docs/design-review.md) for the design review log.
+Milestone 4 (hardening and physical Nothing Phone (2a) QA) plus the Signal Dot redesign, Matrix Lock icon, animated splash, stepped onboarding, and enforcement/insights fixes are implemented and verified on the device (Android 16 / Nothing OS). See [`docs/PLAN.md`](docs/PLAN.md) for the original architecture plan, [`docs/design-review.md`](docs/design-review.md) for the design review log, and [`docs/qa-enforcement.md`](docs/qa-enforcement.md) for live enforcement checks.
 
 ## License
 
