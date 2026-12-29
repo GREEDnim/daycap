@@ -6,7 +6,7 @@
     <string name="strict_label">STRICT MODE</string>
     <string name="block_reason_limit">You\'ve reached today\'s limit of %1$d min.</string>
     <string name="block_reason_schedule">Quiet hours are on right now.</string>
-    <string name="block_usage_limit">Used %1$d of %2$d min today</string>
+    <string name="block_usage_limit">0 min left today · resets at midnight</string>
     <string name="block_usage_schedule">This app resumes when quiet hours end.</string>
     <string name="action_go_home">Go home</string>
     <string name="action_use_pass">Use 5-min pass</string>

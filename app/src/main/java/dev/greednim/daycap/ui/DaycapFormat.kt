@@ -57,6 +57,38 @@ object DaycapFormat {
 
     fun formatLimit(minutes: Int): String = if (minutes <= 0) "No daily cap" else "$minutes min/day"
 
+    /** Whole minutes remaining today (rounded up), floored at 0. */
+    fun minutesLeft(limitMinutes: Int, usageMs: Long): Long {
+        if (limitMinutes <= 0) return 0L
+        val remainingMs = limitMinutes * 60_000L - usageMs.coerceAtLeast(0L)
+        if (remainingMs <= 0L) return 0L
+        return (remainingMs + 59_999L) / 60_000L
+    }
+
+    /** Whole minutes over the daily cap (rounded up), 0 while under it. */
+    fun minutesOver(limitMinutes: Int, usageMs: Long): Long {
+        if (limitMinutes <= 0) return 0L
+        val overMs = usageMs.coerceAtLeast(0L) - limitMinutes * 60_000L
+        if (overMs <= 0L) return 0L
+        return (overMs + 59_999L) / 60_000L
+    }
+
+    /** "23 min left · 7 of 30 min used" or "0 min left · 11m over limit". */
+    fun formatRemaining(limitMinutes: Int, usageMs: Long): String {
+        if (limitMinutes <= 0) return "No daily cap"
+        val left = minutesLeft(limitMinutes, usageMs)
+        val used = usageMs.coerceAtLeast(0L) / 60_000L
+        if (left > 0L) return "$left min left · $used of $limitMinutes min used"
+        val over = minutesOver(limitMinutes, usageMs)
+        return if (over > 0L) "0 min left · ${over}m over limit" else "0 min left · limit reached"
+    }
+
+    /** Countdown as m:ss for an active emergency pass. */
+    fun formatCountdown(remainingMs: Long): String {
+        val totalSeconds = (remainingMs.coerceAtLeast(0L) + 999L) / 1000L
+        return "${totalSeconds / 60}:${(totalSeconds % 60).toString().padStart(2, '0')}"
+    }
+
     fun formatDays(count: Int): String = "$count ${if (count == 1) "day" else "days"}"
 
     /** Compact y-axis label for usage charts: minutes under an hour, hours above. */

@@ -91,7 +91,6 @@ fun TodayScreen(
     val today = usage?.day ?: LocalDate.now()
     val usageMap = usage?.usageByPackage.orEmpty()
     val totalMs = usageMap.values.sum()
-    val passPackages = remember(passesToday) { passesToday.map { it.packageName }.toSet() }
     val sortedRules = remember(rules, usageMap) {
         rules.sortedWith(
             compareByDescending<Rule> { it.enabled }
@@ -390,7 +389,7 @@ fun TodayScreen(
                     RuleCard(
                         rule = rule,
                         usageMs = usageMap[rule.packageName] ?: 0L,
-                        passUsed = rule.packageName in passPackages,
+                        pass = passesToday.firstOrNull { it.packageName == rule.packageName },
                         onClick = { onOpenRule(rule.packageName) },
                     )
                 }

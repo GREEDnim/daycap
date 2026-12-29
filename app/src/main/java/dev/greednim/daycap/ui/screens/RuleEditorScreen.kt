@@ -136,6 +136,8 @@ private fun RuleEditorContent(
 ) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val passesToday by viewModel.todayPasses.collectAsStateWithLifecycle()
+    val usage by viewModel.todayUsage.collectAsStateWithLifecycle()
+    val usedTodayMs = usage?.usageByPackage?.get(packageName) ?: 0L
     val strictArmed = settings?.isStrictArmed == true
 
     val initialSchedule = remember(existing?.id) {
@@ -382,6 +384,21 @@ private fun RuleEditorContent(
                     )
                 }
             }
+            Spacer(Modifier.height(Space.sm))
+            val quietOnly = limitValue == null || limitValue <= 0
+            Text(
+                text = if (quietOnly) {
+                    "USED ${DaycapFormat.formatDuration(usedTodayMs)} TODAY"
+                } else {
+                    DaycapFormat.formatRemaining(limitValue ?: 0, usedTodayMs).uppercase()
+                },
+                style = DaycapType.MonoCaption,
+                color = if (!quietOnly && DaycapFormat.minutesLeft(limitValue ?: 0, usedTodayMs) == 0L) {
+                    DaycapTheme.extended.signal
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+            )
         }
 
         Spacer(Modifier.height(12.dp))

@@ -107,4 +107,30 @@ class DaycapFormatTest {
         assertEquals(listOf("Dec 1", "Dec 8", "Dec 15", "Dec 22", "Dec 29"), labels.filter { it.isNotEmpty() })
         assertEquals(emptyList<String>(), DaycapFormat.chartDayLabels(emptyList()))
     }
+
+    @Test
+    fun remainingTime_showsMinutesLeftAndOverLimit() {
+        assertEquals(30L, DaycapFormat.minutesLeft(30, 0L))
+        assertEquals(10L, DaycapFormat.minutesLeft(30, 20 * 60_000L))
+        assertEquals(1L, DaycapFormat.minutesLeft(30, 29 * 60_000L + 1L))
+        assertEquals(0L, DaycapFormat.minutesLeft(30, 30 * 60_000L))
+        assertEquals(0L, DaycapFormat.minutesLeft(0, 5 * 60_000L))
+
+        assertEquals(0L, DaycapFormat.minutesOver(30, 20 * 60_000L))
+        assertEquals(1L, DaycapFormat.minutesOver(30, 30 * 60_000L + 1L))
+        assertEquals(11L, DaycapFormat.minutesOver(1, 12 * 60_000L))
+
+        assertEquals("10 min left · 20 of 30 min used", DaycapFormat.formatRemaining(30, 20 * 60_000L))
+        assertEquals("0 min left · 11m over limit", DaycapFormat.formatRemaining(1, 12 * 60_000L))
+        assertEquals("0 min left · limit reached", DaycapFormat.formatRemaining(30, 30 * 60_000L))
+        assertEquals("No daily cap", DaycapFormat.formatRemaining(0, 5 * 60_000L))
+    }
+
+    @Test
+    fun countdownFormatsPassRemaining() {
+        assertEquals("5:00", DaycapFormat.formatCountdown(5 * 60_000L))
+        assertEquals("4:32", DaycapFormat.formatCountdown(4 * 60_000L + 31_001L))
+        assertEquals("0:01", DaycapFormat.formatCountdown(1L))
+        assertEquals("0:00", DaycapFormat.formatCountdown(0L))
+    }
 }

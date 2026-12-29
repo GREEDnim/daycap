@@ -45,6 +45,7 @@ class BlockCoordinator(
     private val performHomeAction: () -> Boolean,
     private val launchBlockActivity: (BlockContent) -> Boolean,
     private val dismissBlockActivity: () -> Unit,
+    private val launchBlockedApp: (String) -> Boolean = { false },
     private val scope: CoroutineScope,
     private val onDayChanged: suspend (LocalDate) -> Unit = {},
     private val zoneId: () -> ZoneId = ZoneId::systemDefault,
@@ -64,6 +65,7 @@ class BlockCoordinator(
     private var currentContent: BlockContent? = null
     private var overlayIntervalId: Long? = null
     private var strictActivityActive = false
+    private var overlayPinned = false
     private var screenOff = false
     private var lastKnownForegroundPackage: String? = null
     private var destroyed = false
@@ -84,6 +86,7 @@ class BlockCoordinator(
         this.settings = initialSettings
         this.lastHandledDay = null
         screenOff = false
+        overlayPinned = false
         lastKnownForegroundPackage = null
         diagnostics.serviceConnected(profileId)
         diagnostics.rulesCount(initialRules.size)
@@ -190,7 +193,14 @@ class BlockCoordinator(
         // grantPass returns null when today's pass for this app was already used;
         // re-evaluating either unblocks (pass active) or hides the exhausted button.
         passRepository.grantPass(profile, packageName, nowMs)
-        evaluateLocked(packageName, nowMs)
+        val wasPinned = overlayPinned
+        clearBlockUiLocked(nowMs, resumeSession = false)
+        if (wasPinned) {
+            // The block screen sent the app Home; bring it back for the pass.
+            launchBlockedApp(packageName)
+        } else {
+            evaluateLocked(packageName, nowMs)
+        }
     }
 
     private suspend fun onBoundary(generation: Int, nowMs: Long = clock()) {
@@ -203,7 +213,11 @@ class BlockCoordinator(
     private suspend fun evaluateCurrentLocked(nowMs: Long) {
         if (destroyed || screenOff || profileId == null) return
         ensureDayStateLocked(nowMs)
-        val packageName = sessionTracker.currentForegroundPackage()
+        val packageName = if (overlayPinned && blockedPackage != null) {
+            blockedPackage
+        } else {
+            sessionTracker.currentForegroundPackage()
+        }
         if (packageName == null) {
             clearBlockUiLocked(nowMs, resumeSession = false)
             scheduleMidnightOnlyLocked(nowMs)
@@ -235,6 +249,28 @@ class BlockCoordinator(
         diagnostics.decision(decision, packageName, nowMs)
 
         if (decision is BlockDecision.Allow) {
+            if (overlayPinned && overlayController.isShowing && packageName != blockedPackage) {
+                // The blocked app was minimized to Home, so foreground events
+                // now come from the launcher/other apps. Keep the block screen
+                // pinned until the user dismisses it or the block expires.
+                sessionTracker.pauseForBlock(nowMs)
+                val pinned = blockedPackage
+                if (pinned != null) {
+                    val pinnedRule = rules.firstOrNull {
+                        it.packageName == pinned && it.enabled && it.deletedAtEpochMs == null
+                    }
+                    val pinnedUsage = sessionTracker.usageForPackage(pinned, nowMs)
+                    val pinnedPass = if (pinnedRule != null) {
+                        passRepository.activePass(profile, pinned, nowMs)
+                    } else {
+                        null
+                    }
+                    scheduleNextBoundaryLocked(pinned, pinnedRule, pinnedUsage, pinnedPass, nowMs)
+                } else {
+                    scheduleMidnightOnlyLocked(nowMs)
+                }
+                return
+            }
             clearBlockUiLocked(nowMs, resumeSession = true)
         } else {
             val today = TimeMath.localDateAt(nowMs, zoneId())
@@ -319,13 +355,20 @@ class BlockCoordinator(
         nowMs: Long,
     ) {
         dismissStrictActivityLockedIfActive()
+        val targetPackage = packageNameOf(decision)
+        val switchedBlockedApp = blockedPackage != null && blockedPackage != targetPackage
         sessionTracker.pauseForBlock(nowMs)
         val shown = addOrUpdateOverlayLocked(decision, content, nowMs)
         if (shown) {
             presentation = BlockPresentation.OVERLAY
-            diagnostics.blockShown(packageNameOf(decision), BlockPresentation.OVERLAY)
+            diagnostics.blockShown(targetPackage, BlockPresentation.OVERLAY)
             diagnostics.removeDegraded(DEGRADED_OVERLAY_SHOW_FAILED)
             clearStrictDegradedReasons()
+            if (!overlayPinned || switchedBlockedApp) {
+                // Send the blocked app Home so it stops playing in the
+                // background; the overlay stays pinned above Home.
+                overlayPinned = performHomeAction()
+            }
         } else {
             presentation = null
             diagnostics.addDegraded(DEGRADED_OVERLAY_SHOW_FAILED)
@@ -350,6 +393,9 @@ class BlockCoordinator(
         if (shown) {
             presentation = BlockPresentation.STRICT_OVERLAY_FALLBACK
             diagnostics.blockShown(packageNameOf(decision), BlockPresentation.STRICT_OVERLAY_FALLBACK)
+            if (!overlayPinned) {
+                overlayPinned = performHomeAction()
+            }
         } else {
             presentation = null
             diagnostics.addDegraded(DEGRADED_OVERLAY_SHOW_FAILED)
@@ -426,6 +472,7 @@ class BlockCoordinator(
         blockedDecision = null
         presentation = null
         currentContent = null
+        overlayPinned = false
     }
 
     private fun dismissStrictActivityLockedIfActive() {
@@ -514,6 +561,7 @@ class BlockCoordinator(
         blockedDecision = null
         presentation = null
         currentContent = null
+        overlayPinned = false
         lastKnownForegroundPackage = null
         diagnostics.overlayClosed()
         diagnostics.serviceDisconnected()

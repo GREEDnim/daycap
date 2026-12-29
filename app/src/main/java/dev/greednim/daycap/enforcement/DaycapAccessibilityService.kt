@@ -85,6 +85,7 @@ class DaycapAccessibilityService : AccessibilityService() {
             performHomeAction = this::performHomeAction,
             launchBlockActivity = this::launchBlockActivity,
             dismissBlockActivity = { sendBroadcast(BlockActivity.dismissIntent(this)) },
+            launchBlockedApp = this::launchBlockedApp,
             scope = scope,
             onDayChanged = { day: LocalDate -> container.settingsStore.setLastKnownDay(day.toString()) },
             zoneId = { ZoneId.systemDefault() },
@@ -266,6 +267,15 @@ class DaycapAccessibilityService : AccessibilityService() {
 
     private fun launchBlockActivity(content: BlockContent): Boolean = try {
         startActivity(BlockActivity.createIntent(this, content))
+        true
+    } catch (_: RuntimeException) {
+        false
+    }
+
+    private fun launchBlockedApp(packageName: String): Boolean = try {
+        val intent = packageManager.getLaunchIntentForPackage(packageName) ?: return false
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
+        startActivity(intent)
         true
     } catch (_: RuntimeException) {
         false

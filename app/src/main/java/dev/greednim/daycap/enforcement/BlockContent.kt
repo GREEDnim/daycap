@@ -28,11 +28,7 @@ object BlockContentFactory {
                 appName = decision.appName,
                 label = label,
                 reason = context.getString(R.string.block_reason_limit, decision.limitMinutes),
-                usage = context.getString(
-                    R.string.block_usage_limit,
-                    (decision.usageMs / 60_000L).toInt(),
-                    decision.limitMinutes,
-                ),
+                usage = context.getString(R.string.block_usage_limit),
                 showPass = !strict && passAvailable,
             )
 

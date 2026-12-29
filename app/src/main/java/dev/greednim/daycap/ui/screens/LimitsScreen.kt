@@ -43,7 +43,6 @@ fun LimitsScreen(
     LaunchedEffect(Unit) { viewModel.refreshToday() }
 
     val usageMap = usage?.usageByPackage.orEmpty()
-    val passPackages = remember(passesToday) { passesToday.map { it.packageName }.toSet() }
     val sortedRules = remember(rules) {
         rules.sortedWith(
             compareByDescending<Rule> { it.enabled }
@@ -106,7 +105,7 @@ fun LimitsScreen(
                 RuleCard(
                     rule = rule,
                     usageMs = usageMap[rule.packageName] ?: 0L,
-                    passUsed = rule.packageName in passPackages,
+                    pass = passesToday.firstOrNull { it.packageName == rule.packageName },
                     onClick = { onOpenRule(rule.packageName) },
                 )
             }

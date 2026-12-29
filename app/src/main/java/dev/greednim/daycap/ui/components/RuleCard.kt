@@ -19,25 +19,41 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.greednim.daycap.domain.model.EmergencyPass
 import dev.greednim.daycap.domain.model.Rule
 import dev.greednim.daycap.ui.DaycapFormat
 import dev.greednim.daycap.ui.theme.DaycapTheme
 import dev.greednim.daycap.ui.theme.DaycapType
 import dev.greednim.daycap.ui.theme.Space
+import kotlinx.coroutines.delay
 
 /** Ruled summary row for one app rule, tap to edit. */
 @Composable
 fun RuleCard(
     rule: Rule,
     usageMs: Long,
-    passUsed: Boolean,
+    pass: EmergencyPass?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val nowMs by produceState(
+        initialValue = System.currentTimeMillis(),
+        key1 = pass?.id,
+        key2 = pass?.expiresAtEpochMs,
+    ) {
+        while (pass != null) {
+            value = System.currentTimeMillis()
+            if (value >= pass.expiresAtEpochMs) break
+            delay(1_000L)
+        }
+    }
+    val passActive = pass != null && pass.isActiveAt(nowMs)
     val limitMs = rule.dailyLimitMinutes.toLong() * 60_000L
     val overLimit = rule.enabled && limitMs > 0 && usageMs >= limitMs
     val targetProgress = if (limitMs > 0) {
@@ -64,7 +80,7 @@ fun RuleCard(
         if (isEmpty()) add("No cap set")
     }.joinToString(" · ")
     val usageLabel = if (rule.dailyLimitMinutes > 0) {
-        "Used ${DaycapFormat.formatDuration(usageMs)} of ${rule.dailyLimitMinutes} min today"
+        DaycapFormat.formatRemaining(rule.dailyLimitMinutes, usageMs)
     } else {
         "Used ${DaycapFormat.formatDuration(usageMs)} today"
     }
@@ -97,13 +113,18 @@ fun RuleCard(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
                     )
-                    if (passUsed) {
+                    if (passActive) {
+                        StatusPill(
+                            "Pass ${DaycapFormat.formatCountdown(pass!!.expiresAtEpochMs - nowMs)}",
+                            StatusTone.POSITIVE,
+                        )
+                    } else if (pass != null) {
                         StatusPill("Pass used", StatusTone.NEUTRAL)
                     }
                     if (!rule.enabled) {
                         StatusPill("Paused", StatusTone.NEUTRAL)
                     }
-                    if (overLimit) {
+                    if (overLimit && !passActive) {
                         StatusPill("Over limit", StatusTone.WARNING)
                     }
                 }
