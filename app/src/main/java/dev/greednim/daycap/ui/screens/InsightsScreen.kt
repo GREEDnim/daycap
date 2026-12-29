@@ -67,7 +67,7 @@ import dev.greednim.daycap.ui.theme.DaycapType
 import dev.greednim.daycap.ui.theme.Space
 import java.time.ZoneId
 
-/** 7 / 30 day segmented toggle shared by Insights and per-app detail. */
+/** 1 / 7 / 30 day segmented toggle shared by Insights and per-app detail. */
 @Composable
 internal fun RangeToggle(
     selectedDays: Int,
@@ -78,7 +78,7 @@ internal fun RangeToggle(
         modifier = modifier
             .border(1.dp, DaycapTheme.extended.hairline, MaterialTheme.shapes.extraSmall),
     ) {
-        listOf(7, 30).forEach { days ->
+        listOf(1, 7, 30).forEach { days ->
             val selected = selectedDays == days
             Box(
                 modifier = Modifier
@@ -95,7 +95,7 @@ internal fun RangeToggle(
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    text = "${days} DAYS",
+                    text = if (days == 1) "1 DAY" else "$days DAYS",
                     style = DaycapType.MonoLabel,
                     color = if (selected) {
                         MaterialTheme.colorScheme.onPrimary
@@ -179,7 +179,10 @@ fun InsightsScreen(
                     color = MaterialTheme.colorScheme.onBackground,
                 )
                 Spacer(Modifier.weight(1f))
-                StatusDot(label = "$rangeDays days", active = true)
+                StatusDot(
+                    label = if (rangeDays == 1) "1 day" else "$rangeDays days",
+                    active = true,
+                )
             }
             Spacer(Modifier.height(Space.xl))
             Text(
@@ -188,7 +191,11 @@ fun InsightsScreen(
                 color = MaterialTheme.colorScheme.onBackground,
             )
             Text(
-                text = "Screen time and limits over the last $rangeDays days.",
+                text = if (rangeDays == 1) {
+                    "Screen time and limits for today."
+                } else {
+                    "Screen time and limits over the last $rangeDays days."
+                },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
