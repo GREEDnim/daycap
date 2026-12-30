@@ -64,7 +64,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 Prebuilt APKs are attached to [GitHub Releases](https://github.com/GREEDnim/daycap/releases). The v0.2.0 APK is a release build signed with the Android debug keystore so it installs over existing debug/sideload builds.
 
-103 JVM unit tests cover rule evaluation, schedules, boundary timers, streaks, fresh-start usage baselines, overlay accounting, foreground-event filtering, active-enforcement detection, usage filtering, formatting, and PIN hashing; lint reports no issues.
+104 JVM unit tests cover rule evaluation, schedules, boundary timers, streaks, fresh-start usage baselines, overlay accounting, foreground-event filtering, active-enforcement detection, usage filtering, formatting, and PIN hashing; lint reports no issues.
 
 ## How it works
 
