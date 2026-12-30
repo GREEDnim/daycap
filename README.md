@@ -2,7 +2,7 @@
 
 A calm, native Android app that enforces per-app daily limits and quiet-hour schedules with an immediate full-screen block. Built for personal use on a Nothing Phone (2a), with no account, no network permission, no Accessibility permission, and no root or Device Owner requirements.
 
-**Download:** [Daycap v0.2.0 APK](https://github.com/GREEDnim/daycap/releases/tag/v0.2.0) · [All releases](https://github.com/GREEDnim/daycap/releases)
+**Download:** [Daycap v0.2.1 APK](https://github.com/GREEDnim/daycap/releases/tag/v0.2.1) · [All releases](https://github.com/GREEDnim/daycap/releases)
 
 | Today | Insights |
 |---|---|
@@ -62,7 +62,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 ./gradlew testDebugUnitTest lintDebug
 ```
 
-Prebuilt APKs are attached to [GitHub Releases](https://github.com/GREEDnim/daycap/releases). The v0.2.0 APK is a release build signed with the Android debug keystore so it installs over existing debug/sideload builds.
+Prebuilt APKs are attached to [GitHub Releases](https://github.com/GREEDnim/daycap/releases). The v0.2.1 APK is a release build signed with the Android debug keystore so it installs over existing debug/sideload builds.
 
 104 JVM unit tests cover rule evaluation, schedules, boundary timers, streaks, fresh-start usage baselines, overlay accounting, foreground-event filtering, active-enforcement detection, usage filtering, formatting, and PIN hashing; lint reports no issues.
 
@@ -124,7 +124,7 @@ PRODUCT.md · DESIGN.md         # product context and visual system
 
 ## Status
 
-**v0.2.0** is the current release (see [GitHub Releases](https://github.com/GREEDnim/daycap/releases)). It replaces the v0.1.0 Accessibility foreground detection with a Usage access polling foreground service (with required Display over other apps) so payment/UPI apps do not flag Daycap, adds cold-start catch-up and pauses polling when no active daily limit or quiet-hours rule exists. Milestone 4 hardening and physical Nothing Phone (2a) QA, the Signal Dot redesign, Matrix Lock icon, animated splash, stepped onboarding, enforcement/insights fixes, and UI audit batches 1–4 are implemented and verified on the device (Android 16 / Nothing OS). See [`docs/PLAN.md`](docs/PLAN.md) for the architecture and implementation log, [`docs/design-review.md`](docs/design-review.md) for the design review, and [`docs/qa-enforcement.md`](docs/qa-enforcement.md) for live enforcement checks.
+**v0.2.1** is the current release (see [GitHub Releases](https://github.com/GREEDnim/daycap/releases)). It replaces the v0.1.0 Accessibility foreground detection with a Usage access polling foreground service (with required Display over other apps) so payment/UPI apps do not flag Daycap, adds cold-start catch-up, pauses polling when no active daily limit or quiet-hours rule exists, and fixes the Home/Recents reopen bypass plus block-screen churn (v0.2.0). Milestone 4 hardening and physical Nothing Phone (2a) QA, the Signal Dot redesign, Matrix Lock icon, animated splash, stepped onboarding, enforcement/insights fixes, and UI audit batches 1–4 are implemented and verified on the device (Android 16 / Nothing OS). See [`docs/PLAN.md`](docs/PLAN.md) for the architecture and implementation log, [`docs/design-review.md`](docs/design-review.md) for the design review, and [`docs/qa-enforcement.md`](docs/qa-enforcement.md) for live enforcement checks.
 
 ## License
 

@@ -364,7 +364,7 @@ fun SettingsScreen(
         SectionHeader(title = "About")
         Spacer(Modifier.height(Space.md))
         Text(
-            text = "Daycap 0.2.0",
+            text = "Daycap 0.2.1",
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface,
         )
