@@ -3,6 +3,7 @@ package dev.greednim.daycap
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
+import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -23,11 +24,17 @@ class MainActivity : ComponentActivity() {
     private val viewModel: AppViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        val splashStartMs = SystemClock.uptimeMillis()
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
-        // Hold the animated splash until DataStore has delivered the first settings
-        // frame, so the app never flashes a loading spinner on cold start.
-        splashScreen.setKeepOnScreenCondition { viewModel.settings.value == null }
+        // Hold the splash until settings are loaded AND the locking animation has
+        // had time to finish. Android 12+ dismisses splash as soon as the first
+        // frame is drawn, ignoring windowSplashScreenAnimationDuration, so the
+        // minimum hold is enforced here to avoid cutting the animation short.
+        splashScreen.setKeepOnScreenCondition {
+            viewModel.settings.value == null ||
+                SystemClock.uptimeMillis() - splashStartMs < SPLASH_MIN_DURATION_MS
+        }
         enableEdgeToEdge()
         viewModel.handleIntent(intent)
         setContent {
@@ -72,5 +79,8 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         const val ACTION_ADD_RULE = "dev.greednim.daycap.action.ADD_RULE"
+
+        /** Matches the splash AVD length (~950ms) plus a short settle beat. */
+        private const val SPLASH_MIN_DURATION_MS = 980L
     }
 }

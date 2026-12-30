@@ -1,19 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:drawable="@drawable/ic_splash_lock">
-    <target android:name="keyhole" android:animation="@animator/splash_keyhole" />
-    <target android:name="keyholeIn" android:animation="@animator/splash_keyhole_in" />
-    <target android:name="keyholePulse" android:animation="@animator/splash_keyhole_pulse" />
-    <target android:name="shackle" android:animation="@animator/splash_shackle_alpha" />
+    <target android:name="lockIn" android:animation="@animator/splash_lock_in" />
+    <target android:name="body" android:animation="@animator/splash_body_alpha" />
     <target android:name="shackleGroup" android:animation="@animator/splash_shackle" />
-    <target android:name="ripplePath" android:animation="@animator/splash_ripple_alpha" />
+    <target android:name="shackle" android:animation="@animator/splash_shackle_alpha" />
+    <target android:name="keyholeIn" android:animation="@animator/splash_keyhole_in" />
+    <target android:name="keyhole" android:animation="@animator/splash_keyhole" />
+    <target android:name="lockPulse" android:animation="@animator/splash_lock_pulse" />
     <target android:name="ripple" android:animation="@animator/splash_ripple_scale" />
-    <target android:name="row0" android:animation="@animator/splash_row0_slide" />
-    <target android:name="row0path" android:animation="@animator/splash_row0_alpha" />
-    <target android:name="row1" android:animation="@animator/splash_row1_slide" />
-    <target android:name="row1path" android:animation="@animator/splash_row1_alpha" />
-    <target android:name="row2" android:animation="@animator/splash_row2_slide" />
-    <target android:name="row2path" android:animation="@animator/splash_row2_alpha" />
-    <target android:name="row3" android:animation="@animator/splash_row3_slide" />
-    <target android:name="row3path" android:animation="@animator/splash_row3_alpha" />
+    <target android:name="ripplePath" android:animation="@animator/splash_ripple_alpha" />
 </animated-vector>

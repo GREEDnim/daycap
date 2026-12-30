@@ -59,8 +59,8 @@ Today's hero shows tracked time in large light mono numerals above a 24-cell dot
 - **No `‹ Back` text glyph**: use `Icons.AutoMirrored.Filled.ArrowBack` / system Back.
 
 ## App icon & splash
-- **Signal Dot Lock** — 108dp adaptive icon: white 4x4 dot-matrix body on `#08080A`, signal-red 2x2 keyhole centre, thick rounded shackle; monochrome layer keeps every shape white for themed icons.
-- **Locking splash (AVD)** — keyhole dots pop in at centre → outer rows rise + fade in top-to-bottom (`splash_rowN_slide/alpha`) → shackle drops from above with an overshoot spring (`splash_lock_settle`) → keyhole pulses once + a red ripple ring expands/fades. Total ~0.9s; `windowSplashScreenAnimationDuration` 800ms; splash is held until DataStore delivers the first settings frame so no spinner flashes.
+- **Signal Lock** — 108dp adaptive icon on `#08080A`: a solid ink rounded-square lock body (`#F5F5F2`) with a thick rounded shackle and a single **signal-red keyhole**. Monochrome layer keeps the same silhouette with the keyhole cut out (`evenOdd`) for themed icons.
+- **Locking splash (AVD, ~0.95s)** — the body scales/fades in with an overshoot → keyhole pops at centre → shackle slides down from above and snaps into the body → whole lock gives a 3.5% click pulse while a red signal ring expands from the keyhole and fades. `windowSplashScreenAnimationDuration` 950ms; splash is held ~980ms via `setKeepOnScreenCondition` (also waits for settings) so the animation is never cut short.
 
 ## Motion
 - Floating dock: fixed equal slots — one shared ink pill glides between tabs (spring damping 0.84, stiffness 420); content colors crossfade (220ms); press scale 0.95 spring; no resizing/shifting labels. Tab switches fade (190ms in / 130ms out); detail pushes fade+slide.
