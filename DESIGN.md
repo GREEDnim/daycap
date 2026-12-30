@@ -58,6 +58,10 @@ Today's hero shows tracked time in large light mono numerals above a 24-cell dot
 - **Appearance** — `Settings → Appearance: System / Light / Dark`, persisted in DataStore; Light is a warm paper palette (not an inverted dark), Dark stays near-black. `UiModeManager.setApplicationNightMode` keeps the XML block screen in sync (API 31+).
 - **No `‹ Back` text glyph**: use `Icons.AutoMirrored.Filled.ArrowBack` / system Back.
 
+## App icon & splash
+- **Signal Dot Lock** — 108dp adaptive icon: white 4x4 dot-matrix body on `#08080A`, signal-red 2x2 keyhole centre, thick rounded shackle; monochrome layer keeps every shape white for themed icons.
+- **Locking splash (AVD)** — keyhole dots pop in at centre → outer rows rise + fade in top-to-bottom (`splash_rowN_slide/alpha`) → shackle drops from above with an overshoot spring (`splash_lock_settle`) → keyhole pulses once + a red ripple ring expands/fades. Total ~0.9s; `windowSplashScreenAnimationDuration` 800ms; splash is held until DataStore delivers the first settings frame so no spinner flashes.
+
 ## Motion
 - Floating dock: fixed equal slots — one shared ink pill glides between tabs (spring damping 0.84, stiffness 420); content colors crossfade (220ms); press scale 0.95 spring; no resizing/shifting labels. Tab switches fade (190ms in / 130ms out); detail pushes fade+slide.
 - Data transitions: hour ribbon + sparkline bars spring to height; chart bars grow 420ms; selected-day callout scales/fades + slides between bars; callout detail uses AnimatedContent + SizeTransform; streak dots crossfade; alert strip, Settings diagnostics, ScheduleEditor section, and RuleEditor error strip expand/collapse; segmented controls crossfade their selected pill; feed lists animate item placement.

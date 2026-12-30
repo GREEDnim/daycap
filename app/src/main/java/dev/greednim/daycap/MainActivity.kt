@@ -23,8 +23,11 @@ class MainActivity : ComponentActivity() {
     private val viewModel: AppViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        installSplashScreen()
+        val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
+        // Hold the animated splash until DataStore has delivered the first settings
+        // frame, so the app never flashes a loading spinner on cold start.
+        splashScreen.setKeepOnScreenCondition { viewModel.settings.value == null }
         enableEdgeToEdge()
         viewModel.handleIntent(intent)
         setContent {
