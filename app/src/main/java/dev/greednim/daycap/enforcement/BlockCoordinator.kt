@@ -65,6 +65,8 @@ class BlockCoordinator(
     private var currentContent: BlockContent? = null
     private var blockIntervalId: Long? = null
     private var blockActivityActive = false
+    private var finishGracePackage: String? = null
+    private var finishGraceUntilMs = 0L
     private var screenOff = false
     private var lastKnownForegroundPackage: String? = null
     private var destroyed = false
@@ -120,6 +122,14 @@ class BlockCoordinator(
 
     suspend fun onForeground(packageName: String, nowMs: Long = clock()) = mutex.withLock {
         if (destroyed || profileId == null) return@withLock
+        if (isInFinishGraceLocked(packageName, nowMs)) {
+            // Track the foreground but defer the block decision until the Home
+            // transition settles; the grace timer re-evaluates shortly.
+            lastKnownForegroundPackage = packageName
+            diagnostics.foreground(packageName, nowMs)
+            sessionTracker.onForeground(packageName, nowMs)
+            return@withLock
+        }
         if (screenOff) {
             if (!isInteractiveAndUnlocked()) return@withLock
             screenOff = false
@@ -177,6 +187,7 @@ class BlockCoordinator(
     /** The block screen was dismissed via Go home or Back. */
     suspend fun onBlockActivityFinished(nowMs: Long = clock()) = mutex.withLock {
         if (destroyed) return@withLock
+        val finishedPackage = blockedPackage
         blockActivityActive = false
         closeBlockIntervalLocked(nowMs)
         val hadBlock = blockedPackage != null || presentation != null || currentContent != null
@@ -186,6 +197,11 @@ class BlockCoordinator(
         currentContent = null
         if (hadBlock) diagnostics.blockCleared()
         sessionTracker.clearForeground(nowMs)
+        if (finishedPackage != null) {
+            finishGracePackage = finishedPackage
+            finishGraceUntilMs = nowMs + FINISH_GRACE_MS
+            armTimerLocked(finishGraceUntilMs, nowMs)
+        }
     }
 
     suspend fun onUsePass(nowMs: Long = clock()) = mutex.withLock {
@@ -465,10 +481,22 @@ class BlockCoordinator(
         diagnostics.serviceDisconnected()
     }
 
+    private fun isInFinishGraceLocked(packageName: String, nowMs: Long): Boolean {
+        if (nowMs >= finishGraceUntilMs) {
+            if (finishGracePackage != null) {
+                finishGracePackage = null
+                finishGraceUntilMs = 0L
+            }
+            return false
+        }
+        return packageName == finishGracePackage
+    }
+
     private fun isInteractiveAndUnlocked(): Boolean =
         permissionChecker.isInteractive() && !permissionChecker.isKeyguardLocked()
 
     companion object {
+        private const val FINISH_GRACE_MS = 1_000L
         const val DEGRADED_BLOCK_LAUNCH_FAILED =
             "The block screen couldn't open, so Daycap sent the app Home instead."
         const val DEGRADED_AUTO_HOME_FAILED =
