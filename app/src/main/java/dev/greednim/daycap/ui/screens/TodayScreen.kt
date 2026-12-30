@@ -95,9 +95,7 @@ fun TodayScreen(
     }
 
     val needsAttention = protection.needsAttention
-    val setupComplete = permissions.blockingReady &&
-        diagnostics.serviceConnected &&
-        !protection.requiresOverlayForStrict
+    val setupComplete = permissions.blockingReady && diagnostics.serviceConnected
     val today = usage?.day ?: LocalDate.now()
     val usageMap = usage?.usageByPackage.orEmpty()
     val usageLoaded = usage != null
@@ -254,14 +252,6 @@ fun TodayScreen(
                         modifier = Modifier.weight(1f),
                     )
                 }
-                if (protection.requiresOverlayForStrict) {
-                    Spacer(Modifier.height(Space.xs))
-                    Text(
-                        text = "Strict mode needs Display over other apps for its full-screen block.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = DaycapTheme.extended.signal,
-                    )
-                }
                 diagnostics.degradedReasons.forEach { reason ->
                     Spacer(Modifier.height(Space.xs))
                     Text(
@@ -296,13 +286,8 @@ fun TodayScreen(
             Spacer(Modifier.height(Space.sm))
             PermissionChecklist(
                 permissions = permissions,
-                strictArmed = currentSettings.isStrictArmed,
-                serviceConnected = diagnostics.serviceConnected,
                 onPermissionClick = { target: PermissionTarget ->
                     context.startActivity(viewModel.settingsIntent(target))
-                },
-                onAppInfoClick = {
-                    context.startActivity(viewModel.settingsIntent(PermissionTarget.APP_DETAILS))
                 },
             )
         }

@@ -1,6 +1,6 @@
 # Daycap
 
-A calm, native Android app that enforces per-app daily limits and quiet-hour schedules with an immediate full-screen block. Built for personal use on a Nothing Phone (2a), with no account, no network permission, no polling loop, and no root or Device Owner requirements.
+A calm, native Android app that enforces per-app daily limits and quiet-hour schedules with an immediate full-screen block. Built for personal use on a Nothing Phone (2a), with no account, no network permission, no Accessibility permission, and no root or Device Owner requirements.
 
 **Download:** [Daycap v0.1.0 APK](https://github.com/GREEDnim/daycap/releases/tag/v0.1.0) · [All releases](https://github.com/GREEDnim/daycap/releases)
 
@@ -18,12 +18,12 @@ More captures: [`docs/screenshots/`](docs/screenshots) — including [Settings: 
 
 - **Daily limits** — per-app minute budget, reset at local midnight. Rule cards show minutes **remaining** (and minutes over when exceeded). New rules start counting from now by default, so earlier usage today is ignored until midnight; toggle the switch in the rule editor to count today's full usage instead.
 - **Quiet hours** — 15-minute steps, day selector, overnight windows; schedules are never bypassed by a pass.
-- **Instant block** — normal mode shows an accessibility overlay and sends the blocked app Home so it stops playing in the background; the overlay stays pinned until you dismiss it or the block expires.
+- **Instant block** — normal mode shows a block screen over the app and sends it Home so it stops playing in the background; the block stays pinned until you dismiss it or the block expires. A foreground service checks the foreground app about once a second only while the screen is on and unlocked, with one ongoing notification.
 - **Emergency pass** — one 5-minute extension per day across all apps (daily limits only); the rule card shows a live `PASS m:ss` countdown while it is active.
 - **Strict mode** — optional 4–6 digit PIN, native `BlockActivity` hard block, pass hidden and cleared, optional auto-return Home; rule changes require the PIN.
 - **Today** — protection state first, then time tracked with the 24-cell day matrix, compact stats, and a concise limits summary that opens the Limits tab.
 - **Insights** — 1/7/30-day toggle, daily screen-time chart with tap-for-day details, a fixed 30-day streak grid, and a searchable/filterable app breakdown (one app detail screen per app). System surfaces Daycap cannot block (launcher, System UI, Settings, dialer, installers) are excluded from tracked totals and breakdowns; raw usage is still recorded and enforced.
-- **Onboarding wizard** — Welcome → Usage access → Accessibility → Optional permissions → Start, with live permission status and required steps gating Continue.
+- **Onboarding wizard** — Welcome → Usage access → Display over other apps → Optional permissions → Start, with live permission status and required steps gating Continue.
 - **App picker** — searchable list of every launchable, blockable app (system UI, Settings, dialer, launcher and Daycap itself are excluded).
 - **Signal Dot design** — dark/light themes, custom fonts, rectilinear shapes, a 24-cell time matrix signature, a Matrix Lock adaptive icon with monochrome layer, and an animated system splash screen.
 - **Zero network** — no `INTERNET` permission, no analytics, no ads; everything is stored on-device.
@@ -33,14 +33,12 @@ More captures: [`docs/screenshots/`](docs/screenshots) — including [Settings: 
 
 | Permission | Required? | Why | Where |
 |---|---|---|---|
-| **Usage access** (`PACKAGE_USAGE_STATS`) | Yes | Counts today's screen time and supplies 7/30-day history, limits, and streaks. | Settings → Special app access → Usage access → Daycap |
-| **Accessibility** | Yes | Event-driven foreground detection (`typeWindowStateChanged` only). Reads only package/class/window type — **never** window content or keystrokes. | Settings → Accessibility → Downloaded apps → Daycap |
-| **Display over other apps** | Optional | Strict mode's full-screen hard block. Normal blocking uses an accessibility overlay without it. | Settings → Special app access → Display over other apps → Daycap |
-| **Battery unrestricted** | Optional | Keeps Nothing OS from pausing the Accessibility service in the background. | Settings → Battery → Battery optimization → Daycap |
+| **Usage access** (`PACKAGE_USAGE_STATS`) | Yes | Counts screen time and history, and lets the monitor see which app is in front (about once a second while the screen is on and unlocked). | Settings → Special app access → Usage access → Daycap |
+| **Display over other apps** (`SYSTEM_ALERT_WINDOW`) | Yes | Shows the block screen over the app that hit a limit or quiet hours, and lets the service launch the strict block screen and Home. | Settings → Special app access → Display over other apps → Daycap |
+| **Notifications** | Optional | Shows the ongoing protection notification while the blocking service runs. | Settings → Apps → Daycap → Notifications |
+| **Battery unrestricted** | Optional | Keeps Nothing OS from pausing the foreground polling service. | Settings → Battery → Battery optimization → Daycap |
 
-The in-app setup wizard walks through all four on first launch; after that, Settings lists every permission and opens its system settings page when tapped.
-
-> Sideloaded on Android 13+? If Daycap is greyed out in Accessibility, open **App info → ⋮ → Allow restricted settings** first.
+The in-app setup wizard walks through these on first launch; after that, Settings lists every permission and opens its system settings page when tapped. Daycap does **not** request Accessibility, so UPI/banking apps that reject accessibility services do not flag it.
 
 ## Build & install
 
@@ -66,26 +64,26 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 Prebuilt APKs are attached to [GitHub Releases](https://github.com/GREEDnim/daycap/releases). The v0.1.0 APK is a release build signed with the Android debug keystore so it installs over existing debug/sideload builds.
 
-92 JVM unit tests cover rule evaluation, schedules, boundary timers, streaks, fresh-start usage baselines, overlay accounting, usage filtering, formatting, and PIN hashing; lint reports no issues.
+103 JVM unit tests cover rule evaluation, schedules, boundary timers, streaks, fresh-start usage baselines, overlay accounting, foreground-event filtering, active-enforcement detection, usage filtering, formatting, and PIN hashing; lint reports no issues.
 
 ## How it works
 
 ```text
-AccessibilityService (TYPE_WINDOW_STATE_CHANGED)
+Foreground monitor service (UsageStats poll ~1s while screen on/unlocked)
   → foreground package (IME / SystemUI / own overlay filtered)
   → SessionTracker updates live usage
   → RuleEngine.evaluate(package, usage, now, activePass)
       Allow        → no block
       BlockLimit / BlockSchedule
-                   → normal: show overlay, send blocked app Home, pin overlay
+                   → normal: show block overlay, send blocked app Home, pin overlay
                    → strict: launch BlockActivity (or auto-Home)
   → arm one exact Handler timer for the next boundary:
       remaining allowance, schedule start/end, midnight, or pass expiry
 ```
 
-- **No polling loop, no foreground service, no boot receiver.** Work only happens on accessibility events, exact one-shot timers, and screen on/off/unlock.
-- **Live usage** — `UsageStatsManager` provides the baseline; locally tracked foreground sessions make limit enforcement exact despite UsageStats write lag. Only overlay time that actually overlaps the blocked app's foreground is subtracted from usage; with auto-Home the overlay sits above the launcher, so it no longer erodes the blocked app's counted usage.
-- **Normal mode block** — an accessibility overlay (`TYPE_ACCESSIBILITY_OVERLAY`, inflated once from `view_block_overlay.xml`) is shown, the blocked app is sent Home so media stops, and the overlay remains pinned above Home until **Go home** or **Use 5-min pass**. The pass closes the overlay and relaunches the app. A pass never bypasses quiet hours.
+- **One foreground service, no Accessibility.** A `specialUse` foreground service polls `UsageStatsManager` once per second only while the screen is interactive and unlocked; it stops on screen off/Doze and pauses entirely when no rule has an active daily limit or enabled quiet-hours schedule. One silent ongoing notification stays while the service is connected. Exact one-shot timers still handle limits, schedules, midnight, and pass expiry. No wake locks, no network.
+- **Live usage** — `UsageStatsManager` provides the baseline; locally tracked foreground sessions from the poller make limit enforcement accurate despite UsageStats write lag. Only overlay time that actually overlaps the blocked app's foreground is subtracted from usage; with auto-Home the overlay sits above the launcher, so it no longer erodes the blocked app's counted usage.
+- **Normal mode block** — an application overlay (`TYPE_APPLICATION_OVERLAY`, inflated once from `view_block_overlay.xml`) is shown, the blocked app is sent Home so media stops, and the overlay remains pinned above Home until **Go home** or **Use 5-min pass**. The pass closes the overlay and relaunches the app. A pass never bypasses quiet hours.
 - **Strict mode block** — `BlockActivity` is a native XML full-screen activity in its own excluded task; Back and **Go home** return Home. Enabling strict mode clears active passes; changing rules requires the PIN. Optional **Auto-return Home** calls Home immediately instead of showing the block screen.
 - **Persistence** — Room over SQLite (`profiles`, `rules`, `schedules`, `usage_daily`, `overlay_intervals`, `daily_limit_snapshots`, `emergency_passes`) and DataStore Preferences (settings + PBKDF2 PIN hash). No network code.
 - **Design** — Signal Dot system: near-black / off-white surfaces with one signal red reserved for over-limit, danger, and broken protection; Space Grotesk for UI, IBM Plex Mono with tabular figures for data; the 24-cell time matrix is the signature move; rectilinear 2–10dp shapes; navigation bar on compact widths, navigation rail at ≥600dp. Details in [`DESIGN.md`](DESIGN.md), product truth in [`PRODUCT.md`](PRODUCT.md), review notes in [`docs/design-review.md`](docs/design-review.md), and comps in [`docs/design/`](docs/design/).
@@ -110,7 +108,7 @@ app/src/main/
     AppContainer.kt            # hand-rolled dependency container
     data/                      # Room, DataStore, repositories, usage + session tracking
     domain/                    # RuleEngine, schedules, boundary scheduler, streaks (pure Kotlin)
-    enforcement/               # AccessibilityService, OverlayController, BlockCoordinator, BlockActivity
+    enforcement/               # foreground polling service, OverlayController, BlockCoordinator, BlockActivity
     platform/                  # InstalledAppsCatalog (launchable apps, non-blockable set)
     ui/                        # Signal Dot theme, components, screens, ViewModel
   res/
@@ -126,7 +124,7 @@ PRODUCT.md · DESIGN.md         # product context and visual system
 
 ## Status
 
-**v0.1.0** is the first tagged release (see [GitHub Releases](https://github.com/GREEDnim/daycap/releases)). Milestone 4 hardening and physical Nothing Phone (2a) QA, the Signal Dot redesign, Matrix Lock icon, animated splash, stepped onboarding, enforcement/insights fixes, and UI audit batches 1–4 (rules/schedules/blocks/PIN, accessibility, Yesterday recap, Test block screen, JSON export, and static shortcuts) are implemented and verified on the device (Android 16 / Nothing OS). See [`docs/PLAN.md`](docs/PLAN.md) for the architecture and implementation log, [`docs/design-review.md`](docs/design-review.md) for the design review, and [`docs/qa-enforcement.md`](docs/qa-enforcement.md) for live enforcement checks.
+**v0.1.0** is the first tagged release (see [GitHub Releases](https://github.com/GREEDnim/daycap/releases)). The published v0.1.0 APK uses the earlier Accessibility-based foreground detection; current `main` is `0.2.0` and switches to a Usage access polling foreground service (with required Display over other apps) so payment/UPI apps do not flag Daycap. Milestone 4 hardening and physical Nothing Phone (2a) QA, the Signal Dot redesign, Matrix Lock icon, animated splash, stepped onboarding, enforcement/insights fixes, and UI audit batches 1–4 are implemented and verified on the device (Android 16 / Nothing OS). See [`docs/PLAN.md`](docs/PLAN.md) for the architecture and implementation log, [`docs/design-review.md`](docs/design-review.md) for the design review, and [`docs/qa-enforcement.md`](docs/qa-enforcement.md) for live enforcement checks.
 
 ## License
 

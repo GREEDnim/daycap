@@ -44,27 +44,22 @@ data class ProtectionStatus(
     val degraded: Boolean
         get() = runtime.degradedReasons.isNotEmpty()
 
-    /** Strict mode needs overlay permission for BlockActivity unless it auto-returns Home. */
-    val requiresOverlayForStrict: Boolean
-        get() = strictArmed && !strictAutoHome && !permissions.overlayGranted
-
     val needsAttention: Boolean
-        get() = !blockingActive || degraded || requiresOverlayForStrict
+        get() = !blockingActive || degraded
 
     val level: ProtectionLevel
         get() = when {
             !blockingActive -> ProtectionLevel.OFF
-            degraded || requiresOverlayForStrict -> ProtectionLevel.LIMITED
+            degraded -> ProtectionLevel.LIMITED
             else -> ProtectionLevel.PROTECTED
         }
 
     val summary: String
         get() = when {
-            !permissions.accessibilityEnabled -> "Accessibility is off"
             !permissions.usageAccessGranted -> "Usage access is off"
-            !runtime.serviceConnected -> "Accessibility is not connected"
+            !permissions.overlayGranted -> "Display over other apps is off"
+            !runtime.serviceConnected -> "Blocking service is not running"
             runtime.degradedReasons.isNotEmpty() -> "Protection is limited"
-            requiresOverlayForStrict -> "Strict mode needs Display over other apps"
             else -> "Protection active"
         }
 
@@ -81,7 +76,7 @@ data class ProtectionStatus(
 }
 
 /**
- * Small process-wide state holder shared by the AccessibilityService and the
+ * Small process-wide state holder shared by the monitor service and the
  * app UI. All enforcement writes happen on the main thread; StateFlow keeps
  * reads from Compose safe.
  */

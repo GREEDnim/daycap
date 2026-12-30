@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Shared by Compose host, accessibility overlay, and strict BlockActivity. -->
+    <!-- Shared by Compose host, blocking overlay, and strict BlockActivity. -->
     <style name="Theme.Daycap" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/daycap_background</item>
         <item name="android:colorAccent">@color/daycap_accent</item>

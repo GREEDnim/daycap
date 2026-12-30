@@ -10,7 +10,7 @@ import kotlinx.coroutines.sync.withLock
  * Live usage accounting for the current day.
  *
  * A baseline is pulled from UsageStats when tracking connects or the local day
- * changes; after that, foreground sessions reported by AccessibilityService
+ * changes; after that, foreground sessions reported by the polling monitor
  * accrue locally, so blocking never waits for UsageStats write lag. Time while
  * a block UI is visible is not charged to the blocked app.
  */

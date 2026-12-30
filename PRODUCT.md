@@ -10,15 +10,15 @@ One person: the author, on a Nothing Phone (2a) running Nothing OS / Android 16.
 Opens Daycap to check whether protection is working, see how much of a limit is left, or change a rule. Opens the block screen at the moment of being stopped — a deliberately unwelcome interruption that must be clear, calm, and not manipulative.
 
 ## Primary jobs (Operate mode)
-1. **Trust that enforcement is active** — instantly see whether Accessibility, Usage Access, overlay, and battery exemption are ready, and recover when one is off.
+1. **Trust that enforcement is active** — instantly see whether Usage access, Display over other apps, notifications, and battery exemption are ready, and recover when one is off.
 2. **Set and adjust per-app daily caps and quiet-hour schedules** — with a 5-minute emergency pass in normal mode, PIN-gated strict mode.
 3. **Understand screen time** — Today snapshot, 7/30-day history, streaks, per-app breakdown.
 
 ## Differentiator
-Event-driven, no polling loop and no foreground service: exact one-shot timers plus an `AccessibilityService` (`typeWindowStateChanged` only, never reads window content). Instant block, zero background battery drain, no network permission.
+One `specialUse` foreground service polls `UsageStatsManager` about once per second only while the screen is on and unlocked, plus exact one-shot timers for boundaries. No Accessibility permission, no wake locks, no network permission; one silent ongoing notification.
 
 ## Constraints (locked)
-- Native Kotlin + Jetpack Compose app UI; XML Views for `TYPE_ACCESSIBILITY_OVERLAY` and strict `BlockActivity`.
+- Native Kotlin + Jetpack Compose app UI; XML Views for `TYPE_APPLICATION_OVERLAY` and strict `BlockActivity`.
 - Compose BOM `2025.06.01` → `material3 1.3.2` at time of redesign; dependency upgrades are separate, explicit work.
 - Both Compose and XML block UI share `res/values/colors.xml` via `ui/theme/Theme.kt` — any palette change must update both.
 - Material 3 governs navigation, components, insets, touch targets (48dp), and system Back; brand expresses through color roles, type scale, shape, and motion.

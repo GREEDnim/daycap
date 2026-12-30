@@ -2,7 +2,6 @@ package dev.greednim.daycap.enforcement
 
 import android.app.AppOpsManager
 import android.app.KeyguardManager
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.PowerManager
@@ -12,41 +11,24 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.net.toUri
 
 data class PermissionStatus(
-    val accessibilityEnabled: Boolean,
     val usageAccessGranted: Boolean,
     val overlayGranted: Boolean,
+    val notificationsGranted: Boolean,
     val ignoringBatteryOptimizations: Boolean,
 ) {
-    val blockingReady: Boolean get() = accessibilityEnabled && usageAccessGranted
-    val strictReady: Boolean get() = blockingReady && overlayGranted
+    val blockingReady: Boolean get() = usageAccessGranted && overlayGranted
+    val strictReady: Boolean get() = blockingReady
 }
 
 class PermissionChecker(private val context: Context) {
     private val appContext = context.applicationContext
 
     fun status(): PermissionStatus = PermissionStatus(
-        accessibilityEnabled = isAccessibilityServiceEnabled(),
         usageAccessGranted = hasUsageAccess(),
         overlayGranted = Settings.canDrawOverlays(appContext),
+        notificationsGranted = isNotificationPermissionGranted(),
         ignoringBatteryOptimizations = isIgnoringBatteryOptimizations(),
     )
-
-    fun isAccessibilityServiceEnabled(): Boolean {
-        val enabledSetting = Settings.Secure.getInt(
-            appContext.contentResolver,
-            Settings.Secure.ACCESSIBILITY_ENABLED,
-            0,
-        )
-        if (enabledSetting != 1) return false
-        val enabledServices = Settings.Secure.getString(
-            appContext.contentResolver,
-            Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
-        ) ?: return false
-        val expected = ComponentName(appContext, DaycapAccessibilityService::class.java)
-        val expectedFlat = expected.flattenToString()
-        val expectedShort = expected.flattenToShortString()
-        return enabledServices.split(':').any { it == expectedFlat || it == expectedShort }
-    }
 
     @Suppress("DEPRECATION")
     fun hasUsageAccess(): Boolean {
@@ -80,14 +62,16 @@ class PermissionChecker(private val context: Context) {
     fun usageAccessSettingsIntent(): Intent =
         Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
-    fun accessibilitySettingsIntent(): Intent =
-        Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-
     fun overlaySettingsIntent(): Intent =
         Intent(
             Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
             "package:${appContext.packageName}".toUri(),
         ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+    fun notificationSettingsIntent(): Intent =
+        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+            .putExtra(Settings.EXTRA_APP_PACKAGE, appContext.packageName)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
     fun batteryOptimizationSettingsIntent(): Intent {
         if (!isIgnoringBatteryOptimizations()) {

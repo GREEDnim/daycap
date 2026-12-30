@@ -93,6 +93,11 @@ data class Rule(
         require(dailyLimitMinutes >= 0) { "dailyLimitMinutes must be >= 0" }
         require(freshStartUsageMs >= 0L) { "freshStartUsageMs must be >= 0" }
     }
+
+    /** True when this rule can actually block: a daily limit or an enabled quiet-hour window. */
+    val hasActiveEnforcement: Boolean
+        get() = enabled && deletedAtEpochMs == null &&
+            (dailyLimitMinutes > 0 || schedules.any { it.enabled && it.deletedAtEpochMs == null })
 }
 
 /** Fixed-duration daily-limit bypass. Schedules are never bypassed. */

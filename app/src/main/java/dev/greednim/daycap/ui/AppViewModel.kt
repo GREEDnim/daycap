@@ -11,6 +11,7 @@ import dev.greednim.daycap.data.usage.DayUsage
 import dev.greednim.daycap.data.usage.RangeUsage
 import dev.greednim.daycap.domain.StreakCalculator
 import dev.greednim.daycap.domain.UsageFilter
+import dev.greednim.daycap.enforcement.DaycapMonitorService
 import dev.greednim.daycap.enforcement.DiagnosticsSnapshot
 import dev.greednim.daycap.enforcement.PermissionStatus
 import dev.greednim.daycap.enforcement.ProtectionStatus
@@ -130,9 +131,19 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     private var lastInsightsRefreshAtMs = 0L
 
     fun onResume() {
-        _permissions.value = container.permissionChecker.status()
+        val status = container.permissionChecker.status()
+        _permissions.value = status
+        syncMonitor(status)
         refreshToday()
         refreshInsights()
+    }
+
+    private fun syncMonitor(status: PermissionStatus = container.permissionChecker.status()) {
+        if (status.blockingReady) {
+            DaycapMonitorService.start(getApplication())
+        } else {
+            DaycapMonitorService.stop(getApplication())
+        }
     }
 
     /**
@@ -290,14 +301,17 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     fun settingsIntent(target: PermissionTarget): Intent = when (target) {
         PermissionTarget.USAGE_ACCESS -> container.permissionChecker.usageAccessSettingsIntent()
-        PermissionTarget.ACCESSIBILITY -> container.permissionChecker.accessibilitySettingsIntent()
         PermissionTarget.OVERLAY -> container.permissionChecker.overlaySettingsIntent()
+        PermissionTarget.NOTIFICATIONS -> container.permissionChecker.notificationSettingsIntent()
         PermissionTarget.BATTERY -> container.permissionChecker.batteryOptimizationSettingsIntent()
         PermissionTarget.APP_DETAILS -> container.permissionChecker.appDetailsSettingsIntent()
     }
 
     fun completeOnboarding() {
-        viewModelScope.launch { container.settingsStore.setOnboardingComplete(true) }
+        viewModelScope.launch {
+            container.settingsStore.setOnboardingComplete(true)
+            syncMonitor()
+        }
     }
 
     fun saveRule(
@@ -370,7 +384,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 val json = withContext(Dispatchers.Default) {
                     JSONObject().apply {
                         put("app", "Daycap")
-                        put("version", "0.1.0")
+                        put("version", "0.2.0")
                         put("exportedAtEpochMs", now)
                         put(
                             "rules",
