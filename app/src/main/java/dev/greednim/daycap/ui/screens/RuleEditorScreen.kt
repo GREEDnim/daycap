@@ -331,7 +331,7 @@ private fun RuleEditorContent(
             style = MaterialTheme.typography.displayMedium,
             color = MaterialTheme.colorScheme.onBackground,
         )
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(Space.xs))
         Text(
             text = if (existing == null) {
                 stringResource(R.string.decide_when_gets_blocked, appName)
@@ -341,14 +341,14 @@ private fun RuleEditorContent(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(Space.lg))
 
         Row(verticalAlignment = Alignment.CenterVertically) {
             AppIcon(packageName = packageName, size = 52.dp)
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(start = 14.dp),
+                    .padding(start = Space.md),
             ) {
                 Text(
                     text = appName,
@@ -367,7 +367,7 @@ private fun RuleEditorContent(
             }
         }
 
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(Space.lg))
 
         EditorSection {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -377,7 +377,7 @@ private fun RuleEditorContent(
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
-                    Spacer(Modifier.height(2.dp))
+                    Spacer(Modifier.height(Space.xs))
                     Text(
                         text = if (enabled) {
                             stringResource(R.string.limits_and_quiet_hours_are_enforced)
@@ -388,7 +388,7 @@ private fun RuleEditorContent(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                Spacer(Modifier.width(12.dp))
+                Spacer(Modifier.width(Space.md))
                 val ruleActiveLabel = stringResource(R.string.rule_active)
                 Switch(
                     checked = enabled,
@@ -409,7 +409,7 @@ private fun RuleEditorContent(
             }
         }
 
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(Space.md))
 
         EditorSection {
             Text(
@@ -417,13 +417,13 @@ private fun RuleEditorContent(
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
             )
-            Spacer(Modifier.height(2.dp))
+            Spacer(Modifier.height(Space.xs))
             Text(
                 text = stringResource(R.string.minutes_this_app_can_be_used),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(Space.md))
             OutlinedTextField(
                 value = limitText,
                 onValueChange = { input ->
@@ -444,12 +444,12 @@ private fun RuleEditorContent(
                 shape = MaterialTheme.shapes.small,
                 modifier = Modifier.fillMaxWidth(),
             )
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(Space.sm))
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(Space.sm),
             ) {
                 LIMIT_PRESETS.forEach { preset ->
                     PresetChip(
@@ -489,14 +489,14 @@ private fun RuleEditorContent(
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurface,
                         )
-                        Spacer(Modifier.height(2.dp))
+                        Spacer(Modifier.height(Space.xs))
                         Text(
                             text = startSwitchNote,
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    Spacer(Modifier.width(12.dp))
+                    Spacer(Modifier.width(Space.md))
                     Switch(
                         checked = startFromNow,
                         enabled = !saving && !deleting,
@@ -517,7 +517,7 @@ private fun RuleEditorContent(
             }
         }
 
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(Space.md))
 
         EditorSection {
             ScheduleEditor(
@@ -531,7 +531,7 @@ private fun RuleEditorContent(
         }
 
         if (existing != null) {
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(Space.md))
             val passToday = passesToday.firstOrNull { it.packageName == packageName }
             val passElsewhere = passesToday.firstOrNull { it.packageName != packageName }
             val anyPass = passToday ?: passElsewhere
@@ -551,7 +551,7 @@ private fun RuleEditorContent(
                         else -> StatusPill(stringResource(R.string.used), StatusTone.NEUTRAL)
                     }
                 }
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(Space.sm))
                 val passTime = anyPass?.let {
                     "${DaycapFormat.formatClockTime(it.grantedAtEpochMs)}–" +
                         DaycapFormat.formatClockTime(it.expiresAtEpochMs)
@@ -581,7 +581,7 @@ private fun RuleEditorContent(
             }
         }
 
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(Space.lg))
 
         if (strictArmed) {
             Text(
@@ -589,7 +589,7 @@ private fun RuleEditorContent(
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(Space.md))
         }
 
         AnimatedVisibility(
@@ -604,7 +604,7 @@ private fun RuleEditorContent(
                         style = MaterialTheme.typography.bodyMedium,
                         color = DaycapTheme.extended.signal,
                     )
-                    Spacer(Modifier.height(10.dp))
+                    Spacer(Modifier.height(Space.md))
                 }
             }
         }
@@ -619,7 +619,7 @@ private fun RuleEditorContent(
         )
 
         if (existing != null) {
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(Space.md))
             DaycapOutlinedButton(
                 text = if (deleting) stringResource(R.string.removing) else stringResource(R.string.delete_rule),
                 onClick = { showDeleteConfirm = true },
@@ -628,7 +628,7 @@ private fun RuleEditorContent(
             )
         }
 
-        Spacer(Modifier.height(28.dp))
+        Spacer(Modifier.height(Space.xl))
     }
 
     if (showSavePin) {

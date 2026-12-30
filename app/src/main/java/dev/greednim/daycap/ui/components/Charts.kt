@@ -69,6 +69,7 @@ import dev.greednim.daycap.domain.DayStreak
 import dev.greednim.daycap.ui.DaycapFormat
 import dev.greednim.daycap.ui.theme.DaycapTheme
 import dev.greednim.daycap.ui.theme.DaycapType
+import dev.greednim.daycap.ui.theme.Space
 import java.time.LocalDate
 
 /** One bar on a usage chart, optionally carrying a daily limit for that day. */
@@ -346,7 +347,7 @@ fun UsageBarChart(
                             style = DaycapType.MonoCaption,
                             color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
-                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 5.dp),
+                            modifier = Modifier.padding(horizontal = Space.sm, vertical = Space.xs),
                         )
                     }
                 }
@@ -375,7 +376,7 @@ fun UsageBarChart(
             label = "selectedDayDetail",
         ) { day ->
             if (day != null) {
-                Column(modifier = Modifier.padding(top = 10.dp)) {
+                Column(modifier = Modifier.padding(top = Space.sm)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             text = DaycapFormat.formatDay(day.day).uppercase(),
@@ -389,7 +390,7 @@ fun UsageBarChart(
                             color = MaterialTheme.colorScheme.onSurface,
                         )
                     }
-                    Spacer(Modifier.height(2.dp))
+                    Spacer(Modifier.height(Space.xs))
                     val detail = when {
                         day.limitMinutes != null -> buildString {
                             append(stringResource(R.string.n_min_limit, day.limitMinutes ?: 0))
@@ -497,7 +498,7 @@ fun StreakDots(
 
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(Space.sm),
     ) {
         days.chunked(columns).forEach { row ->
             Row(
@@ -566,12 +567,12 @@ fun StreakLegend(modifier: Modifier = Modifier) {
     )
     Row(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        horizontalArrangement = Arrangement.spacedBy(Space.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         items.forEach { (label, color) ->
             Row(
-                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                horizontalArrangement = Arrangement.spacedBy(Space.xs),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(

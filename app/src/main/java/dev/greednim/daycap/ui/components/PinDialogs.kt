@@ -1,5 +1,6 @@
 package dev.greednim.daycap.ui.components
 
+import dev.greednim.daycap.ui.theme.Space
 import dev.greednim.daycap.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
@@ -80,7 +81,7 @@ fun PinVerifyDialog(
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(Space.md),
             ) {
                 Text(
                     text = message,
@@ -188,7 +189,7 @@ fun PinSetDialog(
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(Space.md),
             ) {
                 Text(
                     text = message,

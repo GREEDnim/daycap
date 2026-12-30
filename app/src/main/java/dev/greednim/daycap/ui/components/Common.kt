@@ -73,7 +73,7 @@ fun DaycapCard(
         border = BorderStroke(1.dp, DaycapTheme.extended.hairline),
         shadowElevation = 1.dp,
     ) {
-        Column(modifier = Modifier.padding(horizontal = 13.dp, vertical = 12.dp), content = content)
+        Column(modifier = Modifier.padding(horizontal = Space.lg, vertical = Space.md), content = content)
     }
 }
 
@@ -91,7 +91,7 @@ fun HeroCard(
             .clip(shape)
             .background(Brush.verticalGradient(listOf(DaycapTheme.extended.heroTop, DaycapTheme.extended.heroBottom)))
             .border(1.dp, DaycapTheme.extended.hairline, shape)
-            .padding(horizontal = 15.dp, vertical = 14.dp),
+            .padding(Space.lg),
         content = content,
     )
 }
@@ -139,13 +139,13 @@ fun StatCard(
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, DaycapTheme.extended.hairline),
     ) {
-        Column(modifier = Modifier.padding(horizontal = 13.dp, vertical = 12.dp)) {
+        Column(modifier = Modifier.padding(horizontal = Space.lg, vertical = Space.md)) {
             Text(
                 text = label.uppercase(),
                 style = DaycapType.MonoCaption,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Spacer(Modifier.height(7.dp))
+            Spacer(Modifier.height(Space.sm))
             Text(
                 text = value,
                 style = DaycapType.TabularStat,
@@ -153,7 +153,7 @@ fun StatCard(
                 maxLines = 1,
             )
             if (extra != null) {
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(Space.sm))
                 extra()
             }
             if (caption != null) {
@@ -269,7 +269,7 @@ fun DaycapHeader(
             style = DaycapType.MonoLabel,
             color = MaterialTheme.colorScheme.onBackground,
         )
-        Spacer(Modifier.width(6.dp))
+        Spacer(Modifier.width(Space.sm))
         Box(
             modifier = Modifier
                 .size(5.dp)
@@ -373,7 +373,7 @@ fun TimeMatrix(
             )
         }
     }
-    Spacer(Modifier.height(5.dp))
+    Spacer(Modifier.height(Space.xs))
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -399,8 +399,8 @@ fun SegmentedControl(
             .heightIn(min = 46.dp)
             .clip(MaterialTheme.shapes.small)
             .background(DaycapTheme.extended.hairline.copy(alpha = 0.55f))
-            .padding(3.dp),
-        horizontalArrangement = Arrangement.spacedBy(3.dp),
+            .padding(Space.xs),
+        horizontalArrangement = Arrangement.spacedBy(Space.xs),
     ) {
         options.forEachIndexed { index, label ->
             val selected = index == selectedIndex
@@ -431,8 +431,8 @@ fun SegmentedControl(
                 if (icons != null) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp),
-                        modifier = Modifier.padding(horizontal = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(Space.xs),
+                        modifier = Modifier.padding(horizontal = Space.xs),
                     ) {
                         Icon(
                             imageVector = icons[index],

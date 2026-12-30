@@ -96,18 +96,18 @@ private fun PermissionRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(vertical = 11.dp),
+            .padding(vertical = Space.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconTile(icon = icon, size = 30.dp, iconSize = 15.dp)
-        Spacer(Modifier.width(11.dp))
+        Spacer(Modifier.width(Space.md))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurface,
             )
-            Spacer(Modifier.height(2.dp))
+            Spacer(Modifier.height(Space.xs))
             Text(
                 text = detail,
                 style = MaterialTheme.typography.bodySmall,

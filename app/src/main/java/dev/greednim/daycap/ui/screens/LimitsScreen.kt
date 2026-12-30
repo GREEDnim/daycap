@@ -70,19 +70,20 @@ fun LimitsScreen(
             .padding(horizontal = 20.dp, vertical = 16.dp),
     ) {
         DaycapHeader(status = protection)
-        Spacer(Modifier.height(Space.xl))
+        Spacer(Modifier.height(Space.md))
         Text(
             text = stringResource(R.string.limits),
             style = MaterialTheme.typography.displayMedium,
             color = MaterialTheme.colorScheme.onBackground,
         )
+        Spacer(Modifier.height(Space.xs))
         Text(
             text = stringResource(R.string.daily_limits_and_quiet_hours_for),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
-        Spacer(Modifier.height(Space.xl))
+        Spacer(Modifier.height(Space.lg))
 
         if (!rulesLoaded) {
             Text(

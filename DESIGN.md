@@ -33,6 +33,15 @@ Material roles in `Theme.kt` map `primary`→`daycap_accent`, `error`→`daycap_
 - All numbers use `fontFeatureSettings = "tnum"` so live counts don't jitter.
 - Full Material type scale defined (no hand-picked `sp` per screen). `displayLarge` 46sp mono hero readout, `displayMedium` 34sp page title, body 13.5–15sp; mono labels 10.5–12.5sp, with ALL-CAPS reserved for eyebrows and pills (sentence-case section titles use Space Grotesk Semibold 13sp).
 
+## Spacing (`ui/theme/Theme.kt` `Space`)
+4dp base scale: `xs 4`, `sm 8`, `md 12`, `lg 16`, `xl 24`, `xxl 32`, `xxxl 48`.
+- **Screen gutters:** 20dp horizontal, 16dp vertical (Onboarding uses 24dp horizontal).
+- **Top-level header stack:** wordmark → 12dp → page title → 4dp → subtitle → 12–16dp → first card.
+- **Cards (`DaycapCard` / `StatCard`):** 16dp horizontal × 12dp vertical padding; `HeroCard` 16dp all around.
+- **Stack rhythm:** 12dp between cards within a group, 16dp before a new section header, 32dp bottom breathing room.
+- **Rows:** 12dp vertical padding, 12dp icon↔text gap, 4dp title↔description gap.
+- Micro geometry (line widths, dot sizes, progress 4dp, pill heights) is exempt from the spacing scale.
+
 ## Shape (`MaterialTheme.shapes`)
 Committed to a refined rectilinear language: `extraSmall 6dp`, `small 10dp` (controls/buttons), `medium 12dp`, `large 14dp` (cards), `extraLarge 16dp`. Status pills are fully rounded; cards use 14dp corners with a 1dp hairline border.
 

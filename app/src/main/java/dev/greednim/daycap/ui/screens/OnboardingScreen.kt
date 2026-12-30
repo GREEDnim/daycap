@@ -242,7 +242,7 @@ private fun WelcomeStep() {
             Row(horizontalArrangement = Arrangement.spacedBy(Space.md)) {
                 Box(
                     modifier = Modifier
-                        .padding(top = 7.dp)
+                        .padding(top = Space.sm)
                         .size(6.dp)
                         .background(DaycapTheme.extended.dotOn, MaterialTheme.shapes.extraSmall),
                 )

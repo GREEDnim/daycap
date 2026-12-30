@@ -274,13 +274,13 @@ fun TodayScreen(
             .padding(horizontal = 20.dp, vertical = 16.dp),
     ) {
         DaycapHeader(status = protection)
-        Spacer(Modifier.height(Space.xs))
+        Spacer(Modifier.height(Space.md))
         Text(
             text = stringResource(R.string.today),
             style = MaterialTheme.typography.displayMedium,
             color = MaterialTheme.colorScheme.onBackground,
         )
-        Spacer(Modifier.height(2.dp))
+        Spacer(Modifier.height(Space.xs))
         Text(
             text = headerDate,
             style = MaterialTheme.typography.bodySmall,
@@ -297,7 +297,7 @@ fun TodayScreen(
                         .clip(MaterialTheme.shapes.extraLarge)
                         .background(if (needsAttention) signal else MaterialTheme.colorScheme.onSurface),
                 )
-                Spacer(Modifier.width(10.dp))
+                Spacer(Modifier.width(Space.md))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = when {
@@ -308,7 +308,7 @@ fun TodayScreen(
                         style = MaterialTheme.typography.titleMedium,
                         color = if (needsAttention) signal else MaterialTheme.colorScheme.onSurface,
                     )
-                    Spacer(Modifier.height(2.dp))
+                    Spacer(Modifier.height(Space.xs))
                     Text(
                         text = when {
                             needsAttention -> stringResource(R.string.protection_needs_attention)
@@ -390,16 +390,16 @@ fun TodayScreen(
                     tone = StatusTone.POSITIVE,
                 )
             }
-            Spacer(Modifier.height(9.dp))
+            Spacer(Modifier.height(Space.sm))
             Text(
                 text = if (usageLoaded) DaycapFormat.formatDuration(totalMs) else "—",
                 style = MaterialTheme.typography.displayLarge,
                 color = MaterialTheme.colorScheme.onBackground,
                 maxLines = 1,
             )
-            Spacer(Modifier.height(13.dp))
+            Spacer(Modifier.height(Space.md))
             HourRibbon(hours = hourly, currentHour = currentNow.hour, enabled = usageLoaded)
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(Space.xs))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -412,9 +412,9 @@ fun TodayScreen(
                     )
                 }
             }
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(Space.md))
             HorizontalDivider(thickness = 1.dp, color = DaycapTheme.extended.hairline)
-            Spacer(Modifier.height(9.dp))
+            Spacer(Modifier.height(Space.sm))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -480,7 +480,7 @@ fun TodayScreen(
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 11.dp),
+                            modifier = Modifier.padding(horizontal = Space.md, vertical = Space.md),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Box(
@@ -489,7 +489,7 @@ fun TodayScreen(
                                     .clip(MaterialTheme.shapes.extraLarge)
                                     .background(if (exceptionWarning) signal else MaterialTheme.colorScheme.onSurface),
                             )
-                            Spacer(Modifier.width(9.dp))
+                            Spacer(Modifier.width(Space.sm))
                             Text(
                                 text = line,
                                 style = MaterialTheme.typography.titleSmall,
@@ -531,7 +531,7 @@ fun TodayScreen(
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(Space.xs))
                 Text(
                     text = stringResource(R.string.pick_an_app_and_set_a_2),
                     style = MaterialTheme.typography.bodyMedium,
@@ -565,7 +565,7 @@ fun TodayScreen(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     AppIcon(packageName = primaryRule.packageName, size = 34.dp)
-                    Spacer(Modifier.width(11.dp))
+                    Spacer(Modifier.width(Space.md))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = if (activeCount > 1 && primaryRule.enabled) {
@@ -577,7 +577,7 @@ fun TodayScreen(
                             color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
                         )
-                        Spacer(Modifier.height(2.dp))
+                        Spacer(Modifier.height(Space.xs))
                         Text(
                             text = ruleSub,
                             style = MaterialTheme.typography.bodySmall,
@@ -591,7 +591,7 @@ fun TodayScreen(
                     )
                 }
                 if (primaryRule.dailyLimitMinutes > 0) {
-                    Spacer(Modifier.height(9.dp))
+                    Spacer(Modifier.height(Space.sm))
                     val trackShape = RoundedCornerShape(2.dp)
                     Box(
                         modifier = Modifier

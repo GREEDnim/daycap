@@ -106,7 +106,7 @@ fun ScheduleEditor(
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
-                Spacer(Modifier.height(2.dp))
+                Spacer(Modifier.height(Space.xs))
                 Text(
                     text = stringResource(R.string.block_during_a_window_even_when),
                     style = MaterialTheme.typography.bodyMedium,
@@ -237,7 +237,7 @@ private fun DayPresets(
         stringResource(R.string.weekdays) to DaycapFormat.WEEKDAYS_MASK,
         stringResource(R.string.weekends) to DaycapFormat.WEEKENDS_MASK,
     )
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
         presets.forEach { (label, mask) ->
             val isSelected = daysMask == mask
             val selectDescription = stringResource(R.string.select, label)
@@ -284,7 +284,7 @@ private fun DaySelector(
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(Space.sm),
     ) {
         for (index in 0..6) {
             val selected = (daysMask shr index) and 1 == 1

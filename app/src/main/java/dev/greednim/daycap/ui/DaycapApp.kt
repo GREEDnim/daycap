@@ -440,7 +440,7 @@ private fun DockTab(
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
+            horizontalArrangement = Arrangement.spacedBy(Space.xs),
         ) {
             Icon(
                 imageVector = destination.icon,
@@ -535,7 +535,7 @@ private fun NavDestinationItem(
                 modifier = Modifier.size(18.dp),
             )
         }
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(Space.xs))
         Text(
             text = stringResource(destination.labelRes).uppercase(),
             style = DaycapType.MonoCaption,

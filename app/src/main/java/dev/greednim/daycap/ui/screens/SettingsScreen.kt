@@ -193,14 +193,14 @@ fun SettingsScreen(
         DaycapCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconTile(icon = DaycapIcons.Lock)
-                Spacer(Modifier.width(11.dp))
+                Spacer(Modifier.width(Space.md))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = stringResource(R.string.strict_mode),
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
-                    Spacer(Modifier.height(2.dp))
+                    Spacer(Modifier.height(Space.xs))
                     Text(
                         text = if (current.hasPin) {
                             stringResource(R.string.full_screen_block_with_no_emergency)
@@ -252,7 +252,7 @@ fun SettingsScreen(
                             style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.onSurface,
                         )
-                        Spacer(Modifier.height(2.dp))
+                        Spacer(Modifier.height(Space.xs))
                         Text(
                             text = stringResource(R.string.send_blocked_apps_straight_home_instead),
                             style = MaterialTheme.typography.bodySmall,
@@ -319,14 +319,14 @@ fun SettingsScreen(
         DaycapCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconTile(icon = DaycapIcons.Pulse)
-                Spacer(Modifier.width(11.dp))
+                Spacer(Modifier.width(Space.md))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = stringResource(R.string.blocking_service),
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
-                    Spacer(Modifier.height(2.dp))
+                    Spacer(Modifier.height(Space.xs))
                     Text(
                         text = if (diagnostics.serviceConnected) {
                             stringResource(R.string.service_connected_sub)
@@ -637,7 +637,7 @@ private fun DiagnosticRow(
             style = DaycapType.MonoCaption,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Spacer(Modifier.height(2.dp))
+        Spacer(Modifier.height(Space.xs))
         Text(
             text = value,
             style = DaycapType.MonoLabel,

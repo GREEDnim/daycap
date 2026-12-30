@@ -217,12 +217,13 @@ fun InsightsScreen(
     ) {
         item(key = "header") {
             DaycapHeader(status = protection)
-            Spacer(Modifier.height(Space.xl))
+            Spacer(Modifier.height(Space.md))
             Text(
                 text = stringResource(R.string.insights),
                 style = MaterialTheme.typography.displayMedium,
                 color = MaterialTheme.colorScheme.onBackground,
             )
+            Spacer(Modifier.height(Space.xs))
             Text(
                 text = if (rangeDays == 1) {
                     stringResource(R.string.screen_time_and_limits_for_today)
@@ -340,7 +341,7 @@ fun InsightsScreen(
                                 style = DaycapType.MonoCaption,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
-                            Spacer(Modifier.height(7.dp))
+                            Spacer(Modifier.height(Space.sm))
                             Text(
                                 text = DaycapFormat.formatDuration(report.averageDailyMs),
                                 style = DaycapType.TabularStat,
@@ -352,7 +353,7 @@ fun InsightsScreen(
                             modifier = Modifier
                                 .padding(horizontal = Space.md)
                                 .width(1.dp)
-                                .height(42.dp)
+                                .height(40.dp)
                                 .background(DaycapTheme.extended.hairline),
                         )
                         Column(modifier = Modifier.weight(1f)) {
@@ -361,7 +362,7 @@ fun InsightsScreen(
                                 style = DaycapType.MonoCaption,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
-                            Spacer(Modifier.height(7.dp))
+                            Spacer(Modifier.height(Space.sm))
                             Text(
                                 text = if (report.applicableDays == 0) {
                                     "—"
@@ -619,7 +620,7 @@ internal fun StreakValue(
             style = DaycapType.MonoCaption,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(Space.sm))
         Text(
             text = value,
             style = DaycapType.TabularStat,

@@ -112,14 +112,14 @@ fun RuleCard(
         shadowElevation = 1.dp,
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 13.dp, vertical = 12.dp),
+            modifier = Modifier.padding(horizontal = Space.lg, vertical = Space.md),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             AppIcon(packageName = rule.packageName, size = 36.dp)
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(start = 11.dp),
+                    .padding(start = Space.md),
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -148,14 +148,14 @@ fun RuleCard(
                         StatusPill(stringResource(R.string.over_limit_3), StatusTone.WARNING)
                     }
                 }
-                Spacer(Modifier.height(3.dp))
+                Spacer(Modifier.height(Space.xs))
                 Text(
                     text = details,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 if (rule.dailyLimitMinutes > 0) {
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(Space.sm))
                     val barColor = when {
                         overLimit -> DaycapTheme.extended.signal
                         !rule.enabled -> DaycapTheme.extended.dotOff
@@ -180,7 +180,7 @@ fun RuleCard(
                         }
                     }
                 }
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(Space.sm))
                 Text(
                     text = usageLabel,
                     style = MaterialTheme.typography.bodySmall,
