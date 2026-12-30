@@ -68,6 +68,7 @@ class ForegroundAppPoller(
     private var polling = false
 
     private var lastDispatched: String? = null
+    private var initialPollDone = false
 
     private val tick = object : Runnable {
         override fun run() {
@@ -97,7 +98,9 @@ class ForegroundAppPoller(
     private fun pollOnce() {
         val manager = usageStatsManager ?: return
         val now = clock()
-        val start = (now - LOOKBACK_MS).coerceAtLeast(0L)
+        val lookbackMs = lookbackMs(initialPollDone)
+        initialPollDone = true
+        val start = (now - lookbackMs).coerceAtLeast(0L)
         val events = try {
             manager.queryEvents(start, now)
         } catch (_: RuntimeException) {
@@ -132,5 +135,12 @@ class ForegroundAppPoller(
     companion object {
         const val DEFAULT_INTERVAL_MS = 1_000L
         const val LOOKBACK_MS = 5_000L
+
+        // The first poll catches up on the already-open app in case the service
+        // bootstrapped slowly or the phone restarted with that app in front.
+        const val INITIAL_LOOKBACK_MS = 12 * 60 * 60_000L
+
+        internal fun lookbackMs(initialPollDone: Boolean): Long =
+            if (initialPollDone) LOOKBACK_MS else INITIAL_LOOKBACK_MS
     }
 }

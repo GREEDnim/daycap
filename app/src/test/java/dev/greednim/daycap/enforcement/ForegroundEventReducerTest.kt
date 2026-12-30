@@ -73,4 +73,16 @@ class ForegroundEventReducerTest {
         assertTrue(r.reduce(resumed("com.google.android.apps.nbu.paisa.user")))
         assertEquals("com.google.android.apps.nbu.paisa.user", r.current())
     }
+
+    @Test
+    fun `first poll uses a long catch-up lookback then short rolling window`() {
+        assertEquals(
+            ForegroundAppPoller.INITIAL_LOOKBACK_MS,
+            ForegroundAppPoller.lookbackMs(initialPollDone = false),
+        )
+        assertEquals(
+            ForegroundAppPoller.LOOKBACK_MS,
+            ForegroundAppPoller.lookbackMs(initialPollDone = true),
+        )
+    }
 }
