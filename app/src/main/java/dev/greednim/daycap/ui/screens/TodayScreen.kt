@@ -1,5 +1,15 @@
 package dev.greednim.daycap.ui.screens
 
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.AnimatedVisibility
 import java.util.Locale
 import java.time.format.DateTimeFormatter
 import dev.greednim.daycap.ui.components.HeroCard
@@ -426,14 +436,19 @@ fun TodayScreen(
         // Compact summary: limited-app time + streak.
         Spacer(Modifier.height(Space.md))
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(IntrinsicSize.Min),
             horizontalArrangement = Arrangement.spacedBy(Space.md),
+            verticalAlignment = Alignment.Top,
         ) {
             StatCard(
                 label = stringResource(R.string.in_limited_apps),
                 value = if (usageLoaded) DaycapFormat.formatDuration(limitedMs) else "—",
                 extra = sparkExtra,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight(),
             )
             StatCard(
                 label = stringResource(R.string.streak),
@@ -441,36 +456,47 @@ fun TodayScreen(
                 caption = streakCaption,
                 captionColor = if (streakOverLimit) signal else Color.Unspecified,
                 extra = dotsExtra,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight(),
             )
         }
-        if (exceptionLine != null) {
-            Spacer(Modifier.height(Space.sm))
-            Surface(
-                shape = MaterialTheme.shapes.medium,
-                color = if (exceptionWarning) DaycapTheme.extended.signalSoft else MaterialTheme.colorScheme.surface,
-                border = BorderStroke(
-                    1.dp,
-                    if (exceptionWarning) signal.copy(alpha = 0.24f) else DaycapTheme.extended.hairline,
-                ),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 11.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(8.dp)
-                            .clip(MaterialTheme.shapes.extraLarge)
-                            .background(if (exceptionWarning) signal else MaterialTheme.colorScheme.onSurface),
-                    )
-                    Spacer(Modifier.width(9.dp))
-                    Text(
-                        text = exceptionLine,
-                        style = MaterialTheme.typography.titleSmall,
-                        color = if (exceptionWarning) signal else MaterialTheme.colorScheme.onSurface,
-                    )
+        AnimatedVisibility(
+            visible = exceptionLine != null,
+            enter = fadeIn(tween(180)) + expandVertically(tween(220)),
+            exit = fadeOut(tween(120)) + shrinkVertically(tween(180)),
+        ) {
+            Column {
+                Spacer(Modifier.height(Space.sm))
+                val line = exceptionLine
+                if (line != null) {
+                    Surface(
+                        shape = MaterialTheme.shapes.medium,
+                        color = if (exceptionWarning) DaycapTheme.extended.signalSoft else MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(
+                            1.dp,
+                            if (exceptionWarning) signal.copy(alpha = 0.24f) else DaycapTheme.extended.hairline,
+                        ),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 11.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(8.dp)
+                                    .clip(MaterialTheme.shapes.extraLarge)
+                                    .background(if (exceptionWarning) signal else MaterialTheme.colorScheme.onSurface),
+                            )
+                            Spacer(Modifier.width(9.dp))
+                            Text(
+                                text = line,
+                                style = MaterialTheme.typography.titleSmall,
+                                color = if (exceptionWarning) signal else MaterialTheme.colorScheme.onSurface,
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -608,15 +634,20 @@ private fun HourRibbon(
     ) {
         for (hour in 0 until 24) {
             val value = hours.getOrElse(hour) { 0L }
-            val fraction = if (maxMs > 0L) (value.toFloat() / maxMs.toFloat()).coerceIn(0f, 1f) else 0f
+            val targetFraction = if (maxMs > 0L) (value.toFloat() / maxMs.toFloat()).coerceIn(0f, 1f) else 0f
+            val fraction by animateFloatAsState(
+                targetValue = targetFraction,
+                animationSpec = spring(dampingRatio = 0.9f, stiffness = 260f),
+                label = "ribbonBar$hour",
+            )
             val isNow = hour == currentHour
             val barHeight = when {
                 fraction <= 0f -> 3.dp
                 else -> maxOf(4f, fraction * 34f).dp
             }
             val color = when {
-                isNow -> DaycapTheme.extended.signal
                 fraction <= 0f -> DaycapTheme.extended.dotOn.copy(alpha = 0.24f)
+                isNow -> DaycapTheme.extended.signal
                 fraction < 0.3f -> DaycapTheme.extended.dotOn.copy(alpha = 0.45f)
                 else -> DaycapTheme.extended.dotOn
             }
@@ -638,7 +669,12 @@ private fun HourSparkline(bars: List<Float>) {
         horizontalArrangement = Arrangement.spacedBy(2.dp),
         verticalAlignment = Alignment.Bottom,
     ) {
-        bars.forEach { fraction ->
+        bars.forEach { target ->
+            val fraction by animateFloatAsState(
+                targetValue = target,
+                animationSpec = spring(dampingRatio = 0.9f, stiffness = 300f),
+                label = "sparkBar",
+            )
             Box(
                 modifier = Modifier
                     .width(4.dp)

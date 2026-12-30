@@ -209,6 +209,7 @@ fun AppPickerScreen(
                             app = app,
                             rule = rulesByPackage[app.packageName],
                             onClick = { onAppSelected(app.packageName) },
+                            modifier = Modifier.animateItem(),
                         )
                     }
                 }
@@ -222,6 +223,7 @@ private fun PickerRow(
     app: InstalledApp,
     rule: Rule?,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val summary = when {
         rule == null -> null
@@ -230,7 +232,7 @@ private fun PickerRow(
         rule.schedules.any { it.enabled } -> stringResource(R.string.quiet_hours_2)
         else -> stringResource(R.string.rule_set)
     }
-    Column(modifier = Modifier.fillMaxWidth()) {
+    Column(modifier = modifier.fillMaxWidth()) {
         HorizontalDivider(thickness = 1.dp, color = DaycapTheme.extended.hairline)
         Row(
             modifier = Modifier

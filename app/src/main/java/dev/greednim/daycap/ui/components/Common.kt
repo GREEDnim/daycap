@@ -404,23 +404,30 @@ fun SegmentedControl(
     ) {
         options.forEachIndexed { index, label ->
             val selected = index == selectedIndex
+            val background by animateColorAsState(
+                targetValue = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                animationSpec = tween(200),
+                label = "segmentBackground",
+            )
+            val contentColor by animateColorAsState(
+                targetValue = if (selected) {
+                    MaterialTheme.colorScheme.onPrimary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                animationSpec = tween(200),
+                label = "segmentContent",
+            )
             Box(
                 modifier = Modifier
                     .weight(1f)
                     .heightIn(min = 40.dp)
                     .clip(MaterialTheme.shapes.extraSmall)
-                    .background(
-                        if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
-                    )
+                    .background(background)
                     .clickable(role = Role.Tab) { onSelect(index) }
                     .semantics { this.selected = selected },
                 contentAlignment = Alignment.Center,
             ) {
-                val contentColor = if (selected) {
-                    MaterialTheme.colorScheme.onPrimary
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                }
                 if (icons != null) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,

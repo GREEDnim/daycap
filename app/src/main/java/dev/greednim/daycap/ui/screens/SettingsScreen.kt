@@ -1,5 +1,11 @@
 package dev.greednim.daycap.ui.screens
 
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.AnimatedVisibility
 import dev.greednim.daycap.R
 import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -352,7 +358,12 @@ fun SettingsScreen(
                     } ?: stringResource(R.string.none),
                 )
             }
-            if (showDiagnostics) {
+            AnimatedVisibility(
+                visible = showDiagnostics,
+                enter = fadeIn(tween(180)) + expandVertically(tween(220)),
+                exit = fadeOut(tween(120)) + shrinkVertically(tween(180)),
+            ) {
+                Column {
                 Spacer(Modifier.height(Space.sm))
                 HorizontalDivider(thickness = 1.dp, color = DaycapTheme.extended.hairline)
                 DiagnosticRow(
@@ -383,6 +394,7 @@ fun SettingsScreen(
                     label = stringResource(R.string.block_overlay),
                     value = diagnostics.activeOverlayPackage ?: stringResource(R.string.none),
                 )
+                }
             }
             Spacer(Modifier.height(Space.xs))
             TextButton(

@@ -1,5 +1,15 @@
 package dev.greednim.daycap.ui
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.ui.draw.shadow
 import androidx.compose.material3.Surface
 import androidx.compose.foundation.BorderStroke
@@ -212,7 +222,7 @@ private fun MainShell(viewModel: AppViewModel) {
                 val topLevelSwitch = initialState.destination.route in TOP_LEVEL_ROUTES &&
                     targetState.destination.route in TOP_LEVEL_ROUTES
                 if (topLevelSwitch) {
-                    EnterTransition.None
+                    fadeIn(tween(190))
                 } else {
                     fadeIn(tween(200)) + slideInHorizontally(tween(220)) { width -> width / 14 }
                 }
@@ -220,18 +230,18 @@ private fun MainShell(viewModel: AppViewModel) {
             exitTransition = {
                 val topLevelSwitch = initialState.destination.route in TOP_LEVEL_ROUTES &&
                     targetState.destination.route in TOP_LEVEL_ROUTES
-                if (topLevelSwitch) ExitTransition.None else fadeOut(tween(120))
+                if (topLevelSwitch) fadeOut(tween(130)) else fadeOut(tween(120))
             },
             popEnterTransition = {
                 val topLevelSwitch = initialState.destination.route in TOP_LEVEL_ROUTES &&
                     targetState.destination.route in TOP_LEVEL_ROUTES
-                if (topLevelSwitch) EnterTransition.None else fadeIn(tween(200))
+                if (topLevelSwitch) fadeIn(tween(190)) else fadeIn(tween(200))
             },
             popExitTransition = {
                 val topLevelSwitch = initialState.destination.route in TOP_LEVEL_ROUTES &&
                     targetState.destination.route in TOP_LEVEL_ROUTES
                 if (topLevelSwitch) {
-                    ExitTransition.None
+                    fadeOut(tween(130))
                 } else {
                     fadeOut(tween(140)) + slideOutHorizontally(tween(160)) { width -> width / 14 }
                 }
@@ -347,7 +357,7 @@ private fun SignalNavBar(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(6.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 TopLevelDestination.entries.forEach { destination ->
@@ -355,6 +365,7 @@ private fun SignalNavBar(
                         destination = destination,
                         selected = currentRoute == destination.route,
                         onClick = { onSelect(destination) },
+                        modifier = Modifier.weight(1f),
                     )
                 }
             }
@@ -367,46 +378,77 @@ private fun DockItem(
     destination: TopLevelDestination,
     selected: Boolean,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val pillShape = RoundedCornerShape(24.dp)
-    Row(
-        modifier = Modifier
+    val background by animateColorAsState(
+        targetValue = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
+        animationSpec = tween(220),
+        label = "dockBackground",
+    )
+    val contentColor by animateColorAsState(
+        targetValue = if (selected) {
+            MaterialTheme.colorScheme.onPrimary
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        },
+        animationSpec = tween(220),
+        label = "dockContent",
+    )
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.96f else 1f,
+        animationSpec = spring(dampingRatio = 0.7f, stiffness = 600f),
+        label = "dockPress",
+    )
+    Box(
+        modifier = modifier
             .height(48.dp)
-            .then(
-                if (selected) {
-                    Modifier
-                        .clip(pillShape)
-                        .background(MaterialTheme.colorScheme.primary)
-                } else {
-                    Modifier
-                },
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .clip(pillShape)
+            .background(background)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                role = Role.Tab,
+                onClick = onClick,
             )
-            .clickable(role = Role.Tab, onClick = onClick)
             .semantics {
                 role = Role.Tab
                 this.selected = selected
-            }
-            .padding(horizontal = if (selected) 16.dp else 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(7.dp),
-    ) {
-        Icon(
-            imageVector = destination.icon,
-            contentDescription = if (selected) null else stringResource(destination.labelRes),
-            tint = if (selected) {
-                MaterialTheme.colorScheme.onPrimary
-            } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
             },
-            modifier = Modifier.size(19.dp),
-        )
-        if (selected) {
-            Text(
-                text = stringResource(destination.labelRes),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onPrimary,
-                maxLines = 1,
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+        ) {
+            Icon(
+                imageVector = destination.icon,
+                contentDescription = if (selected) null else stringResource(destination.labelRes),
+                tint = contentColor,
+                modifier = Modifier.size(19.dp),
             )
+            AnimatedVisibility(
+                visible = selected,
+                enter = fadeIn(tween(170)) + expandHorizontally(tween(210)),
+                exit = fadeOut(tween(100)) + shrinkHorizontally(tween(160)),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = stringResource(destination.labelRes),
+                        style = DaycapType.SectionTitle.copy(fontSize = 12.sp),
+                        color = contentColor,
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                }
+            }
         }
     }
 }
@@ -446,6 +488,20 @@ private fun NavDestinationItem(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val background by animateColorAsState(
+        targetValue = if (selected) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent,
+        animationSpec = tween(220),
+        label = "railBackground",
+    )
+    val contentColor by animateColorAsState(
+        targetValue = if (selected) {
+            MaterialTheme.colorScheme.onSurface
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        },
+        animationSpec = tween(220),
+        label = "railContent",
+    )
     Column(
         modifier = modifier
             .heightIn(min = 56.dp)
@@ -463,19 +519,13 @@ private fun NavDestinationItem(
             modifier = Modifier
                 .size(width = 52.dp, height = 28.dp)
                 .clip(RoundedCornerShape(14.dp))
-                .background(
-                    if (selected) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent,
-                ),
+                .background(background),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = destination.icon,
                 contentDescription = null,
-                tint = if (selected) {
-                    MaterialTheme.colorScheme.onSurface
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                },
+                tint = contentColor,
                 modifier = Modifier.size(18.dp),
             )
         }
@@ -483,11 +533,7 @@ private fun NavDestinationItem(
         Text(
             text = stringResource(destination.labelRes).uppercase(),
             style = DaycapType.MonoCaption,
-            color = if (selected) {
-                MaterialTheme.colorScheme.onSurface
-            } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
-            },
+            color = contentColor,
             maxLines = 1,
         )
     }

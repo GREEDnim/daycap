@@ -500,6 +500,7 @@ fun InsightsScreen(
                         app = app,
                         overLimitToday = today != null && isOverLimitToday(app, today),
                         onClick = { onOpenApp(app.packageName, rangeDays) },
+                        modifier = Modifier.animateItem(),
                     )
                 }
             }
@@ -632,7 +633,9 @@ private fun AppBreakdownRow(
     app: AppUsageInsight,
     overLimitToday: Boolean,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
+    Column(modifier = modifier.fillMaxWidth()) {
     HorizontalDivider(thickness = 1.dp, color = DaycapTheme.extended.hairline)
     Row(
         modifier = Modifier
@@ -708,5 +711,6 @@ private fun AppBreakdownRow(
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+    }
     }
 }
