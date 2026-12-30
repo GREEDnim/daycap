@@ -4,32 +4,118 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path
-        android:name="shackle"
-        android:pathData="M36.36,55.20 V48.80 A17.64,17.64 0 0 1 71.64,48.80 V55.20"
-        android:fillColor="#00000000"
-        android:strokeColor="#F2F2F0"
-        android:strokeWidth="6.08"
-        android:strokeLineCap="butt"
-        android:strokeLineJoin="miter" />
-    <path
-        android:name="row0"
-        android:pathData="M35.96,54.40 h2.88 a1.20,1.20 0 0 1 1.20,1.20 v2.88 a1.20,1.20 0 0 1 -1.20,1.20 h-2.88 a1.20,1.20 0 0 1 -1.20,-1.20 v-2.88 a1.20,1.20 0 0 1 1.20,-1.20 z M42.60,54.40 h2.88 a1.20,1.20 0 0 1 1.20,1.20 v2.88 a1.20,1.20 0 0 1 -1.20,1.20 h-2.88 a1.20,1.20 0 0 1 -1.20,-1.20 v-2.88 a1.20,1.20 0 0 1 1.20,-1.20 z M49.24,54.40 h2.88 a1.20,1.20 0 0 1 1.20,1.20 v2.88 a1.20,1.20 0 0 1 -1.20,1.20 h-2.88 a1.20,1.20 0 0 1 -1.20,-1.20 v-2.88 a1.20,1.20 0 0 1 1.20,-1.20 z M55.88,54.40 h2.88 a1.20,1.20 0 0 1 1.20,1.20 v2.88 a1.20,1.20 0 0 1 -1.20,1.20 h-2.88 a1.20,1.20 0 0 1 -1.20,-1.20 v-2.88 a1.20,1.20 0 0 1 1.20,-1.20 z M62.52,54.40 h2.88 a1.20,1.20 0 0 1 1.20,1.20 v2.88 a1.20,1.20 0 0 1 -1.20,1.20 h-2.88 a1.20,1.20 0 0 1 -1.20,-1.20 v-2.88 a1.20,1.20 0 0 1 1.20,-1.20 z M69.16,54.40 h2.88 a1.20,1.20 0 0 1 1.20,1.20 v2.88 a1.20,1.20 0 0 1 -1.20,1.20 h-2.88 a1.20,1.20 0 0 1 -1.20,-1.20 v-2.88 a1.20,1.20 0 0 1 1.20,-1.20 z"
-        android:fillColor="#F2F2F0" />
-    <path
-        android:name="row1"
-        android:pathData="M35.96,61.04 h2.88 a1.20,1.20 0 0 1 1.20,1.20 v2.88 a1.20,1.20 0 0 1 -1.20,1.20 h-2.88 a1.20,1.20 0 0 1 -1.20,-1.20 v-2.88 a1.20,1.20 0 0 1 1.20,-1.20 z M42.60,61.04 h2.88 a1.20,1.20 0 0 1 1.20,1.20 v2.88 a1.20,1.20 0 0 1 -1.20,1.20 h-2.88 a1.20,1.20 0 0 1 -1.20,-1.20 v-2.88 a1.20,1.20 0 0 1 1.20,-1.20 z M62.52,61.04 h2.88 a1.20,1.20 0 0 1 1.20,1.20 v2.88 a1.20,1.20 0 0 1 -1.20,1.20 h-2.88 a1.20,1.20 0 0 1 -1.20,-1.20 v-2.88 a1.20,1.20 0 0 1 1.20,-1.20 z M69.16,61.04 h2.88 a1.20,1.20 0 0 1 1.20,1.20 v2.88 a1.20,1.20 0 0 1 -1.20,1.20 h-2.88 a1.20,1.20 0 0 1 -1.20,-1.20 v-2.88 a1.20,1.20 0 0 1 1.20,-1.20 z"
-        android:fillColor="#F2F2F0" />
-    <path
-        android:name="row2"
-        android:pathData="M35.96,67.68 h2.88 a1.20,1.20 0 0 1 1.20,1.20 v2.88 a1.20,1.20 0 0 1 -1.20,1.20 h-2.88 a1.20,1.20 0 0 1 -1.20,-1.20 v-2.88 a1.20,1.20 0 0 1 1.20,-1.20 z M42.60,67.68 h2.88 a1.20,1.20 0 0 1 1.20,1.20 v2.88 a1.20,1.20 0 0 1 -1.20,1.20 h-2.88 a1.20,1.20 0 0 1 -1.20,-1.20 v-2.88 a1.20,1.20 0 0 1 1.20,-1.20 z M62.52,67.68 h2.88 a1.20,1.20 0 0 1 1.20,1.20 v2.88 a1.20,1.20 0 0 1 -1.20,1.20 h-2.88 a1.20,1.20 0 0 1 -1.20,-1.20 v-2.88 a1.20,1.20 0 0 1 1.20,-1.20 z M69.16,67.68 h2.88 a1.20,1.20 0 0 1 1.20,1.20 v2.88 a1.20,1.20 0 0 1 -1.20,1.20 h-2.88 a1.20,1.20 0 0 1 -1.20,-1.20 v-2.88 a1.20,1.20 0 0 1 1.20,-1.20 z"
-        android:fillColor="#F2F2F0" />
-    <path
-        android:name="row3"
-        android:pathData="M35.96,74.32 h2.88 a1.20,1.20 0 0 1 1.20,1.20 v2.88 a1.20,1.20 0 0 1 -1.20,1.20 h-2.88 a1.20,1.20 0 0 1 -1.20,-1.20 v-2.88 a1.20,1.20 0 0 1 1.20,-1.20 z M42.60,74.32 h2.88 a1.20,1.20 0 0 1 1.20,1.20 v2.88 a1.20,1.20 0 0 1 -1.20,1.20 h-2.88 a1.20,1.20 0 0 1 -1.20,-1.20 v-2.88 a1.20,1.20 0 0 1 1.20,-1.20 z M49.24,74.32 h2.88 a1.20,1.20 0 0 1 1.20,1.20 v2.88 a1.20,1.20 0 0 1 -1.20,1.20 h-2.88 a1.20,1.20 0 0 1 -1.20,-1.20 v-2.88 a1.20,1.20 0 0 1 1.20,-1.20 z M55.88,74.32 h2.88 a1.20,1.20 0 0 1 1.20,1.20 v2.88 a1.20,1.20 0 0 1 -1.20,1.20 h-2.88 a1.20,1.20 0 0 1 -1.20,-1.20 v-2.88 a1.20,1.20 0 0 1 1.20,-1.20 z M62.52,74.32 h2.88 a1.20,1.20 0 0 1 1.20,1.20 v2.88 a1.20,1.20 0 0 1 -1.20,1.20 h-2.88 a1.20,1.20 0 0 1 -1.20,-1.20 v-2.88 a1.20,1.20 0 0 1 1.20,-1.20 z M69.16,74.32 h2.88 a1.20,1.20 0 0 1 1.20,1.20 v2.88 a1.20,1.20 0 0 1 -1.20,1.20 h-2.88 a1.20,1.20 0 0 1 -1.20,-1.20 v-2.88 a1.20,1.20 0 0 1 1.20,-1.20 z"
-        android:fillColor="#F2F2F0" />
-    <path
-        android:name="keyhole"
-        android:pathData="M49.24,61.04 h2.88 a1.20,1.20 0 0 1 1.20,1.20 v2.88 a1.20,1.20 0 0 1 -1.20,1.20 h-2.88 a1.20,1.20 0 0 1 -1.20,-1.20 v-2.88 a1.20,1.20 0 0 1 1.20,-1.20 z M55.88,61.04 h2.88 a1.20,1.20 0 0 1 1.20,1.20 v2.88 a1.20,1.20 0 0 1 -1.20,1.20 h-2.88 a1.20,1.20 0 0 1 -1.20,-1.20 v-2.88 a1.20,1.20 0 0 1 1.20,-1.20 z M49.24,67.68 h2.88 a1.20,1.20 0 0 1 1.20,1.20 v2.88 a1.20,1.20 0 0 1 -1.20,1.20 h-2.88 a1.20,1.20 0 0 1 -1.20,-1.20 v-2.88 a1.20,1.20 0 0 1 1.20,-1.20 z M55.88,67.68 h2.88 a1.20,1.20 0 0 1 1.20,1.20 v2.88 a1.20,1.20 0 0 1 -1.20,1.20 h-2.88 a1.20,1.20 0 0 1 -1.20,-1.20 v-2.88 a1.20,1.20 0 0 1 1.20,-1.20 z"
-        android:fillColor="#FF453A" />
+    <!-- 24-dot day ring: three dots per group light up clockwise like hours ticking. -->
+    <group android:name="ring0">
+        <path
+            android:name="ring0path"
+            android:pathData="M55.35,21.60 A1.35,1.35 0 1 1 52.65,21.60 A1.35,1.35 0 1 1 55.35,21.60 Z M63.74,22.70 A1.35,1.35 0 1 1 61.04,22.70 A1.35,1.35 0 1 1 63.74,22.70 Z M71.55,25.94 A1.35,1.35 0 1 1 68.85,25.94 A1.35,1.35 0 1 1 71.55,25.94 Z"
+            android:fillColor="#F5F5F2"
+            android:fillAlpha="0" />
+    </group>
+    <group android:name="ring1">
+        <path
+            android:name="ring1path"
+            android:pathData="M78.26,31.09 A1.35,1.35 0 1 1 75.56,31.09 A1.35,1.35 0 1 1 78.26,31.09 Z M83.41,37.80 A1.35,1.35 0 1 1 80.71,37.80 A1.35,1.35 0 1 1 83.41,37.80 Z M86.65,45.61 A1.35,1.35 0 1 1 83.95,45.61 A1.35,1.35 0 1 1 86.65,45.61 Z"
+            android:fillColor="#F5F5F2"
+            android:fillAlpha="0" />
+    </group>
+    <group android:name="ring2">
+        <path
+            android:name="ring2path"
+            android:pathData="M87.75,54.00 A1.35,1.35 0 1 1 85.05,54.00 A1.35,1.35 0 1 1 87.75,54.00 Z M86.65,62.39 A1.35,1.35 0 1 1 83.95,62.39 A1.35,1.35 0 1 1 86.65,62.39 Z M83.41,70.20 A1.35,1.35 0 1 1 80.71,70.20 A1.35,1.35 0 1 1 83.41,70.20 Z"
+            android:fillColor="#F5F5F2"
+            android:fillAlpha="0" />
+    </group>
+    <group android:name="ring3">
+        <path
+            android:name="ring3path"
+            android:pathData="M78.26,76.91 A1.35,1.35 0 1 1 75.56,76.91 A1.35,1.35 0 1 1 78.26,76.91 Z M71.55,82.06 A1.35,1.35 0 1 1 68.85,82.06 A1.35,1.35 0 1 1 71.55,82.06 Z M63.74,85.30 A1.35,1.35 0 1 1 61.04,85.30 A1.35,1.35 0 1 1 63.74,85.30 Z"
+            android:fillColor="#F5F5F2"
+            android:fillAlpha="0" />
+    </group>
+    <group android:name="ring4">
+        <path
+            android:name="ring4path"
+            android:pathData="M55.35,86.40 A1.35,1.35 0 1 1 52.65,86.40 A1.35,1.35 0 1 1 55.35,86.40 Z M46.96,85.30 A1.35,1.35 0 1 1 44.26,85.30 A1.35,1.35 0 1 1 46.96,85.30 Z M39.15,82.06 A1.35,1.35 0 1 1 36.45,82.06 A1.35,1.35 0 1 1 39.15,82.06 Z"
+            android:fillColor="#F5F5F2"
+            android:fillAlpha="0" />
+    </group>
+    <group android:name="ring5">
+        <path
+            android:name="ring5path"
+            android:pathData="M32.44,76.91 A1.35,1.35 0 1 1 29.74,76.91 A1.35,1.35 0 1 1 32.44,76.91 Z M27.29,70.20 A1.35,1.35 0 1 1 24.59,70.20 A1.35,1.35 0 1 1 27.29,70.20 Z M24.05,62.39 A1.35,1.35 0 1 1 21.35,62.39 A1.35,1.35 0 1 1 24.05,62.39 Z"
+            android:fillColor="#F5F5F2"
+            android:fillAlpha="0" />
+    </group>
+    <group android:name="ring6">
+        <path
+            android:name="ring6path"
+            android:pathData="M22.95,54.00 A1.35,1.35 0 1 1 20.25,54.00 A1.35,1.35 0 1 1 22.95,54.00 Z M24.05,45.61 A1.35,1.35 0 1 1 21.35,45.61 A1.35,1.35 0 1 1 24.05,45.61 Z M27.29,37.80 A1.35,1.35 0 1 1 24.59,37.80 A1.35,1.35 0 1 1 27.29,37.80 Z"
+            android:fillColor="#F5F5F2"
+            android:fillAlpha="0" />
+    </group>
+    <group android:name="ring7">
+        <path
+            android:name="ring7path"
+            android:pathData="M32.44,31.09 A1.35,1.35 0 1 1 29.74,31.09 A1.35,1.35 0 1 1 32.44,31.09 Z M39.15,25.94 A1.35,1.35 0 1 1 36.45,25.94 A1.35,1.35 0 1 1 39.15,25.94 Z M46.96,22.70 A1.35,1.35 0 1 1 44.26,22.70 A1.35,1.35 0 1 1 46.96,22.70 Z"
+            android:fillColor="#F5F5F2"
+            android:fillAlpha="0" />
+    </group>
+    <!-- Day dial: full ink disc with a background-dark quarter wedge that sweeps
+         in and locks at the top-right, cutting out the slice. -->
+    <group
+        android:name="dialPulse"
+        android:pivotX="54"
+        android:pivotY="54">
+        <group
+            android:name="dialIn"
+            android:pivotX="54"
+            android:pivotY="54"
+            android:scaleX="0.8"
+            android:scaleY="0.8">
+            <path
+                android:name="disc"
+                android:pathData="M80.00,54.00 A26.00,26.00 0 1 1 28.00,54.00 A26.00,26.00 0 1 1 80.00,54.00 Z"
+                android:fillColor="#F5F5F2"
+                android:fillAlpha="0" />
+            <group
+                android:name="wedge"
+                android:pivotX="54"
+                android:pivotY="54"
+                android:rotation="-180">
+                <path
+                    android:name="wedgePath"
+                    android:pathData="M54.0,54.0 L54.0,28.0 A26.0,26.0 0 0 1 80.0,54.0 Z"
+                    android:fillColor="#08080A" />
+            </group>
+        </group>
+        <group
+            android:name="dotIn"
+            android:pivotX="54"
+            android:pivotY="54"
+            android:scaleX="0.2"
+            android:scaleY="0.2">
+            <path
+                android:name="dot"
+                android:pathData="M60.70,54.00 A6.70,6.70 0 1 1 47.30,54.00 A6.70,6.70 0 1 1 60.70,54.00 Z"
+                android:fillColor="#FF5B4D"
+                android:fillAlpha="0" />
+        </group>
+    </group>
+    <!-- Signal pulse ring emitted when the slice locks in. -->
+    <group
+        android:name="ripple"
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="0.55"
+        android:scaleY="0.55">
+        <path
+            android:name="ripplePath"
+            android:pathData="M64.00,54.00 A10.00,10.00 0 1 1 44.00,54.00 A10.00,10.00 0 1 1 64.00,54.00 Z"
+            android:fillColor="#00000000"
+            android:strokeColor="#FF5B4D"
+            android:strokeWidth="1.8"
+            android:strokeAlpha="0"
+            android:strokeLineCap="round" />
+    </group>
 </vector>

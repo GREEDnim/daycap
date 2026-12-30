@@ -1,5 +1,8 @@
 package dev.greednim.daycap.ui.screens
 
+import androidx.annotation.StringRes
+import dev.greednim.daycap.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -61,9 +64,11 @@ import dev.greednim.daycap.ui.DaycapFormat
 import dev.greednim.daycap.ui.PermissionTarget
 import dev.greednim.daycap.ui.components.AppIcon
 import dev.greednim.daycap.ui.components.ChartDay
+import dev.greednim.daycap.ui.components.DaycapCard
 import dev.greednim.daycap.ui.components.DaycapHeader
 import dev.greednim.daycap.ui.components.DaycapOutlinedButton
 import dev.greednim.daycap.ui.components.SectionHeader
+import dev.greednim.daycap.ui.components.SegmentedControl
 import dev.greednim.daycap.ui.components.StatCard
 import dev.greednim.daycap.ui.components.StatusPill
 import dev.greednim.daycap.ui.components.StatusTone
@@ -79,10 +84,10 @@ import java.time.ZoneId
 
 private const val STREAK_DOTS_DAYS = 30
 
-private enum class BreakdownFilter(val label: String) {
-    ALL("ALL"),
-    LIMITED("LIMITED"),
-    OVER("OVER LIMIT"),
+private enum class BreakdownFilter(@param:StringRes val labelRes: Int) {
+    ALL(R.string.filter_all),
+    LIMITED(R.string.filter_limited),
+    OVER(R.string.over_limit_4),
 }
 
 /** 1 / 7 / 30 day segmented toggle shared by Insights and per-app detail. */
@@ -92,38 +97,17 @@ internal fun RangeToggle(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier = modifier
-            .border(1.dp, DaycapTheme.extended.hairline, MaterialTheme.shapes.extraSmall),
-    ) {
-        listOf(1, 7, 30).forEach { days ->
-            val selected = selectedDays == days
-            Box(
-                modifier = Modifier
-                    .heightIn(min = 48.dp)
-                    .background(
-                        if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.background,
-                    )
-                    .clickable { onSelect(days) }
-                    .semantics {
-                        role = Role.Tab
-                        this.selected = selected
-                    }
-                    .padding(horizontal = Space.lg),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = if (days == 1) "1 DAY" else "$days DAYS",
-                    style = DaycapType.MonoLabel,
-                    color = if (selected) {
-                        MaterialTheme.colorScheme.onPrimary
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                )
-            }
-        }
-    }
+    val days = listOf(1, 7, 30)
+    SegmentedControl(
+        options = listOf(
+            stringResource(R.string.range_1d),
+            stringResource(R.string.range_7d),
+            stringResource(R.string.range_30d),
+        ),
+        selectedIndex = days.indexOf(selectedDays).coerceAtLeast(0),
+        onSelect = { onSelect(days[it]) },
+        modifier = modifier,
+    )
 }
 
 @Composable
@@ -139,8 +123,6 @@ fun InsightsScreen(
     var appQuery by rememberSaveable { mutableStateOf("") }
     var appFilter by rememberSaveable { mutableStateOf(BreakdownFilter.ALL) }
     val context = LocalContext.current
-
-    LaunchedEffect(Unit) { viewModel.refreshInsights(force = false) }
 
     val data = insights
     val zone = ZoneId.systemDefault()
@@ -233,17 +215,18 @@ fun InsightsScreen(
     ) {
         item(key = "header") {
             DaycapHeader(status = protection)
-            Spacer(Modifier.height(Space.xl))
+            Spacer(Modifier.height(Space.md))
             Text(
-                text = "Insights",
+                text = stringResource(R.string.insights),
                 style = MaterialTheme.typography.displayMedium,
                 color = MaterialTheme.colorScheme.onBackground,
             )
+            Spacer(Modifier.height(Space.xs))
             Text(
                 text = if (rangeDays == 1) {
-                    "Screen time and limits for today."
+                    stringResource(R.string.screen_time_and_limits_for_today)
                 } else {
-                    "Screen time and limits over the last $rangeDays days."
+                    stringResource(R.string.screen_time_and_limits_over_the, rangeDays)
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -258,9 +241,9 @@ fun InsightsScreen(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = if (insightsFailed) {
-                            "Couldn't refresh — showing saved data"
+                            stringResource(R.string.couldn_t_refresh_showing_saved_data)
                         } else {
-                            "Updated ${DaycapFormat.formatClockTime(data.refreshedAtMs)}"
+                            stringResource(R.string.updated_at, DaycapFormat.formatClockTime(data.refreshedAtMs))
                         },
                         style = DaycapType.MonoCaption,
                         color = if (insightsFailed) {
@@ -274,7 +257,7 @@ fun InsightsScreen(
                         onClick = { viewModel.refreshInsights(force = true) },
                         contentPadding = PaddingValues(horizontal = Space.sm, vertical = 0.dp),
                     ) {
-                        Text("REFRESH", style = DaycapType.MonoLabel)
+                        Text(stringResource(R.string.refresh), style = DaycapType.MonoLabel)
                     }
                 }
             }
@@ -291,19 +274,19 @@ fun InsightsScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Text(
-                            text = "Couldn't load history",
+                            text = stringResource(R.string.couldn_t_load_history),
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurface,
                         )
                         Spacer(Modifier.height(Space.xs))
                         Text(
-                            text = "Check Usage access and try again.",
+                            text = stringResource(R.string.check_usage_access_and_try_again),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Spacer(Modifier.height(Space.md))
                         DaycapOutlinedButton(
-                            text = "Try again",
+                            text = stringResource(R.string.try_again),
                             onClick = { viewModel.refreshInsights(force = true) },
                         )
                     }
@@ -324,7 +307,7 @@ fun InsightsScreen(
                             )
                             Spacer(Modifier.height(Space.md))
                             Text(
-                                text = "LOADING HISTORY",
+                                text = stringResource(R.string.loading_history),
                                 style = DaycapType.MonoCaption,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -344,56 +327,94 @@ fun InsightsScreen(
                 }
             }
             item(key = "stats") {
-                HorizontalDivider(thickness = 1.dp, color = DaycapTheme.extended.hairline)
-                Spacer(Modifier.height(Space.md))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(Space.lg),
-                ) {
-                    StatCard(
-                        label = if (rangeDays == 1) "Today" else "Average daily",
-                        value = DaycapFormat.formatDuration(report.averageDailyMs),
-                        modifier = Modifier.weight(1f),
-                    )
-                    StatCard(
-                        label = "Days all limits kept",
-                        value = if (report.applicableDays == 0) {
-                            "—"
-                        } else {
-                            "${report.keptDays} of ${report.applicableDays}"
-                        },
-                        modifier = Modifier.weight(1f),
-                    )
+                DaycapCard {
+                    Row(modifier = Modifier.fillMaxWidth()) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = (if (rangeDays == 1) {
+                                    stringResource(R.string.today)
+                                } else {
+                                    stringResource(R.string.average_daily)
+                                }).uppercase(),
+                                style = DaycapType.MonoCaption,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Spacer(Modifier.height(Space.sm))
+                            Text(
+                                text = DaycapFormat.formatDuration(report.averageDailyMs),
+                                style = DaycapType.TabularStat,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .padding(horizontal = Space.md)
+                                .width(1.dp)
+                                .height(40.dp)
+                                .background(DaycapTheme.extended.hairline),
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.days_all_limits_kept).uppercase(),
+                                style = DaycapType.MonoCaption,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Spacer(Modifier.height(Space.sm))
+                            Text(
+                                text = if (report.applicableDays == 0) {
+                                    "—"
+                                } else {
+                                    stringResource(R.string.x_of_y, report.keptDays, report.applicableDays)
+                                },
+                                style = DaycapType.TabularStat,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                            )
+                        }
+                    }
                 }
             }
             item(key = "streak") {
-                Spacer(Modifier.height(Space.xl))
+                Spacer(Modifier.height(Space.md))
                 StreakHistoryBlock(streak = streak, dotDays = dotDays)
             }
-            item(key = "chart-header") {
-                Spacer(Modifier.height(Space.xl))
-                SectionHeader(title = "Daily screen time")
-                Spacer(Modifier.height(Space.lg))
-            }
             item(key = "chart") {
-                UsageBarChart(days = chartDays, chartHeight = 180.dp)
-            }
-            item(key = "chart-caption") {
                 Spacer(Modifier.height(Space.md))
-                Text(
-                    text = "Screen time for apps Daycap can block. Time inside a Daycap block is excluded.",
-                    style = DaycapType.MonoCaption,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                DaycapCard {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.daily_screen_time),
+                            style = DaycapType.SectionTitle,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.weight(1f),
+                        )
+                        StatusPill(
+                            text = stringResource(R.string.days, rangeDays),
+                            tone = StatusTone.NEUTRAL,
+                        )
+                    }
+                    Spacer(Modifier.height(Space.md))
+                    UsageBarChart(days = chartDays, chartHeight = 170.dp)
+                    Spacer(Modifier.height(Space.md))
+                    Text(
+                        text = stringResource(R.string.screen_time_for_apps_daycap_can),
+                        style = DaycapType.MonoCaption,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
             item(key = "apps-header") {
                 Spacer(Modifier.height(Space.xl))
-                SectionHeader(title = "App breakdown")
+                SectionHeader(title = stringResource(R.string.app_breakdown))
                 Spacer(Modifier.height(Space.md))
                 OutlinedTextField(
                     value = appQuery,
                     onValueChange = { appQuery = it },
-                    placeholder = { Text("Search apps", style = DaycapType.MonoLabel) },
+                    placeholder = { Text(stringResource(R.string.search_apps), style = DaycapType.MonoLabel) },
                     singleLine = true,
                     leadingIcon = {
                         Icon(imageVector = Icons.Filled.Search, contentDescription = null)
@@ -401,7 +422,7 @@ fun InsightsScreen(
                     trailingIcon = if (appQuery.isNotEmpty()) {
                         {
                             IconButton(onClick = { appQuery = "" }) {
-                                Icon(imageVector = Icons.Filled.Close, contentDescription = "Clear search")
+                                Icon(imageVector = Icons.Filled.Close, contentDescription = stringResource(R.string.clear_search))
                             }
                         }
                     } else {
@@ -415,7 +436,11 @@ fun InsightsScreen(
                 if (hiddenSubMinute > 0) {
                     Spacer(Modifier.height(Space.xs))
                     Text(
-                        text = "$hiddenSubMinute ${if (hiddenSubMinute == 1) "app" else "apps"} under 1 min hidden",
+                        text = stringResource(
+                            R.string.hidden_sub_minute,
+                            hiddenSubMinute,
+                            stringResource(if (hiddenSubMinute == 1) R.string.app_word_single else R.string.app_word_plural),
+                        ),
                         style = DaycapType.MonoCaption,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -426,9 +451,9 @@ fun InsightsScreen(
                     Spacer(Modifier.height(Space.lg))
                     Text(
                         text = if (report.totalMs > 0L) {
-                            "No apps over a minute"
+                            stringResource(R.string.no_apps_over_a_minute)
                         } else {
-                            "No app usage in this range"
+                            stringResource(R.string.no_app_usage_in_this_range)
                         },
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface,
@@ -436,9 +461,9 @@ fun InsightsScreen(
                     Spacer(Modifier.height(Space.xs))
                     Text(
                         text = if (hiddenSubMinute > 0) {
-                            "Sub-minute usage is hidden."
+                            stringResource(R.string.sub_minute_usage_is_hidden)
                         } else {
-                            "Apps with a minute or more of screen time appear here."
+                            stringResource(R.string.apps_with_a_minute_or_more)
                         },
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -448,13 +473,13 @@ fun InsightsScreen(
                 item(key = "apps-no-match") {
                     Spacer(Modifier.height(Space.lg))
                     Text(
-                        text = "No apps match",
+                        text = stringResource(R.string.no_apps_match),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
                     Spacer(Modifier.height(Space.xs))
                     Text(
-                        text = "Try a different search or filter.",
+                        text = stringResource(R.string.try_a_different_search_or_filter),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -465,15 +490,20 @@ fun InsightsScreen(
                         },
                         contentPadding = PaddingValues(horizontal = 0.dp, vertical = 4.dp),
                     ) {
-                        Text("CLEAR FILTERS", style = DaycapType.MonoLabel)
+                        Text(stringResource(R.string.clear_filters), style = DaycapType.MonoLabel)
                     }
                 }
             } else {
-                items(filteredApps, key = { it.packageName }) { app ->
+                items(
+                    items = filteredApps,
+                    key = { it.packageName },
+                    contentType = { "app" },
+                ) { app ->
                     AppBreakdownRow(
                         app = app,
                         overLimitToday = today != null && isOverLimitToday(app, today),
                         onClick = { onOpenApp(app.packageName, rangeDays) },
+                        modifier = Modifier.animateItem(),
                     )
                 }
             }
@@ -489,45 +519,11 @@ private fun BreakdownFilterRow(
     selected: BreakdownFilter,
     onSelect: (BreakdownFilter) -> Unit,
 ) {
-    Row(
-        modifier = Modifier.border(
-            1.dp,
-            DaycapTheme.extended.hairline,
-            MaterialTheme.shapes.extraSmall,
-        ),
-    ) {
-        BreakdownFilter.entries.forEach { filter ->
-            val isSelected = selected == filter
-            Box(
-                modifier = Modifier
-                    .heightIn(min = 48.dp)
-                    .background(
-                        if (isSelected) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.background
-                        },
-                    )
-                    .clickable { onSelect(filter) }
-                    .semantics {
-                        role = Role.Tab
-                        this.selected = isSelected
-                    }
-                    .padding(horizontal = Space.md),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = filter.label,
-                    style = DaycapType.MonoLabel,
-                    color = if (isSelected) {
-                        MaterialTheme.colorScheme.onPrimary
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                )
-            }
-        }
-    }
+    SegmentedControl(
+        options = BreakdownFilter.entries.map { stringResource(it.labelRes) },
+        selectedIndex = selected.ordinal,
+        onSelect = { onSelect(BreakdownFilter.entries[it]) },
+    )
 }
 
 private fun isOverLimitToday(app: AppUsageInsight, today: LocalDate): Boolean {
@@ -543,27 +539,26 @@ private fun StreakHistoryBlock(
     streak: StreakSummary,
     dotDays: List<DayStreak>,
 ) {
-    HorizontalDivider(thickness = 1.dp, color = DaycapTheme.extended.hairline)
-    Spacer(Modifier.height(Space.md))
+    DaycapCard {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
-            text = "STREAK",
-            style = DaycapType.MonoLabel,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            text = stringResource(R.string.streak),
+            style = DaycapType.SectionTitle,
+            color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f),
         )
         when {
-            !streak.hasStarted -> StatusPill("Not started", StatusTone.NEUTRAL)
-            streak.todayStatus == DayStatus.SKIPPED -> StatusPill("No active limit", StatusTone.NEUTRAL)
-            streak.todayKept == true -> StatusPill("Kept today", StatusTone.POSITIVE)
-            else -> StatusPill("Over limit today", StatusTone.WARNING)
+            !streak.hasStarted -> StatusPill(stringResource(R.string.not_started), StatusTone.NEUTRAL)
+            streak.todayStatus == DayStatus.SKIPPED -> StatusPill(stringResource(R.string.no_active_limit), StatusTone.NEUTRAL)
+            streak.todayKept == true -> StatusPill(stringResource(R.string.kept_today), StatusTone.POSITIVE)
+            else -> StatusPill(stringResource(R.string.over_limit_today), StatusTone.WARNING)
         }
     }
     if (!streak.hasStarted) {
         Spacer(Modifier.height(Space.sm))
         Text(
-            text = "Set a daily limit to start a streak. A day counts when every " +
-                "limited app stays within its limit.",
+            text = stringResource(R.string.set_a_daily_limit_to_start) +
+                stringResource(R.string.limited_app_stays_within_its_limit),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -571,7 +566,7 @@ private fun StreakHistoryBlock(
         Spacer(Modifier.height(Space.lg))
         Row(modifier = Modifier.fillMaxWidth()) {
             StreakValue(
-                label = "Current streak",
+                label = stringResource(R.string.current_streak),
                 value = DaycapFormat.formatStreakDays(
                     streak.currentStreak,
                     StreakCalculator.BEST_STREAK_WINDOW_DAYS,
@@ -579,7 +574,7 @@ private fun StreakHistoryBlock(
                 modifier = Modifier.weight(1f),
             )
             StreakValue(
-                label = "Best · 60 days",
+                label = stringResource(R.string.best_60_days),
                 value = DaycapFormat.formatStreakDays(
                     streak.bestStreak,
                     StreakCalculator.BEST_STREAK_WINDOW_DAYS,
@@ -589,7 +584,7 @@ private fun StreakHistoryBlock(
         }
         Spacer(Modifier.height(Space.lg))
         Text(
-            text = "LAST $STREAK_DOTS_DAYS DAYS",
+            text = stringResource(R.string.last_days, STREAK_DOTS_DAYS),
             style = DaycapType.MonoCaption,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -601,16 +596,17 @@ private fun StreakHistoryBlock(
         Text(
             text = when {
                 streak.todayStatus == DayStatus.SKIPPED ->
-                    "No daily limit is active today, so today doesn't affect your streak."
+                    stringResource(R.string.no_daily_limit_is_active_today)
                 streak.todayKept == true ->
-                    "Today counts while every limited app stays within its limit."
+                    stringResource(R.string.today_counts_while_every_limited_app)
                 else ->
-                    "A daily limit was exceeded today, so the streak resets. " +
-                        "Tomorrow starts fresh."
+                    stringResource(R.string.a_daily_limit_was_exceeded_today) +
+                        stringResource(R.string.tomorrow_starts_fresh)
             },
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+    }
     }
 }
 
@@ -626,7 +622,7 @@ internal fun StreakValue(
             style = DaycapType.MonoCaption,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(Space.sm))
         Text(
             text = value,
             style = DaycapType.TabularStat,
@@ -640,14 +636,16 @@ private fun AppBreakdownRow(
     app: AppUsageInsight,
     overLimitToday: Boolean,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
+    Column(modifier = modifier.fillMaxWidth()) {
     HorizontalDivider(thickness = 1.dp, color = DaycapTheme.extended.hairline)
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(
                 role = Role.Button,
-                onClickLabel = "Open app details",
+                onClickLabel = stringResource(R.string.open_app_details),
                 onClick = onClick,
             )
             .padding(vertical = Space.md),
@@ -670,17 +668,16 @@ private fun AppBreakdownRow(
                 )
                 if (overLimitToday) {
                     Spacer(Modifier.width(Space.xs))
-                    StatusPill("Over limit", StatusTone.WARNING)
+                    StatusPill(stringResource(R.string.over_limit_3), StatusTone.WARNING)
                 }
             }
             Text(
                 text = (if (app.cappedDays > 0) {
-                    "${app.latestLimitMinutes ?: 0}m limit · ${app.daysUnderLimit} of " +
-                        "${app.cappedDays} under"
+                    stringResource(R.string.limit_summary, app.latestLimitMinutes ?: 0, app.daysUnderLimit, app.cappedDays)
                 } else if (app.hasRule) {
-                    "Quiet hours only"
+                    stringResource(R.string.quiet_hours_only)
                 } else {
-                    "No daily limit"
+                    stringResource(R.string.no_daily_limit)
                 }).uppercase(),
                 style = DaycapType.MonoCaption,
                 color = if (overLimitToday) {
@@ -705,7 +702,7 @@ private fun AppBreakdownRow(
                 maxLines = 1,
             )
             Text(
-                text = "AVG $avgLabel/DAY",
+                text = stringResource(R.string.avg_day, avgLabel),
                 style = DaycapType.MonoCaption,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
@@ -717,5 +714,6 @@ private fun AppBreakdownRow(
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+    }
     }
 }

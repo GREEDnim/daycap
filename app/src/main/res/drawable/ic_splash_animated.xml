@@ -1,10 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:drawable="@drawable/ic_splash_lock">
-    <target android:name="shackle" android:animation="@animator/splash_shackle" />
-    <target android:name="row0" android:animation="@animator/splash_row0" />
-    <target android:name="row1" android:animation="@animator/splash_row1" />
-    <target android:name="row2" android:animation="@animator/splash_row2" />
-    <target android:name="row3" android:animation="@animator/splash_row3" />
-    <target android:name="keyhole" android:animation="@animator/splash_keyhole" />
+    <target android:name="ring0path" android:animation="@animator/splash_ring0" />
+    <target android:name="ring1path" android:animation="@animator/splash_ring1" />
+    <target android:name="ring2path" android:animation="@animator/splash_ring2" />
+    <target android:name="ring3path" android:animation="@animator/splash_ring3" />
+    <target android:name="ring4path" android:animation="@animator/splash_ring4" />
+    <target android:name="ring5path" android:animation="@animator/splash_ring5" />
+    <target android:name="ring6path" android:animation="@animator/splash_ring6" />
+    <target android:name="ring7path" android:animation="@animator/splash_ring7" />
+    <target android:name="dialIn" android:animation="@animator/splash_disc_in" />
+    <target android:name="disc" android:animation="@animator/splash_disc_alpha" />
+    <target android:name="wedge" android:animation="@animator/splash_wedge" />
+    <target android:name="dotIn" android:animation="@animator/splash_dot_in" />
+    <target android:name="dot" android:animation="@animator/splash_dot_alpha" />
+    <target android:name="dialPulse" android:animation="@animator/splash_dial_pulse" />
+    <target android:name="ripple" android:animation="@animator/splash_ripple_scale" />
+    <target android:name="ripplePath" android:animation="@animator/splash_ripple_alpha" />
 </animated-vector>

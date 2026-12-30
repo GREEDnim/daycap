@@ -1,5 +1,13 @@
 package dev.greednim.daycap.ui.screens
 
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.AnimatedVisibility
+import dev.greednim.daycap.R
+import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -214,14 +222,14 @@ private fun RuleEditorContent(
         !noEffect
 
     val limitErrorText = when {
-        limitOutOfRange -> "Max 1440 minutes (24 hours)."
-        showErrors && limitMissing -> "Enter minutes, or 0 for no daily limit."
-        showErrors && noEffect -> "Add quiet hours or set a daily limit."
+        limitOutOfRange -> stringResource(R.string.max_1440_minutes_24_hours)
+        showErrors && limitMissing -> stringResource(R.string.enter_minutes_or_0_for_no)
+        showErrors && noEffect -> stringResource(R.string.add_quiet_hours_or_set_a)
         else -> null
     }
     val limitHint = when {
-        limitValue == 0 && schedule.enabled -> "No daily limit — quiet hours only."
-        else -> "0 means no daily limit."
+        limitValue == 0 && schedule.enabled -> stringResource(R.string.no_daily_limit_quiet_hours_only)
+        else -> stringResource(R.string.s_0_means_no_daily_limit)
     }
     val hasDailyCap = limitValue != null && limitValue > 0
     val previewUsedTodayMs = when {
@@ -232,17 +240,22 @@ private fun RuleEditorContent(
         )
         else -> 0L
     }
-    val startSwitchLabel = if (existingFreshToday) "Fresh start today" else "Start counting from now"
+    val startSwitchLabel = if (existingFreshToday) stringResource(R.string.fresh_start_today) else stringResource(R.string.start_counting_from_now)
     val startSwitchNote = when {
-        !startFromNow -> "Today's full usage counts toward this limit."
+        !startFromNow -> stringResource(R.string.today_s_full_usage_counts_toward)
         existingFreshToday -> "Started fresh at ${
             DaycapFormat.formatClockTime(existing?.freshStartAtEpochMs ?: existingNowMs, zoneId)
         } · ${DaycapFormat.formatDuration(existing?.freshStartUsageMs ?: 0L)} earlier usage ignored until midnight."
         usedTodayMs > 0L -> "Earlier usage today won't count (${
             DaycapFormat.formatDuration(usedTodayMs)
         } ignored). Resets at midnight."
-        else -> "Earlier usage today won't count. Resets at midnight."
+        else -> stringResource(R.string.earlier_usage_today_won_t_count)
     }
+
+    val ruleSavedMessage = stringResource(R.string.rule_saved)
+    val ruleDeletedMessage = stringResource(R.string.rule_deleted)
+    val couldNotSaveMessage = stringResource(R.string.could_not_save_this_rule_try)
+    val couldNotDeleteMessage = stringResource(R.string.could_not_delete_this_rule_try)
 
     fun performSave(minutes: Int, draft: ScheduleDraft?) {
         saving = true
@@ -257,10 +270,10 @@ private fun RuleEditorContent(
         ) { ok ->
             saving = false
             if (ok) {
-                viewModel.showMessage("Rule saved")
+                viewModel.showMessage(ruleSavedMessage)
                 onDone()
             } else {
-                actionError = "Could not save this rule. Try again."
+                actionError = couldNotSaveMessage
             }
         }
     }
@@ -272,10 +285,10 @@ private fun RuleEditorContent(
         viewModel.deleteRule(ruleId) { ok ->
             deleting = false
             if (ok) {
-                viewModel.showMessage("Rule deleted")
+                viewModel.showMessage(ruleDeletedMessage)
                 onDone()
             } else {
-                actionError = "Could not delete this rule. Try again."
+                actionError = couldNotDeleteMessage
             }
         }
     }
@@ -314,28 +327,28 @@ private fun RuleEditorContent(
             onBack = ::requestBack,
         )
         Text(
-            text = if (existing == null) "New rule" else "Edit rule",
+            text = if (existing == null) stringResource(R.string.new_rule) else stringResource(R.string.edit_rule),
             style = MaterialTheme.typography.displayMedium,
             color = MaterialTheme.colorScheme.onBackground,
         )
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(Space.xs))
         Text(
             text = if (existing == null) {
-                "Decide when $appName gets blocked."
+                stringResource(R.string.decide_when_gets_blocked, appName)
             } else {
-                "Changes apply right away."
+                stringResource(R.string.changes_apply_right_away)
             },
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(Space.lg))
 
         Row(verticalAlignment = Alignment.CenterVertically) {
             AppIcon(packageName = packageName, size = 52.dp)
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(start = 14.dp),
+                    .padding(start = Space.md),
             ) {
                 Text(
                     text = appName,
@@ -354,32 +367,33 @@ private fun RuleEditorContent(
             }
         }
 
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(Space.lg))
 
         EditorSection {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Rule active",
+                        text = stringResource(R.string.rule_active),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
-                    Spacer(Modifier.height(2.dp))
+                    Spacer(Modifier.height(Space.xs))
                     Text(
                         text = if (enabled) {
-                            "Limits and quiet hours are enforced."
+                            stringResource(R.string.limits_and_quiet_hours_are_enforced)
                         } else {
-                            "Paused: this app is not blocked by this rule."
+                            stringResource(R.string.paused_this_app_is_not_blocked)
                         },
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                Spacer(Modifier.width(12.dp))
+                Spacer(Modifier.width(Space.md))
+                val ruleActiveLabel = stringResource(R.string.rule_active)
                 Switch(
                     checked = enabled,
                     enabled = !saving && !deleting,
-                    modifier = Modifier.semantics { contentDescription = "Rule active" },
+                    modifier = Modifier.semantics { contentDescription = ruleActiveLabel },
                     onCheckedChange = {
                         enabled = it
                         actionError = null
@@ -395,21 +409,21 @@ private fun RuleEditorContent(
             }
         }
 
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(Space.md))
 
         EditorSection {
             Text(
-                text = "Daily limit",
+                text = stringResource(R.string.daily_limit_2),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
             )
-            Spacer(Modifier.height(2.dp))
+            Spacer(Modifier.height(Space.xs))
             Text(
-                text = "Minutes this app can be used each day before Daycap blocks it.",
+                text = stringResource(R.string.minutes_this_app_can_be_used),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(Space.md))
             OutlinedTextField(
                 value = limitText,
                 onValueChange = { input ->
@@ -418,7 +432,7 @@ private fun RuleEditorContent(
                         actionError = null
                     }
                 },
-                label = { Text("Daily limit (minutes)") },
+                label = { Text(stringResource(R.string.daily_limit_minutes)) },
                 singleLine = true,
                 enabled = !saving && !deleting,
                 isError = limitErrorText != null,
@@ -430,16 +444,16 @@ private fun RuleEditorContent(
                 shape = MaterialTheme.shapes.small,
                 modifier = Modifier.fillMaxWidth(),
             )
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(Space.sm))
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(Space.sm),
             ) {
                 LIMIT_PRESETS.forEach { preset ->
                     PresetChip(
-                        label = "${preset}m",
+                        label = stringResource(R.string.preset_minutes, preset),
                         selected = limitValue == preset,
                         enabled = !saving && !deleting,
                         onClick = {
@@ -453,7 +467,7 @@ private fun RuleEditorContent(
             val quietOnly = limitValue == null || limitValue <= 0
             Text(
                 text = if (quietOnly) {
-                    "USED ${DaycapFormat.formatDuration(usedTodayMs)} TODAY"
+                    stringResource(R.string.used_x_today_uppercase, DaycapFormat.formatDuration(usedTodayMs))
                 } else {
                     DaycapFormat.formatRemaining(limitValue ?: 0, previewUsedTodayMs).uppercase()
                 },
@@ -475,14 +489,14 @@ private fun RuleEditorContent(
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurface,
                         )
-                        Spacer(Modifier.height(2.dp))
+                        Spacer(Modifier.height(Space.xs))
                         Text(
                             text = startSwitchNote,
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    Spacer(Modifier.width(12.dp))
+                    Spacer(Modifier.width(Space.md))
                     Switch(
                         checked = startFromNow,
                         enabled = !saving && !deleting,
@@ -503,7 +517,7 @@ private fun RuleEditorContent(
             }
         }
 
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(Space.md))
 
         EditorSection {
             ScheduleEditor(
@@ -517,7 +531,7 @@ private fun RuleEditorContent(
         }
 
         if (existing != null) {
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(Space.md))
             val passToday = passesToday.firstOrNull { it.packageName == packageName }
             val passElsewhere = passesToday.firstOrNull { it.packageName != packageName }
             val anyPass = passToday ?: passElsewhere
@@ -525,19 +539,19 @@ private fun RuleEditorContent(
             EditorSection {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = "Emergency pass",
+                        text = stringResource(R.string.emergency_pass),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.weight(1f),
                     )
                     when {
-                        strictArmed -> StatusPill("Off", StatusTone.NEUTRAL)
-                        anyPass == null -> StatusPill("Available", StatusTone.POSITIVE)
-                        passToday?.isActiveAt(now) == true -> StatusPill("Active", StatusTone.POSITIVE)
-                        else -> StatusPill("Used", StatusTone.NEUTRAL)
+                        strictArmed -> StatusPill(stringResource(R.string.off), StatusTone.NEUTRAL)
+                        anyPass == null -> StatusPill(stringResource(R.string.available), StatusTone.POSITIVE)
+                        passToday?.isActiveAt(now) == true -> StatusPill(stringResource(R.string.active), StatusTone.POSITIVE)
+                        else -> StatusPill(stringResource(R.string.used), StatusTone.NEUTRAL)
                     }
                 }
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(Space.sm))
                 val passTime = anyPass?.let {
                     "${DaycapFormat.formatClockTime(it.grantedAtEpochMs)}–" +
                         DaycapFormat.formatClockTime(it.expiresAtEpochMs)
@@ -545,19 +559,21 @@ private fun RuleEditorContent(
                 Text(
                     text = when {
                         strictArmed ->
-                            "Strict mode disables emergency passes. A block cannot be bypassed."
+                            stringResource(R.string.strict_mode_disables_emergency_passes_a)
                         passToday == null && passElsewhere == null ->
-                            "One 5-minute pass per day can bypass a daily limit on one app. " +
-                                "Quiet hours are never bypassed."
+                            stringResource(R.string.one_5_minute_pass_per_day) +
+                                stringResource(R.string.quiet_hours_are_never_bypassed)
                         passToday != null && passToday.isActiveAt(now) ->
-                            "Active now until ${DaycapFormat.formatClockTime(passToday.expiresAtEpochMs)}. " +
-                                "Quiet hours still apply."
+                            stringResource(
+                                R.string.active_now_until,
+                                DaycapFormat.formatClockTime(passToday.expiresAtEpochMs),
+                            ) + stringResource(R.string.quiet_hours_still_apply)
                         passToday != null ->
-                            "Used today $passTime for $appName. Your next pass is available tomorrow."
+                            stringResource(R.string.used_today_for_your_next_pass, passTime.orEmpty(), appName)
                         else ->
-                            "Today's pass was used $passTime on " +
+                            stringResource(R.string.today_s_pass_was_used_on, passTime.orEmpty()) +
                                 "${viewModel.appLabel(passElsewhere?.packageName.orEmpty())}. " +
-                                "Only one pass is available per day."
+                                stringResource(R.string.only_one_pass_is_available_per)
                     },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -565,53 +581,61 @@ private fun RuleEditorContent(
             }
         }
 
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(Space.lg))
 
         if (strictArmed) {
             Text(
-                text = "Strict mode is on — saving or deleting requires your PIN.",
+                text = stringResource(R.string.strict_mode_is_on_saving_or),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(Space.md))
         }
 
-        actionError?.let { message ->
-            Text(
-                text = message,
-                style = MaterialTheme.typography.bodyMedium,
-                color = DaycapTheme.extended.signal,
-            )
-            Spacer(Modifier.height(10.dp))
+        AnimatedVisibility(
+            visible = actionError != null,
+            enter = fadeIn(tween(160)) + expandVertically(tween(200)),
+            exit = fadeOut(tween(110)) + shrinkVertically(tween(160)),
+        ) {
+            Column {
+                actionError?.let { message ->
+                    Text(
+                        text = message,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = DaycapTheme.extended.signal,
+                    )
+                    Spacer(Modifier.height(Space.md))
+                }
+            }
         }
 
         DaycapPrimaryButton(
             text = when {
-                saving -> "Saving…"
-                else -> "Save rule"
+                saving -> stringResource(R.string.saving)
+                else -> stringResource(R.string.save_rule)
             },
             onClick = ::requestSave,
             enabled = !saving && !deleting,
         )
 
         if (existing != null) {
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(Space.md))
             DaycapOutlinedButton(
-                text = if (deleting) "Removing…" else "Delete rule",
+                text = if (deleting) stringResource(R.string.removing) else stringResource(R.string.delete_rule),
                 onClick = { showDeleteConfirm = true },
                 enabled = !saving && !deleting,
                 destructive = true,
             )
         }
 
-        Spacer(Modifier.height(28.dp))
+        Spacer(Modifier.height(Space.xl))
     }
 
     if (showSavePin) {
         PinVerifyDialog(
-            title = "Confirm change",
-            message = "Enter your PIN to save this rule for $appName.",
-            confirmLabel = "Save",
+            title = stringResource(R.string.confirm_change),
+            message = stringResource(R.string.enter_your_pin_to_save_this, appName),
+            confirmLabel = stringResource(R.string.save),
             onDismiss = { showSavePin = false },
             onVerified = {
                 showSavePin = false
@@ -625,10 +649,10 @@ private fun RuleEditorContent(
     if (showDeleteConfirm) {
         AlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
-            title = { Text("Delete rule?", style = MaterialTheme.typography.titleMedium) },
+            title = { Text(stringResource(R.string.delete_rule_2), style = MaterialTheme.typography.titleMedium) },
             text = {
                 Text(
-                    text = "Daycap will stop blocking $appName and remove its rule, including any daily limit and quiet hours.",
+                    text = stringResource(R.string.daycap_will_stop_blocking_and_remove, appName),
                     style = MaterialTheme.typography.bodyMedium,
                 )
             },
@@ -647,20 +671,20 @@ private fun RuleEditorContent(
                         contentColor = MaterialTheme.colorScheme.onError,
                     ),
                 ) {
-                    Text("Delete")
+                    Text(stringResource(R.string.delete))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showDeleteConfirm = false }) { Text("Cancel") }
+                TextButton(onClick = { showDeleteConfirm = false }) { Text(stringResource(R.string.cancel)) }
             },
         )
     }
 
     if (showDeletePin) {
         PinVerifyDialog(
-            title = "Confirm delete",
-            message = "Enter your PIN to remove this rule for $appName.",
-            confirmLabel = "Delete",
+            title = stringResource(R.string.confirm_delete),
+            message = stringResource(R.string.enter_your_pin_to_remove_this, appName),
+            confirmLabel = stringResource(R.string.delete),
             destructive = true,
             onDismiss = { showDeletePin = false },
             onVerified = {
@@ -674,10 +698,10 @@ private fun RuleEditorContent(
     if (showDiscardConfirm) {
         AlertDialog(
             onDismissRequest = { showDiscardConfirm = false },
-            title = { Text("Discard changes?", style = MaterialTheme.typography.titleMedium) },
+            title = { Text(stringResource(R.string.discard_changes), style = MaterialTheme.typography.titleMedium) },
             text = {
                 Text(
-                    text = "Your changes to this rule won't be saved.",
+                    text = stringResource(R.string.your_changes_to_this_rule_won),
                     style = MaterialTheme.typography.bodyMedium,
                 )
             },
@@ -692,11 +716,11 @@ private fun RuleEditorContent(
                         contentColor = MaterialTheme.colorScheme.onError,
                     ),
                 ) {
-                    Text("Discard")
+                    Text(stringResource(R.string.discard))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showDiscardConfirm = false }) { Text("Keep editing") }
+                TextButton(onClick = { showDiscardConfirm = false }) { Text(stringResource(R.string.keep_editing)) }
             },
         )
     }

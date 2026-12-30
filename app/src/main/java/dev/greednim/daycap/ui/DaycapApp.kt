@@ -1,5 +1,23 @@
 package dev.greednim.daycap.ui
 
+import androidx.compose.foundation.layout.offset
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.ui.draw.shadow
+import androidx.compose.material3.Surface
+import androidx.compose.foundation.BorderStroke
+import androidx.annotation.StringRes
+import dev.greednim.daycap.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
@@ -26,17 +44,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -48,6 +61,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
@@ -66,6 +80,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import dev.greednim.daycap.MainActivity
 import dev.greednim.daycap.domain.TimeMath
+import dev.greednim.daycap.ui.components.DaycapIcons
 import dev.greednim.daycap.ui.screens.AppInsightsScreen
 import dev.greednim.daycap.ui.screens.AppPickerScreen
 import dev.greednim.daycap.ui.screens.InsightsScreen
@@ -97,13 +112,13 @@ private object Routes {
 
 private enum class TopLevelDestination(
     val route: String,
-    val label: String,
+    @param:StringRes val labelRes: Int,
     val icon: ImageVector,
 ) {
-    TODAY(Routes.TODAY, "Today", Icons.Filled.Home),
-    LIMITS(Routes.LIMITS, "Limits", Icons.AutoMirrored.Filled.List),
-    INSIGHTS(Routes.INSIGHTS, "Insights", Icons.Filled.DateRange),
-    SETTINGS(Routes.SETTINGS, "Settings", Icons.Filled.Settings),
+    TODAY(Routes.TODAY, R.string.today, DaycapIcons.Today),
+    LIMITS(Routes.LIMITS, R.string.limits, DaycapIcons.Limits),
+    INSIGHTS(Routes.INSIGHTS, R.string.insights, DaycapIcons.Insights),
+    SETTINGS(Routes.SETTINGS, R.string.settings, DaycapIcons.Settings),
 }
 
 private val TOP_LEVEL_ROUTES = TopLevelDestination.entries.map { it.route }.toSet()
@@ -178,62 +193,10 @@ private fun MainShell(viewModel: AppViewModel) {
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         bottomBar = {
             if (showBottomBar && !expanded) {
-                NavigationBar(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    tonalElevation = 0.dp,
-                ) {
-                    TopLevelDestination.entries.forEach { destination ->
-                        val selected = currentRoute == destination.route
-                        NavigationBarItem(
-                            selected = selected,
-                            onClick = { navController.navigateTopLevel(destination) },
-                            icon = {
-                                Box(
-                                    modifier = Modifier
-                                        .size(28.dp)
-                                        .background(
-                                            if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
-                                        ),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Icon(
-                                        imageVector = destination.icon,
-                                        contentDescription = null,
-                                        tint = if (selected) {
-                                            MaterialTheme.colorScheme.onPrimary
-                                        } else {
-                                            MaterialTheme.colorScheme.onSurfaceVariant
-                                        },
-                                    )
-                                }
-                            },
-                            label = {
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Text(
-                                        destination.label.uppercase(),
-                                        style = DaycapType.MonoCaption,
-                                        maxLines = 1,
-                                    )
-                                    if (selected) {
-                                        Spacer(Modifier.height(3.dp))
-                                        Box(
-                                            modifier = Modifier
-                                                .size(width = 16.dp, height = 2.dp)
-                                                .background(DaycapTheme.extended.dotOn),
-                                        )
-                                    }
-                                }
-                            },
-                            colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = Color.Unspecified,
-                                unselectedIconColor = Color.Unspecified,
-                                selectedTextColor = MaterialTheme.colorScheme.onSurface,
-                                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                indicatorColor = Color.Transparent,
-                            ),
-                        )
-                    }
-                }
+                SignalNavBar(
+                    currentRoute = currentRoute,
+                    onSelect = { navController.navigateTopLevel(it) },
+                )
             }
         },
     ) { innerPadding ->
@@ -263,18 +226,18 @@ private fun MainShell(viewModel: AppViewModel) {
                 if (topLevelSwitch) {
                     EnterTransition.None
                 } else {
-                    fadeIn(tween(200)) + slideInHorizontally(tween(220)) { width -> width / 14 }
+                    fadeIn(tween(180)) + slideInHorizontally(tween(200)) { width -> width / 14 }
                 }
             },
             exitTransition = {
                 val topLevelSwitch = initialState.destination.route in TOP_LEVEL_ROUTES &&
                     targetState.destination.route in TOP_LEVEL_ROUTES
-                if (topLevelSwitch) ExitTransition.None else fadeOut(tween(120))
+                if (topLevelSwitch) ExitTransition.None else fadeOut(tween(110))
             },
             popEnterTransition = {
                 val topLevelSwitch = initialState.destination.route in TOP_LEVEL_ROUTES &&
                     targetState.destination.route in TOP_LEVEL_ROUTES
-                if (topLevelSwitch) EnterTransition.None else fadeIn(tween(200))
+                if (topLevelSwitch) EnterTransition.None else fadeIn(tween(180))
             },
             popExitTransition = {
                 val topLevelSwitch = initialState.destination.route in TOP_LEVEL_ROUTES &&
@@ -282,7 +245,7 @@ private fun MainShell(viewModel: AppViewModel) {
                 if (topLevelSwitch) {
                     ExitTransition.None
                 } else {
-                    fadeOut(tween(140)) + slideOutHorizontally(tween(160)) { width -> width / 14 }
+                    fadeOut(tween(130)) + slideOutHorizontally(tween(150)) { width -> width / 14 }
                 }
             },
             modifier = Modifier
@@ -371,6 +334,132 @@ private fun MainShell(viewModel: AppViewModel) {
 }
 
 @Composable
+private fun SignalNavBar(
+    currentRoute: String?,
+    onSelect: (TopLevelDestination) -> Unit,
+) {
+    val destinations = TopLevelDestination.entries
+    val selectedIndex = destinations.indexOfFirst { it.route == currentRoute }.coerceAtLeast(0)
+    val dockShape = RoundedCornerShape(30.dp)
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(60.dp)
+                .shadow(10.dp, dockShape, clip = false),
+            shape = dockShape,
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, DaycapTheme.extended.hairline),
+        ) {
+            BoxWithConstraints(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(6.dp),
+            ) {
+                val slotWidth = maxWidth / destinations.size
+                val pillWidth = (slotWidth - 4.dp).coerceAtLeast(0.dp)
+                val targetX = slotWidth * selectedIndex + 2.dp
+                // One shared pill glides between fixed slots; nothing resizes.
+                val pillX by animateDpAsState(
+                    targetValue = targetX,
+                    animationSpec = spring(dampingRatio = 0.86f, stiffness = 540f),
+                    label = "dockPillX",
+                )
+                Box(
+                    modifier = Modifier
+                        .offset(x = pillX)
+                        .width(pillWidth)
+                        .height(48.dp)
+                        .align(Alignment.CenterStart)
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(MaterialTheme.colorScheme.primary),
+                )
+                Row(modifier = Modifier.fillMaxSize()) {
+                    destinations.forEachIndexed { index, destination ->
+                        DockTab(
+                            destination = destination,
+                            selected = index == selectedIndex,
+                            onClick = { onSelect(destination) },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DockTab(
+    destination: TopLevelDestination,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val contentColor by animateColorAsState(
+        targetValue = if (selected) {
+            MaterialTheme.colorScheme.onPrimary
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        },
+        animationSpec = tween(220),
+        label = "dockTabContent",
+    )
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.95f else 1f,
+        animationSpec = spring(dampingRatio = 0.7f, stiffness = 600f),
+        label = "dockTabPress",
+    )
+    Box(
+        modifier = modifier
+            .fillMaxHeight()
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .clip(RoundedCornerShape(24.dp))
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                role = Role.Tab,
+                onClick = onClick,
+            )
+            .semantics {
+                role = Role.Tab
+                this.selected = selected
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Space.xs),
+        ) {
+            Icon(
+                imageVector = destination.icon,
+                contentDescription = null,
+                tint = contentColor,
+                modifier = Modifier.size(18.dp),
+            )
+            Text(
+                text = stringResource(destination.labelRes),
+                style = DaycapType.SectionTitle.copy(fontSize = 11.5.sp),
+                color = contentColor,
+                maxLines = 1,
+                softWrap = false,
+            )
+        }
+    }
+}
+
+@Composable
 private fun SignalNavRail(
     currentRoute: String?,
     onSelect: (TopLevelDestination) -> Unit,
@@ -383,64 +472,76 @@ private fun SignalNavRail(
             .statusBarsPadding()
             .navigationBarsPadding()
             .width(88.dp)
-            .padding(vertical = Space.md),
+            .padding(vertical = Space.md, horizontal = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Space.sm),
+        verticalArrangement = Arrangement.spacedBy(Space.xs),
     ) {
         TopLevelDestination.entries.forEach { destination ->
-            val selected = currentRoute == destination.route
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 64.dp)
-                    .clickable { onSelect(destination) }
-                    .semantics {
-                        role = Role.Tab
-                        this.selected = selected
-                    }
-                    .padding(vertical = Space.xs),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(28.dp)
-                        .background(
-                            if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
-                        ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = destination.icon,
-                        contentDescription = null,
-                        tint = if (selected) {
-                            MaterialTheme.colorScheme.onPrimary
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                    )
-                }
-                Spacer(Modifier.height(Space.xs))
-                Text(
-                    text = destination.label.uppercase(),
-                    style = DaycapType.MonoCaption,
-                    color = if (selected) {
-                        MaterialTheme.colorScheme.onSurface
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                    maxLines = 1,
-                )
-                if (selected) {
-                    Spacer(Modifier.height(3.dp))
-                    Box(
-                        modifier = Modifier
-                            .size(width = 16.dp, height = 2.dp)
-                            .background(DaycapTheme.extended.dotOn),
-                    )
-                }
-            }
+            NavDestinationItem(
+                destination = destination,
+                selected = currentRoute == destination.route,
+                onClick = { onSelect(destination) },
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
+    }
+}
+
+@Composable
+private fun NavDestinationItem(
+    destination: TopLevelDestination,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val background by animateColorAsState(
+        targetValue = if (selected) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent,
+        animationSpec = tween(220),
+        label = "railBackground",
+    )
+    val contentColor by animateColorAsState(
+        targetValue = if (selected) {
+            MaterialTheme.colorScheme.onSurface
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        },
+        animationSpec = tween(220),
+        label = "railContent",
+    )
+    Column(
+        modifier = modifier
+            .heightIn(min = 56.dp)
+            .clip(MaterialTheme.shapes.small)
+            .clickable(role = Role.Tab, onClick = onClick)
+            .semantics {
+                role = Role.Tab
+                this.selected = selected
+            }
+            .padding(vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(width = 52.dp, height = 28.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(background),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = destination.icon,
+                contentDescription = null,
+                tint = contentColor,
+                modifier = Modifier.size(18.dp),
+            )
+        }
+        Spacer(Modifier.height(Space.xs))
+        Text(
+            text = stringResource(destination.labelRes).uppercase(),
+            style = DaycapType.MonoCaption,
+            color = contentColor,
+            maxLines = 1,
+        )
     }
 }
 

@@ -9,7 +9,9 @@ import dev.greednim.daycap.data.db.DaycapDatabase
 import dev.greednim.daycap.data.db.entity.UsageDailyEntity
 import dev.greednim.daycap.domain.OverlayAccounting
 import dev.greednim.daycap.domain.TimeMath
+import java.time.Instant
 import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -18,6 +20,8 @@ data class DayUsage(
     val day: LocalDate,
     val usageByPackage: Map<String, Long>,
     val overlayByPackage: Map<String, Long>,
+    /** 24 local-hour buckets for blockable apps (empty when not requested). */
+    val hourlyMs: List<Long> = emptyList(),
 ) {
     fun usageMs(packageName: String): Long = usageByPackage[packageName] ?: 0L
 }
@@ -52,6 +56,7 @@ class UsageStatsRepository(
         profileId: String,
         day: LocalDate,
         nowMs: Long = clock(),
+        hourlyExclusions: Set<String>? = null,
     ): DayUsage = withContext(Dispatchers.IO) {
         // Never overwrite the cache with empty/overlay-only data when usage
         // access is revoked; fall back to whatever was cached before.
@@ -61,8 +66,9 @@ class UsageStatsRepository(
         val dayEnd = minOf(TimeMath.startOfDayEpochMs(day.plusDays(1), zone), nowMs)
         val overlayIntervals = overlayIntervals(profileId, dayStart, dayEnd, nowMs)
         val overlay = overlayDurationsByPackage(overlayIntervals)
-        val usage = queryRawDayUsageMs(day, nowMs, overlayIntervals)
+        val raw = queryRawDayUsageMs(day, nowMs, overlayIntervals, hourlyExclusions)
             ?: return@withContext cachedDayUsage(profileId, day)
+        val usage = raw.totals
         val packages = usage.keys + overlay.keys
 
         for (packageName in packages) {
@@ -79,7 +85,7 @@ class UsageStatsRepository(
                 ),
             )
         }
-        DayUsage(day = day, usageByPackage = usage, overlayByPackage = overlay)
+        DayUsage(day = day, usageByPackage = usage, overlayByPackage = overlay, hourlyMs = raw.hourlyMs)
     }
 
     /**
@@ -277,15 +283,21 @@ class UsageStatsRepository(
         return totals
     }
 
+    private data class RawDayUsage(
+        val totals: Map<String, Long>,
+        val hourlyMs: List<Long>,
+    )
+
     private fun queryRawDayUsageMs(
         day: LocalDate,
         nowMs: Long,
         overlayIntervals: List<OverlayAccounting.Interval>,
-    ): Map<String, Long>? {
+        hourlyExclusions: Set<String>? = null,
+    ): RawDayUsage? {
         val zone = zoneId()
         val dayStart = TimeMath.startOfDayEpochMs(day, zone)
         val dayEnd = minOf(TimeMath.startOfDayEpochMs(day.plusDays(1), zone), nowMs)
-        if (dayEnd <= dayStart) return emptyMap()
+        if (dayEnd <= dayStart) return RawDayUsage(emptyMap(), emptyList())
         val manager = usageStatsManager ?: return null
         val queryStart = (dayStart - LOOKBACK_MS).coerceAtLeast(0L)
         val events = try {
@@ -295,6 +307,7 @@ class UsageStatsRepository(
         } ?: return null
 
         val totals = mutableMapOf<String, Long>()
+        val hourly = if (hourlyExclusions != null) LongArray(24) else null
         var foregroundPackage: String? = null
         var foregroundStartMs = 0L
 
@@ -311,6 +324,17 @@ class UsageStatsRepository(
                 )
                 if (effectiveMs > 0L) {
                     totals[packageName] = (totals[packageName] ?: 0L) + effectiveMs
+                }
+                if (hourly != null && packageName !in hourlyExclusions!!) {
+                    var cursor = start
+                    while (cursor < end) {
+                        val zdt = Instant.ofEpochMilli(cursor).atZone(zone)
+                        val nextHour = zdt.truncatedTo(ChronoUnit.HOURS).plusHours(1).toInstant().toEpochMilli()
+                        val segEnd = minOf(end, nextHour)
+                        if (segEnd <= cursor) break
+                        hourly[zdt.hour] += segEnd - cursor
+                        cursor = segEnd
+                    }
                 }
             }
             foregroundPackage = null
@@ -344,7 +368,10 @@ class UsageStatsRepository(
             }
         }
         closeForeground(dayEnd)
-        return totals.filterValues { it > 0L }
+        return RawDayUsage(
+            totals = totals.filterValues { it > 0L },
+            hourlyMs = hourly?.toList() ?: emptyList(),
+        )
     }
 
     /**

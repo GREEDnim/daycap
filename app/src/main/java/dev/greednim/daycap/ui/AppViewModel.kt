@@ -6,6 +6,7 @@ import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import dev.greednim.daycap.DaycapApplication
+import dev.greednim.daycap.BuildConfig
 import dev.greednim.daycap.data.prefs.DaycapSettings
 import dev.greednim.daycap.data.usage.DayUsage
 import dev.greednim.daycap.data.usage.RangeUsage
@@ -21,6 +22,7 @@ import dev.greednim.daycap.domain.model.EmergencyPass
 import dev.greednim.daycap.domain.model.Rule
 import dev.greednim.daycap.domain.model.ScheduleDraft
 import dev.greednim.daycap.platform.InstalledApp
+import dev.greednim.daycap.update.UpdateState
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.CancellationException
@@ -92,6 +94,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     private val _todayUsage = MutableStateFlow<DayUsage?>(null)
     val todayUsage: StateFlow<DayUsage?> = _todayUsage.asStateFlow()
 
+    private val _todayHourly = MutableStateFlow<List<Long>>(emptyList())
+    val todayHourly: StateFlow<List<Long>> = _todayHourly.asStateFlow()
+
     private val _todayPasses = MutableStateFlow<List<EmergencyPass>>(emptyList())
     val todayPasses: StateFlow<List<EmergencyPass>> = _todayPasses.asStateFlow()
 
@@ -107,6 +112,22 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     fun showMessage(message: String) {
         _messages.tryEmit(message)
     }
+
+    val updateState: StateFlow<UpdateState> = container.updateManager.state
+
+    fun setThemeMode(mode: String) {
+        viewModelScope.launch { container.settingsStore.setThemeMode(mode) }
+    }
+
+    fun checkForUpdates() = container.updateManager.checkForUpdate()
+
+    fun downloadUpdate() = container.updateManager.downloadLatest()
+
+    fun updateInstallIntent(): Intent? = container.updateManager.installIntent()
+
+    fun canRequestInstall(): Boolean = container.updateManager.canRequestInstall()
+
+    fun unknownSourcesIntent(): Intent = container.updateManager.unknownSourcesIntent()
 
     private val _shortcutAction = MutableStateFlow<String?>(null)
     val shortcutAction: StateFlow<String?> = _shortcutAction.asStateFlow()
@@ -135,7 +156,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         _permissions.value = status
         syncMonitor(status)
         refreshToday()
-        refreshInsights()
+        // force=false uses the 30s debounce so re-opening the app doesn't kick
+        // off a 60-day UsageStats rescan on every resume.
+        refreshInsights(force = false)
+        container.updateManager.maybeCheckForUpdates()
     }
 
     private fun syncMonitor(status: PermissionStatus = container.permissionChecker.status()) {
@@ -384,7 +408,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 val json = withContext(Dispatchers.Default) {
                     JSONObject().apply {
                         put("app", "Daycap")
-                        put("version", "0.2.1")
+                        put("version", BuildConfig.VERSION_NAME)
                         put("exportedAtEpochMs", now)
                         put(
                             "rules",
@@ -507,15 +531,22 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private suspend fun refreshTodayInternal(profileId: String, day: LocalDate, now: Long) {
-        val usage = container.usageStatsRepository.refreshDayUsage(profileId, day, now)
         val excludedPackages = withContext(Dispatchers.Default) {
             container.installedAppsCatalog.nonBlockablePackages()
         }
+        // One UsageEvents pass yields both per-app totals and the hourly ribbon.
+        val usage = container.usageStatsRepository.refreshDayUsage(
+            profileId = profileId,
+            day = day,
+            nowMs = now,
+            hourlyExclusions = excludedPackages,
+        )
         val displayUsage = usage.copy(
             usageByPackage = UsageFilter.visibleUsage(usage.usageByPackage, excludedPackages),
         )
         val passes = container.passRepository.passesForDay(profileId, day)
         _todayUsage.value = displayUsage
+        _todayHourly.value = usage.hourlyMs
         _todayPasses.value = passes
         val permissions = container.permissionChecker.status()
         _permissions.value = permissions

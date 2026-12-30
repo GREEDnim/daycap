@@ -3,8 +3,7 @@
 Date: 2026-12-29
 Method: four read-only subagent audits (paginated + cross-cutting), checked against
 `DESIGN.md`, `PRODUCT.md`, `README.md`, `docs/design-review.md`,
-`docs/qa-enforcement.md`, `.agents/skills/android-compose-design`,
-`.agents/skills/material-design-3`, current screenshots, and source.
+`docs/qa-enforcement.md`, current screenshots, and source.
 No app code was changed for this audit.
 
 ## Top findings (fix first)

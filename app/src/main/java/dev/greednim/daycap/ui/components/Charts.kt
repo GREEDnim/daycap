@@ -1,5 +1,23 @@
 package dev.greednim.daycap.ui.components
 
+import androidx.compose.runtime.SideEffect
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.material3.Surface
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.BorderStroke
+import dev.greednim.daycap.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -51,6 +69,7 @@ import dev.greednim.daycap.domain.DayStreak
 import dev.greednim.daycap.ui.DaycapFormat
 import dev.greednim.daycap.ui.theme.DaycapTheme
 import dev.greednim.daycap.ui.theme.DaycapType
+import dev.greednim.daycap.ui.theme.Space
 import java.time.LocalDate
 
 /** One bar on a usage chart, optionally carrying a daily limit for that day. */
@@ -73,23 +92,27 @@ data class ChartDay(
 
 private val AXIS_WIDTH = 36.dp
 
+@Composable
 private fun ChartDay.description(): String {
     val usage = DaycapFormat.formatDuration(usageMs)
     val limit = limitThresholdMs
     return when {
         limit != null -> {
-            val state = if (isOverLimit) "over limit" else "within limit"
+            val state = if (isOverLimit) stringResource(R.string.over_limit) else stringResource(R.string.within_limit)
             val baselineNote = if (baselineMs > 0L) {
-                ", counting from when the rule started (${DaycapFormat.formatDuration(baselineMs)} ignored)"
+                stringResource(R.string.chart_baseline_note, DaycapFormat.formatDuration(baselineMs))
             } else {
                 ""
             }
-            "${DaycapFormat.formatDay(day)}: $usage screen time, $limitMinutes minute limit$baselineNote, $state"
+            stringResource(
+                R.string.chart_day_limit,
+                DaycapFormat.formatDay(day), usage, limitMinutes ?: 0, baselineNote, state,
+            )
         }
-        status == DayStatus.KEPT -> "${DaycapFormat.formatDay(day)}: $usage screen time, all limits kept"
-        status == DayStatus.BROKEN -> "${DaycapFormat.formatDay(day)}: $usage screen time, over limit"
-        status == DayStatus.SKIPPED -> "${DaycapFormat.formatDay(day)}: $usage screen time, no active daily limit"
-        else -> "${DaycapFormat.formatDay(day)}: $usage screen time"
+        status == DayStatus.KEPT -> stringResource(R.string.chart_day_kept, DaycapFormat.formatDay(day), usage)
+        status == DayStatus.BROKEN -> stringResource(R.string.chart_day_broken, DaycapFormat.formatDay(day), usage)
+        status == DayStatus.SKIPPED -> stringResource(R.string.chart_day_skipped, DaycapFormat.formatDay(day), usage)
+        else -> stringResource(R.string.chart_day_plain, DaycapFormat.formatDay(day), usage)
     }
 }
 
@@ -130,8 +153,6 @@ fun UsageBarChart(
         growth.snapTo(0f)
         growth.animateTo(1f, tween(durationMillis = 420, easing = FastOutSlowInEasing))
     }
-    val grown = growth.value
-
     Column(modifier = modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.Top) {
             Column(
@@ -158,12 +179,15 @@ fun UsageBarChart(
                 )
             }
             Spacer(Modifier.width(8.dp))
-            Box(
+            BoxWithConstraints(
                 modifier = Modifier
                     .weight(1f)
                     .height(chartHeight),
             ) {
                 Canvas(modifier = Modifier.fillMaxSize()) {
+                    // Read the animation state in the draw phase so bar growth only
+                    // invalidates this Canvas instead of recomposing the chart.
+                    val grown = growth.value
                     val width = size.width
                     val height = size.height
                     val topInset = 4.dp.toPx()
@@ -270,27 +294,67 @@ fun UsageBarChart(
                 ) {
                     days.forEachIndexed { index, item ->
                         val isSelected = selectedIndex == index
+                        val descriptionText = item.description()
                         Box(
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxHeight()
                                 .clickable(
                                     role = Role.Button,
-                                    onClickLabel = "Show day details",
+                                    onClickLabel = stringResource(R.string.show_day_details),
                                 ) {
                                     selectedIndex = if (selectedIndex == index) null else index
                                 }
                                 .semantics {
                                     role = Role.Button
                                     this.selected = isSelected
-                                    contentDescription = item.description()
+                                    contentDescription = descriptionText
                                 },
+                        )
+                    }
+                }
+                var lastCalloutDay by remember { mutableStateOf<ChartDay?>(null) }
+                SideEffect { if (selectedDay != null) lastCalloutDay = selectedDay }
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = selectedDay != null && selectedIndex != null,
+                    enter = fadeIn(tween(140)) + scaleIn(initialScale = 0.92f, animationSpec = tween(160)),
+                    exit = fadeOut(tween(100)) + scaleOut(targetScale = 0.92f, animationSpec = tween(120)),
+                    modifier = Modifier.align(Alignment.TopStart),
+                ) {
+                    val day = selectedDay ?: lastCalloutDay ?: return@AnimatedVisibility
+                    val slot = maxWidth / days.size
+                    val center = slot * ((selectedIndex ?: 0) + 0.5f)
+                    val chipWidth = 96.dp
+                    val targetX = (center - chipWidth / 2)
+                        .coerceIn(0.dp, (maxWidth - chipWidth).coerceAtLeast(0.dp))
+                    val x by animateDpAsState(
+                        targetValue = targetX,
+                        animationSpec = spring(dampingRatio = 0.85f, stiffness = 500f),
+                        label = "calloutX",
+                    )
+                    Surface(
+                        modifier = Modifier.offset(x = x),
+                        shape = RoundedCornerShape(8.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        border = BorderStroke(1.dp, DaycapTheme.extended.hairline),
+                        shadowElevation = 4.dp,
+                    ) {
+                        Text(
+                            text = stringResource(
+                                R.string.chart_callout,
+                                day.label.ifBlank { DaycapFormat.formatDay(day.day) },
+                                DaycapFormat.formatDuration(day.usageMs),
+                            ),
+                            style = DaycapType.MonoCaption,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            modifier = Modifier.padding(horizontal = Space.sm, vertical = Space.xs),
                         )
                     }
                 }
                 if (!hasUsage) {
                     Text(
-                        text = "No usage recorded yet",
+                        text = stringResource(R.string.no_usage_recorded_yet),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.align(Alignment.Center),
@@ -304,52 +368,67 @@ fun UsageBarChart(
                 .fillMaxWidth()
                 .padding(start = AXIS_WIDTH + 8.dp, top = 8.dp),
         )
-        if (selectedDay != null) {
-            Spacer(Modifier.height(10.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
+        AnimatedContent(
+            targetState = selectedDay,
+            transitionSpec = {
+                (fadeIn(tween(170)) togetherWith fadeOut(tween(110)))
+                    .using(SizeTransform(clip = false) { _, _ -> tween(200) })
+            },
+            label = "selectedDayDetail",
+        ) { day ->
+            if (day != null) {
+                Column(modifier = Modifier.padding(top = Space.sm)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = DaycapFormat.formatDay(day.day).uppercase(),
+                            style = DaycapType.MonoCaption,
+                            color = onSurfaceVariant,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(
+                            text = DaycapFormat.formatDuration(day.usageMs),
+                            style = DaycapType.MonoLabel,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                    Spacer(Modifier.height(Space.xs))
+                    val detail = when {
+                        day.limitMinutes != null -> buildString {
+                            append(stringResource(R.string.n_min_limit, day.limitMinutes ?: 0))
+                            if (day.baselineMs > 0L) {
+                                append(stringResource(R.string.from_when_the_rule_started))
+                                append(
+                                    stringResource(
+                                        R.string.duration_earlier_ignored,
+                                        DaycapFormat.formatDuration(day.baselineMs),
+                                    ),
+                                )
+                            }
+                            append(if (day.isOverLimit) stringResource(R.string.over_limit_2) else stringResource(R.string.within_limit_2))
+                        }
+                        day.status == DayStatus.KEPT -> stringResource(R.string.all_limits_kept)
+                        day.status == DayStatus.BROKEN -> stringResource(R.string.over_limit_3)
+                        day.status == DayStatus.SKIPPED -> stringResource(R.string.no_active_daily_limit)
+                        else -> stringResource(R.string.screen_time)
+                    }
+                    Text(
+                        text = detail,
+                        style = DaycapType.MonoCaption,
+                        color = if (day.isOverLimit || day.status == DayStatus.BROKEN) {
+                            error
+                        } else {
+                            onSurfaceVariant
+                        },
+                    )
+                }
+            } else {
                 Text(
-                    text = DaycapFormat.formatDay(selectedDay.day).uppercase(),
+                    text = stringResource(R.string.tap_a_bar_for_day_details),
                     style = DaycapType.MonoCaption,
                     color = onSurfaceVariant,
-                    modifier = Modifier.weight(1f),
-                )
-                Text(
-                    text = DaycapFormat.formatDuration(selectedDay.usageMs),
-                    style = DaycapType.MonoLabel,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.padding(top = 8.dp),
                 )
             }
-            Spacer(Modifier.height(2.dp))
-            val detail = when {
-                selectedDay.limitMinutes != null -> buildString {
-                    append("${selectedDay.limitMinutes} min limit")
-                    if (selectedDay.baselineMs > 0L) {
-                        append(" from when the rule started")
-                        append(" · ${DaycapFormat.formatDuration(selectedDay.baselineMs)} earlier ignored")
-                    }
-                    append(if (selectedDay.isOverLimit) " · over limit" else " · within limit")
-                }
-                selectedDay.status == DayStatus.KEPT -> "All limits kept"
-                selectedDay.status == DayStatus.BROKEN -> "Over limit"
-                selectedDay.status == DayStatus.SKIPPED -> "No active daily limit"
-                else -> "Screen time"
-            }
-            Text(
-                text = detail,
-                style = DaycapType.MonoCaption,
-                color = if (selectedDay.isOverLimit || selectedDay.status == DayStatus.BROKEN) {
-                    error
-                } else {
-                    onSurfaceVariant
-                },
-            )
-        } else {
-            Spacer(Modifier.height(8.dp))
-            Text(
-                text = "Tap a bar for day details",
-                style = DaycapType.MonoCaption,
-                color = onSurfaceVariant,
-            )
         }
     }
 }
@@ -413,14 +492,14 @@ fun StreakDots(
     // Stronger outline keeps "no limit yet" cells legible against the background.
     val skippedBorder = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
     val todayRing = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
-    val dotShape = RoundedCornerShape(2.dp)
+    val dotShape = RoundedCornerShape(5.dp)
     val columns = if (days.size <= 7) days.size else 10
     val dotSize = if (columns <= 7) 26.dp else 20.dp
     val lastDay = days.last()
 
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(Space.sm),
     ) {
         days.chunked(columns).forEach { row ->
             Row(
@@ -429,21 +508,27 @@ fun StreakDots(
             ) {
                 row.forEach { item ->
                     val statusLabel = when (item.status) {
-                        DayStatus.KEPT -> "kept"
-                        DayStatus.BROKEN -> "over limit"
-                        DayStatus.SKIPPED -> "no limit yet"
+                        DayStatus.KEPT -> stringResource(R.string.kept_lower)
+                        DayStatus.BROKEN -> stringResource(R.string.over_limit)
+                        DayStatus.SKIPPED -> stringResource(R.string.no_limit_yet)
                     }
-                    val dotColor = when (item.status) {
+                    val dotDescription = stringResource(R.string.day_colon_status, DaycapFormat.formatDay(item.day), statusLabel)
+                    val targetDotColor = when (item.status) {
                         DayStatus.KEPT -> keptColor
                         DayStatus.BROKEN -> brokenColor
                         DayStatus.SKIPPED -> skippedColor
                     }
+                    val dotColor by animateColorAsState(
+                        targetValue = targetDotColor,
+                        animationSpec = tween(220),
+                        label = "streakDotColor",
+                    )
                     var dotModifier = Modifier
                         .size(dotSize)
                         .clip(dotShape)
                         .background(dotColor)
                         .semantics {
-                            contentDescription = "${DaycapFormat.formatDay(item.day)}: $statusLabel"
+                            contentDescription = dotDescription
                         }
                     if (item.status == DayStatus.SKIPPED) {
                         dotModifier = dotModifier.border(1.5.dp, skippedBorder, dotShape)
@@ -477,33 +562,33 @@ fun StreakDots(
 @Composable
 fun StreakLegend(modifier: Modifier = Modifier) {
     val items = listOf(
-        "Kept" to DaycapTheme.extended.dotOn,
-        "Over limit" to DaycapTheme.extended.signal,
-        "No limit yet" to DaycapTheme.extended.dotOff,
+        stringResource(R.string.kept_title) to DaycapTheme.extended.dotOn,
+        stringResource(R.string.over_limit_3) to DaycapTheme.extended.signal,
+        stringResource(R.string.no_limit_yet_2) to DaycapTheme.extended.dotOff,
     )
     Row(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        horizontalArrangement = Arrangement.spacedBy(Space.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         items.forEach { (label, color) ->
             Row(
-                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                horizontalArrangement = Arrangement.spacedBy(Space.xs),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(
                     modifier = Modifier
                         .size(9.dp)
-                        .clip(RoundedCornerShape(2.dp))
+                        .clip(RoundedCornerShape(3.dp))
                         .background(color)
                         .border(
-                            width = if (label == "No limit yet") 1.5.dp else 0.dp,
-                            color = if (label == "No limit yet") {
+                            width = if (label == stringResource(R.string.no_limit_yet_2)) 1.5.dp else 0.dp,
+                            color = if (label == stringResource(R.string.no_limit_yet_2)) {
                                 MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
                             } else {
                                 MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
                             },
-                            shape = RoundedCornerShape(2.dp),
+                            shape = RoundedCornerShape(3.dp),
                         ),
                 )
                 Text(

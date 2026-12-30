@@ -1,5 +1,11 @@
 package dev.greednim.daycap.ui.components
 
+import androidx.compose.ui.draw.clip
+import androidx.compose.material3.Surface
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.BorderStroke
+import dev.greednim.daycap.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
@@ -74,39 +80,42 @@ fun RuleCard(
     )
     val details = buildList {
         if (rule.dailyLimitMinutes > 0) add(DaycapFormat.formatLimit(rule.dailyLimitMinutes))
-        if (freshToday && rule.dailyLimitMinutes > 0) add("Fresh start today")
+        if (freshToday && rule.dailyLimitMinutes > 0) add(stringResource(R.string.fresh_start_today))
         rule.schedules.filter { it.enabled }.forEach { schedule ->
             add(
-                "Quiet hours " + DaycapFormat.formatSchedule(
+                stringResource(R.string.quiet_hours) + DaycapFormat.formatSchedule(
                     schedule.startMinute,
                     schedule.endMinute,
                     schedule.daysMask,
                 ),
             )
         }
-        if (isEmpty()) add("No limit set")
+        if (isEmpty()) add(stringResource(R.string.no_limit_set))
     }.joinToString(" · ")
     val usageLabel = if (rule.dailyLimitMinutes > 0) {
         DaycapFormat.formatRemaining(rule.dailyLimitMinutes, countedUsageMs)
     } else {
-        "Used ${DaycapFormat.formatDuration(countedUsageMs)} today"
+        stringResource(R.string.used_x_today, DaycapFormat.formatDuration(countedUsageMs))
     }
 
-    Column(
+    Surface(
         modifier = modifier
             .fillMaxWidth()
             .clickable(
                 role = Role.Button,
-                onClickLabel = "Edit rule",
+                onClickLabel = stringResource(R.string.edit_rule),
                 onClick = onClick,
-            )
-            .heightIn(min = 72.dp)
-            .padding(vertical = Space.md),
+            ),
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, DaycapTheme.extended.hairline),
+        shadowElevation = 1.dp,
     ) {
-        HorizontalDivider(thickness = 1.dp, color = DaycapTheme.extended.hairline)
-        Spacer(Modifier.height(Space.md))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            AppIcon(packageName = rule.packageName, size = 40.dp)
+        Row(
+            modifier = Modifier.padding(horizontal = Space.lg, vertical = Space.md),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            AppIcon(packageName = rule.packageName, size = 36.dp)
             Column(
                 modifier = Modifier
                     .weight(1f)
@@ -118,7 +127,7 @@ fun RuleCard(
                 ) {
                     Text(
                         text = rule.appName,
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -126,23 +135,23 @@ fun RuleCard(
                     )
                     if (passActive) {
                         StatusPill(
-                            "Pass ${DaycapFormat.formatCountdown(pass!!.expiresAtEpochMs - nowMs)}",
+                            stringResource(R.string.pass_countdown, DaycapFormat.formatCountdown(pass!!.expiresAtEpochMs - nowMs)),
                             StatusTone.POSITIVE,
                         )
                     } else if (pass != null) {
-                        StatusPill("Pass used", StatusTone.NEUTRAL)
+                        StatusPill(stringResource(R.string.pass_used), StatusTone.NEUTRAL)
                     }
                     if (!rule.enabled) {
-                        StatusPill("Paused", StatusTone.NEUTRAL)
+                        StatusPill(stringResource(R.string.paused), StatusTone.NEUTRAL)
                     }
                     if (overLimit && !passActive) {
-                        StatusPill("Over limit", StatusTone.WARNING)
+                        StatusPill(stringResource(R.string.over_limit_3), StatusTone.WARNING)
                     }
                 }
                 Spacer(Modifier.height(Space.xs))
                 Text(
-                    text = details.uppercase(),
-                    style = DaycapType.MonoCaption,
+                    text = details,
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 if (rule.dailyLimitMinutes > 0) {
@@ -152,17 +161,20 @@ fun RuleCard(
                         !rule.enabled -> DaycapTheme.extended.dotOff
                         else -> DaycapTheme.extended.dotOn
                     }
+                    val trackShape = RoundedCornerShape(2.dp)
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(3.dp)
-                            .background(DaycapTheme.extended.dotOff),
+                            .height(4.dp)
+                            .clip(trackShape)
+                            .background(MaterialTheme.colorScheme.surfaceVariant),
                     ) {
                         if (progress > 0f) {
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth(progress)
                                     .fillMaxHeight()
+                                    .clip(trackShape)
                                     .background(barColor),
                             )
                         }
@@ -170,8 +182,8 @@ fun RuleCard(
                 }
                 Spacer(Modifier.height(Space.sm))
                 Text(
-                    text = usageLabel.uppercase(),
-                    style = DaycapType.MonoCaption,
+                    text = usageLabel,
+                    style = MaterialTheme.typography.bodySmall,
                     color = if (overLimit) {
                         DaycapTheme.extended.signal
                     } else {

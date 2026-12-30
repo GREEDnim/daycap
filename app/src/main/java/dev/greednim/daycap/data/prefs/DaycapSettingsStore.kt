@@ -7,8 +7,11 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import dev.greednim.daycap.ui.theme.ThemeMode
+import dev.greednim.daycap.ui.theme.applySystemNightMode
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -33,6 +36,8 @@ class DaycapSettingsStore(private val context: Context) {
         val PIN_ITERATIONS = intPreferencesKey("pin_iterations")
         val ONBOARDING_COMPLETE = booleanPreferencesKey("onboarding_complete")
         val LAST_KNOWN_DAY = stringPreferencesKey("last_known_day")
+        val LAST_UPDATE_CHECK_EPOCH_MS = longPreferencesKey("last_update_check_epoch_ms")
+        val THEME_MODE = stringPreferencesKey("theme_mode")
     }
 
     val settings: Flow<DaycapSettings> = dataStore.data
@@ -50,6 +55,8 @@ class DaycapSettingsStore(private val context: Context) {
                 pinIterations = prefs[Keys.PIN_ITERATIONS] ?: PinHasher.DEFAULT_ITERATIONS,
                 onboardingComplete = prefs[Keys.ONBOARDING_COMPLETE] ?: false,
                 lastKnownDay = prefs[Keys.LAST_KNOWN_DAY],
+                lastUpdateCheckEpochMs = prefs[Keys.LAST_UPDATE_CHECK_EPOCH_MS],
+                themeMode = prefs[Keys.THEME_MODE] ?: ThemeMode.SYSTEM,
             )
         }
 
@@ -73,6 +80,19 @@ class DaycapSettingsStore(private val context: Context) {
     suspend fun setLastKnownDay(day: String) {
         require(day.isNotBlank()) { "Day key must not be blank" }
         dataStore.edit { it[Keys.LAST_KNOWN_DAY] = day }
+    }
+
+    suspend fun setLastUpdateCheckEpochMs(epochMs: Long) {
+        dataStore.edit { it[Keys.LAST_UPDATE_CHECK_EPOCH_MS] = epochMs }
+    }
+
+    suspend fun setThemeMode(mode: String) {
+        val normalized = when (mode) {
+            ThemeMode.LIGHT, ThemeMode.DARK -> mode
+            else -> ThemeMode.SYSTEM
+        }
+        dataStore.edit { it[Keys.THEME_MODE] = normalized }
+        applySystemNightMode(context, normalized)
     }
 
     suspend fun setPin(pin: String, iterations: Int = PinHasher.DEFAULT_ITERATIONS) {

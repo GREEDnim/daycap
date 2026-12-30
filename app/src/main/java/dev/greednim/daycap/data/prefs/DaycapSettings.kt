@@ -1,5 +1,7 @@
 package dev.greednim.daycap.data.prefs
 
+import dev.greednim.daycap.ui.theme.ThemeMode
+
 /** Small scalar settings kept in DataStore; everything relational lives in Room. */
 data class DaycapSettings(
     val activeProfileId: String? = null,
@@ -10,6 +12,8 @@ data class DaycapSettings(
     val pinIterations: Int = PinHasher.DEFAULT_ITERATIONS,
     val onboardingComplete: Boolean = false,
     val lastKnownDay: String? = null,
+    val lastUpdateCheckEpochMs: Long? = null,
+    val themeMode: String = ThemeMode.SYSTEM,
 ) {
     val hasPin: Boolean get() = !pinHash.isNullOrBlank() && !pinSalt.isNullOrBlank()
 
