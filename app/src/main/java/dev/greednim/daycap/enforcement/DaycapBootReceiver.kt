@@ -22,12 +22,20 @@ class DaycapBootReceiver : BroadcastReceiver() {
         val pendingResult = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                val settings = application.container.settingsStore.settings.first()
-                if (settings.onboardingComplete &&
-                    application.container.permissionChecker.status().blockingReady
+                val container = application.container
+                val settings = container.settingsStore.settings.first()
+                if (!settings.onboardingComplete ||
+                    !container.permissionChecker.status().blockingReady
                 ) {
-                    DaycapMonitorService.start(appContext)
+                    return@launch
                 }
+                val profile = container.profileRepository.getOrCreateActiveProfile()
+                if (container.ruleRepository.getActiveRules(profile.id)
+                        .none { it.hasActiveEnforcement }
+                ) {
+                    return@launch
+                }
+                DaycapMonitorService.start(appContext)
             } catch (_: Throwable) {
                 // If starting is refused, the next app launch retries it.
             } finally {

@@ -51,6 +51,9 @@ class DaycapMonitorService : Service() {
     @Volatile
     private var imePackages: Set<String> = emptySet()
 
+    @Volatile
+    private var activeEnforcement = false
+
     private val mainHandler = Handler(Looper.getMainLooper())
     private val unlockRetry = Runnable { recheckForeground() }
 
@@ -162,6 +165,7 @@ class DaycapMonitorService : Service() {
         // zero duration before new intervals can be recorded.
         container.overlayIntervalRepository.closeStaleOpen(profile.id)
         container.sessionTracker.connect(profile.id, now)
+        activeEnforcement = initialRules.any { it.hasActiveEnforcement }
         coordinator.start(profile.id, initialRules, initialSettings, now)
         refreshPermissionDiagnostics()
         container.diagnostics.removeDegraded(REASON_BOOTSTRAP_FAILED)
@@ -169,7 +173,7 @@ class DaycapMonitorService : Service() {
         if (!isInteractiveAndUnlocked()) {
             coordinator.onScreenOff(now)
         } else {
-            poller.start()
+            updatePollingState()
             coordinator.onScreenUnlocked(now) {
                 normalizeBootstrapPackage(container.usageStatsRepository.lastForegroundPackage(now))
             }
@@ -179,7 +183,11 @@ class DaycapMonitorService : Service() {
         scope.launch {
             container.ruleRepository.observeRules(profile.id)
                 .distinctUntilChanged()
-                .collect { rules -> coordinator.updateRules(rules) }
+                .collect { rules ->
+                    coordinator.updateRules(rules)
+                    activeEnforcement = rules.any { it.hasActiveEnforcement }
+                    updatePollingState()
+                }
         }
         scope.launch {
             container.settingsStore.settings
@@ -251,12 +259,19 @@ class DaycapMonitorService : Service() {
         val scope = serviceScope ?: return
         imePackages = currentImePackages()
         refreshPermissionDiagnostics()
-        poller?.start()
+        updatePollingState()
         scope.launch {
             coordinator.onScreenUnlocked {
                 normalizeBootstrapPackage(container.usageStatsRepository.lastForegroundPackage())
             }
         }
+    }
+
+    private fun updatePollingState() {
+        val shouldPoll = activeEnforcement &&
+            isInteractiveAndUnlocked() &&
+            container.permissionChecker.hasUsageAccess()
+        if (shouldPoll) poller?.start() else poller?.stop()
     }
 
     private fun refreshPermissionDiagnostics() {

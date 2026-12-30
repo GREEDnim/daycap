@@ -64,7 +64,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 Prebuilt APKs are attached to [GitHub Releases](https://github.com/GREEDnim/daycap/releases). The v0.1.0 APK is a release build signed with the Android debug keystore so it installs over existing debug/sideload builds.
 
-99 JVM unit tests cover rule evaluation, schedules, boundary timers, streaks, fresh-start usage baselines, overlay accounting, foreground-event filtering, usage filtering, formatting, and PIN hashing; lint reports no issues.
+103 JVM unit tests cover rule evaluation, schedules, boundary timers, streaks, fresh-start usage baselines, overlay accounting, foreground-event filtering, active-enforcement detection, usage filtering, formatting, and PIN hashing; lint reports no issues.
 
 ## How it works
 
@@ -81,7 +81,7 @@ Foreground monitor service (UsageStats poll ~1s while screen on/unlocked)
       remaining allowance, schedule start/end, midnight, or pass expiry
 ```
 
-- **One foreground service, no Accessibility.** A `specialUse` foreground service polls `UsageStatsManager` once per second only while the screen is interactive and unlocked; it stops on screen off/Doze and shows one silent ongoing notification. Exact one-shot timers still handle limits, schedules, midnight, and pass expiry. No wake locks, no network.
+- **One foreground service, no Accessibility.** A `specialUse` foreground service polls `UsageStatsManager` once per second only while the screen is interactive and unlocked; it stops on screen off/Doze and pauses entirely when no rule has an active daily limit or enabled quiet-hours schedule. One silent ongoing notification stays while the service is connected. Exact one-shot timers still handle limits, schedules, midnight, and pass expiry. No wake locks, no network.
 - **Live usage** — `UsageStatsManager` provides the baseline; locally tracked foreground sessions from the poller make limit enforcement accurate despite UsageStats write lag. Only overlay time that actually overlaps the blocked app's foreground is subtracted from usage; with auto-Home the overlay sits above the launcher, so it no longer erodes the blocked app's counted usage.
 - **Normal mode block** — an application overlay (`TYPE_APPLICATION_OVERLAY`, inflated once from `view_block_overlay.xml`) is shown, the blocked app is sent Home so media stops, and the overlay remains pinned above Home until **Go home** or **Use 5-min pass**. The pass closes the overlay and relaunches the app. A pass never bypasses quiet hours.
 - **Strict mode block** — `BlockActivity` is a native XML full-screen activity in its own excluded task; Back and **Go home** return Home. Enabling strict mode clears active passes; changing rules requires the PIN. Optional **Auto-return Home** calls Home immediately instead of showing the block screen.
