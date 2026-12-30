@@ -1,6 +1,7 @@
 package dev.greednim.daycap.ui.components
 
 import android.content.Context
+import android.util.LruCache
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -70,14 +71,17 @@ fun AppIcon(
 }
 
 private object AppIconCache {
-    private val icons = mutableMapOf<String, ImageBitmap?>()
+    // Bounded cache: 64 decoded icons (~96x96) is plenty for the picker + Insights.
+    private val icons = LruCache<String, ImageBitmap>(64)
+    private val missing = mutableSetOf<String>()
     private val lock = Any()
 
-    fun peek(packageName: String): ImageBitmap? = synchronized(lock) { icons[packageName] }
+    fun peek(packageName: String): ImageBitmap? = synchronized(lock) { icons.get(packageName) }
 
     fun load(context: Context, packageName: String): ImageBitmap? {
         synchronized(lock) {
-            if (icons.containsKey(packageName)) return icons[packageName]
+            icons.get(packageName)?.let { return it }
+            if (packageName in missing) return null
         }
         val bitmap = try {
             context.packageManager.getApplicationIcon(packageName)
@@ -86,7 +90,14 @@ private object AppIconCache {
         } catch (_: Exception) {
             null
         }
-        synchronized(lock) { icons[packageName] = bitmap }
+        synchronized(lock) {
+            if (bitmap != null) {
+                icons.put(packageName, bitmap)
+                missing.remove(packageName)
+            } else {
+                missing += packageName
+            }
+        }
         return bitmap
     }
 }

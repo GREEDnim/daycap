@@ -496,7 +496,11 @@ fun InsightsScreen(
                     }
                 }
             } else {
-                items(filteredApps, key = { it.packageName }) { app ->
+                items(
+                    items = filteredApps,
+                    key = { it.packageName },
+                    contentType = { "app" },
+                ) { app ->
                     AppBreakdownRow(
                         app = app,
                         overLimitToday = today != null && isOverLimitToday(app, today),

@@ -153,8 +153,6 @@ fun UsageBarChart(
         growth.snapTo(0f)
         growth.animateTo(1f, tween(durationMillis = 420, easing = FastOutSlowInEasing))
     }
-    val grown = growth.value
-
     Column(modifier = modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.Top) {
             Column(
@@ -187,6 +185,9 @@ fun UsageBarChart(
                     .height(chartHeight),
             ) {
                 Canvas(modifier = Modifier.fillMaxSize()) {
+                    // Read the animation state in the draw phase so bar growth only
+                    // invalidates this Canvas instead of recomposing the chart.
+                    val grown = growth.value
                     val width = size.width
                     val height = size.height
                     val topInset = 4.dp.toPx()

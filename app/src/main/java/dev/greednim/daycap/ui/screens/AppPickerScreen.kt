@@ -204,7 +204,11 @@ fun AppPickerScreen(
                         .weight(1f),
                     contentPadding = PaddingValues(bottom = 20.dp),
                 ) {
-                    items(filtered, key = { it.packageName }) { app ->
+                    items(
+                        items = filtered,
+                        key = { it.packageName },
+                        contentType = { "app" },
+                    ) { app ->
                         PickerRow(
                             app = app,
                             rule = rulesByPackage[app.packageName],

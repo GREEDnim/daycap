@@ -202,8 +202,12 @@ class Diagnostics(
     }
 
     private fun update(transform: (DiagnosticsSnapshot) -> DiagnosticsSnapshot) {
-        val now = clock()
-        _snapshot.update { current -> transform(current).copy(updatedAtMs = now) }
+        _snapshot.update { current ->
+            val transformed = transform(current)
+            // Skip emissions when nothing changed (e.g. repeated same-value boundary
+            // or degraded-reason calls) so UI collectors don't recompose needlessly.
+            if (transformed == current) current else transformed.copy(updatedAtMs = clock())
+        }
     }
 
     private fun describeDecision(decision: BlockDecision, packageName: String): String = when (decision) {
