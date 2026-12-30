@@ -13,7 +13,7 @@
     <style name="Theme.Daycap.Splash" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/ic_launcher_background</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_animated</item>
-        <item name="windowSplashScreenAnimationDuration">950</item>
+        <item name="windowSplashScreenAnimationDuration">1020</item>
         <item name="postSplashScreenTheme">@style/Theme.Daycap</item>
     </style>
 </resources>

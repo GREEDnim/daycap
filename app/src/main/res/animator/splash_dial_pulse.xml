@@ -4,17 +4,17 @@
     <objectAnimator
         android:propertyName="scaleX"
         android:valueFrom="1"
-        android:valueTo="1.035"
+        android:valueTo="1.03"
         android:valueType="floatType"
-        android:startOffset="500"
+        android:startOffset="620"
         android:duration="180"
         android:interpolator="@android:interpolator/fast_out_slow_in" />
     <objectAnimator
         android:propertyName="scaleY"
         android:valueFrom="1"
-        android:valueTo="1.035"
+        android:valueTo="1.03"
         android:valueType="floatType"
-        android:startOffset="500"
+        android:startOffset="620"
         android:duration="180"
         android:interpolator="@android:interpolator/fast_out_slow_in" />
 </set>

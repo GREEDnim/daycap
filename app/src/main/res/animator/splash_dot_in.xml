@@ -3,18 +3,18 @@
     android:ordering="together">
     <objectAnimator
         android:propertyName="scaleX"
-        android:valueFrom="0.4"
+        android:valueFrom="0.2"
         android:valueTo="1"
         android:valueType="floatType"
-        android:startOffset="40"
-        android:duration="280"
+        android:startOffset="500"
+        android:duration="180"
         android:interpolator="@interpolator/splash_pop" />
     <objectAnimator
         android:propertyName="scaleY"
-        android:valueFrom="0.4"
+        android:valueFrom="0.2"
         android:valueTo="1"
         android:valueType="floatType"
-        android:startOffset="40"
-        android:duration="280"
+        android:startOffset="500"
+        android:duration="180"
         android:interpolator="@interpolator/splash_pop" />
 </set>

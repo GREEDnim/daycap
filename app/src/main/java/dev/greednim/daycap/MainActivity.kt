@@ -80,7 +80,7 @@ class MainActivity : ComponentActivity() {
     companion object {
         const val ACTION_ADD_RULE = "dev.greednim.daycap.action.ADD_RULE"
 
-        /** Matches the splash AVD length (~950ms) plus a short settle beat. */
-        private const val SPLASH_MIN_DURATION_MS = 980L
+        /** Matches the splash AVD length (~1020ms) plus a short settle beat. */
+        private const val SPLASH_MIN_DURATION_MS = 1050L
     }
 }

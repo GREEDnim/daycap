@@ -1,13 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:drawable="@drawable/ic_splash_lock">
-    <target android:name="lockIn" android:animation="@animator/splash_lock_in" />
-    <target android:name="body" android:animation="@animator/splash_body_alpha" />
-    <target android:name="shackleGroup" android:animation="@animator/splash_shackle" />
-    <target android:name="shackle" android:animation="@animator/splash_shackle_alpha" />
-    <target android:name="keyholeIn" android:animation="@animator/splash_keyhole_in" />
-    <target android:name="keyhole" android:animation="@animator/splash_keyhole" />
-    <target android:name="lockPulse" android:animation="@animator/splash_lock_pulse" />
+    <target android:name="dialIn" android:animation="@animator/splash_disc_in" />
+    <target android:name="disc" android:animation="@animator/splash_disc_alpha" />
+    <target android:name="wedge" android:animation="@animator/splash_wedge" />
+    <target android:name="dotIn" android:animation="@animator/splash_dot_in" />
+    <target android:name="dot" android:animation="@animator/splash_dot_alpha" />
+    <target android:name="dialPulse" android:animation="@animator/splash_dial_pulse" />
     <target android:name="ripple" android:animation="@animator/splash_ripple_scale" />
     <target android:name="ripplePath" android:animation="@animator/splash_ripple_alpha" />
 </animated-vector>
