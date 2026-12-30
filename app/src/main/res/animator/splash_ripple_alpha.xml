@@ -4,6 +4,6 @@
     android:valueFrom="0.75"
     android:valueTo="0"
     android:valueType="floatType"
-    android:startOffset="640"
-    android:duration="380"
+    android:startOffset="480"
+    android:duration="240"
     android:interpolator="@android:interpolator/decelerate_quad" />

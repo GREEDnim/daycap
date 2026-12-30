@@ -124,8 +124,6 @@ fun InsightsScreen(
     var appFilter by rememberSaveable { mutableStateOf(BreakdownFilter.ALL) }
     val context = LocalContext.current
 
-    LaunchedEffect(Unit) { viewModel.refreshInsights(force = false) }
-
     val data = insights
     val zone = ZoneId.systemDefault()
     val report = remember(data, rangeDays) {

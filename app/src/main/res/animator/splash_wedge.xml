@@ -4,6 +4,6 @@
     android:valueFrom="-180"
     android:valueTo="0"
     android:valueType="floatType"
-    android:startOffset="90"
-    android:duration="430"
+    android:startOffset="70"
+    android:duration="300"
     android:interpolator="@interpolator/splash_turn" />

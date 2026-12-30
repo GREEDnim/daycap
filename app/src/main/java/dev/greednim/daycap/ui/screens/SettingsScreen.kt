@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -105,7 +106,7 @@ fun SettingsScreen(
     }
     val strictModeLabel = stringResource(R.string.strict_mode)
 
-    Column(
+    LazyColumn(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
@@ -116,155 +117,119 @@ fun SettingsScreen(
                 } else {
                     Modifier
                 },
-            )
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 16.dp),
+            ),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
     ) {
-        DaycapHeader(status = protection)
-        Spacer(Modifier.height(Space.md))
-        Text(
-            text = stringResource(R.string.settings),
-            style = MaterialTheme.typography.displayMedium,
-            color = MaterialTheme.colorScheme.onBackground,
-        )
-        Spacer(Modifier.height(Space.xs))
-        Text(
-            text = stringResource(R.string.settings_subtitle_v2),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-
-        // Appearance: System / Light / Dark
-        Spacer(Modifier.height(Space.lg))
-        DaycapCard {
+        item(key = "header") {
+            DaycapHeader(status = protection)
+            Spacer(Modifier.height(Space.md))
             Text(
-                text = stringResource(R.string.appearance_title),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurface,
+                text = stringResource(R.string.settings),
+                style = MaterialTheme.typography.displayMedium,
+                color = MaterialTheme.colorScheme.onBackground,
             )
-            Spacer(Modifier.height(Space.sm))
-            val themeOptions = listOf(
-                stringResource(R.string.theme_system),
-                stringResource(R.string.theme_light),
-                stringResource(R.string.theme_dark),
-            )
-            val selectedThemeIndex = when (current.themeMode) {
-                ThemeMode.LIGHT -> 1
-                ThemeMode.DARK -> 2
-                else -> 0
-            }
-            SegmentedControl(
-                options = themeOptions,
-                selectedIndex = selectedThemeIndex,
-                icons = listOf(DaycapIcons.Auto, DaycapIcons.Sun, DaycapIcons.Moon),
-                onSelect = { index ->
-                    viewModel.setThemeMode(
-                        when (index) {
-                            1 -> ThemeMode.LIGHT
-                            2 -> ThemeMode.DARK
-                            else -> ThemeMode.SYSTEM
-                        },
-                    )
-                },
+            Spacer(Modifier.height(Space.xs))
+            Text(
+                text = stringResource(R.string.settings_subtitle_v2),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
 
-        Spacer(Modifier.height(Space.lg))
-        SectionHeader(title = stringResource(R.string.permissions_title))
-        Spacer(Modifier.height(Space.xs))
-        DaycapCard {
-            PermissionChecklist(
-                permissions = permissions,
-                onPermissionClick = { target: PermissionTarget ->
-                    context.startActivity(viewModel.settingsIntent(target))
-                },
-            )
-        }
-        Spacer(Modifier.height(Space.xs))
-        Text(
-            text = stringResource(R.string.tap_a_permission_to_open_its),
-            style = DaycapType.MonoCaption,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-
-        Spacer(Modifier.height(Space.lg))
-        SectionHeader(title = stringResource(R.string.strict_mode))
-        Spacer(Modifier.height(Space.xs))
-        DaycapCard {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconTile(icon = DaycapIcons.Lock)
-                Spacer(Modifier.width(Space.md))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.strict_mode),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Spacer(Modifier.height(Space.xs))
-                    Text(
-                        text = if (current.hasPin) {
-                            stringResource(R.string.full_screen_block_with_no_emergency)
-                        } else {
-                            stringResource(R.string.set_a_4_6_digit_pin)
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+        item(key = "appearance") {
+            // Appearance: System / Light / Dark
+            Spacer(Modifier.height(Space.lg))
+            DaycapCard {
+                Text(
+                    text = stringResource(R.string.appearance_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Spacer(Modifier.height(Space.sm))
+                val themeOptions = listOf(
+                    stringResource(R.string.theme_system),
+                    stringResource(R.string.theme_light),
+                    stringResource(R.string.theme_dark),
+                )
+                val selectedThemeIndex = when (current.themeMode) {
+                    ThemeMode.LIGHT -> 1
+                    ThemeMode.DARK -> 2
+                    else -> 0
                 }
-                Spacer(Modifier.width(Space.md))
-                Switch(
-                    checked = current.isStrictArmed,
-                    enabled = current.hasPin,
-                    modifier = Modifier.semantics { contentDescription = strictModeLabel },
-                    onCheckedChange = { checked ->
-                        if (checked) {
-                            showEnableStrict = true
-                        } else {
-                            showDisableStrict = true
-                        }
+                SegmentedControl(
+                    options = themeOptions,
+                    selectedIndex = selectedThemeIndex,
+                    icons = listOf(DaycapIcons.Auto, DaycapIcons.Sun, DaycapIcons.Moon),
+                    onSelect = { index ->
+                        viewModel.setThemeMode(
+                            when (index) {
+                                1 -> ThemeMode.LIGHT
+                                2 -> ThemeMode.DARK
+                                else -> ThemeMode.SYSTEM
+                            },
+                        )
                     },
-                    colors = SwitchDefaults.colors(
-                        checkedTrackColor = MaterialTheme.colorScheme.primary,
-                        checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
-                        uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant,
-                        uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        uncheckedBorderColor = DaycapTheme.extended.hairline,
-                    ),
                 )
             }
+        }
 
-            if (!current.hasPin) {
-                Spacer(Modifier.height(Space.md))
-                DaycapOutlinedButton(
-                    text = stringResource(R.string.set_pin),
-                    onClick = { showSetPin = true },
+        item(key = "permissions") {
+            Spacer(Modifier.height(Space.lg))
+            SectionHeader(title = stringResource(R.string.permissions_title))
+            Spacer(Modifier.height(Space.xs))
+            DaycapCard {
+                PermissionChecklist(
+                    permissions = permissions,
+                    onPermissionClick = { target: PermissionTarget ->
+                        context.startActivity(viewModel.settingsIntent(target))
+                    },
                 )
             }
+            Spacer(Modifier.height(Space.xs))
+            Text(
+                text = stringResource(R.string.tap_a_permission_to_open_its),
+                style = DaycapType.MonoCaption,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
 
-            if (current.isStrictArmed) {
-                Spacer(Modifier.height(Space.md))
-                HorizontalDivider(thickness = 1.dp, color = DaycapTheme.extended.hairline)
-                Spacer(Modifier.height(Space.md))
+        item(key = "strict") {
+            Spacer(Modifier.height(Space.lg))
+            SectionHeader(title = stringResource(R.string.strict_mode))
+            Spacer(Modifier.height(Space.xs))
+            DaycapCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconTile(icon = DaycapIcons.Lock)
+                    Spacer(Modifier.width(Space.md))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = stringResource(R.string.auto_return_home),
+                            text = stringResource(R.string.strict_mode),
                             style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.onSurface,
                         )
                         Spacer(Modifier.height(Space.xs))
                         Text(
-                            text = stringResource(R.string.send_blocked_apps_straight_home_instead),
+                            text = if (current.hasPin) {
+                                stringResource(R.string.full_screen_block_with_no_emergency)
+                            } else {
+                                stringResource(R.string.set_a_4_6_digit_pin)
+                            },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                     Spacer(Modifier.width(Space.md))
-                    val autoHomeLabel = stringResource(R.string.auto_return_home)
                     Switch(
-                        checked = current.strictAutoHome,
-                        onCheckedChange = { viewModel.setStrictAutoHome(it) },
-                        modifier = Modifier.semantics { contentDescription = autoHomeLabel },
+                        checked = current.isStrictArmed,
+                        enabled = current.hasPin,
+                        modifier = Modifier.semantics { contentDescription = strictModeLabel },
+                        onCheckedChange = { checked ->
+                            if (checked) {
+                                showEnableStrict = true
+                            } else {
+                                showDisableStrict = true
+                            }
+                        },
                         colors = SwitchDefaults.colors(
                             checkedTrackColor = MaterialTheme.colorScheme.primary,
                             checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
@@ -274,194 +239,248 @@ fun SettingsScreen(
                         ),
                     )
                 }
-            }
 
-            if (current.hasPin) {
-                Spacer(Modifier.height(Space.sm))
-                HorizontalDivider(thickness = 1.dp, color = DaycapTheme.extended.hairline)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(Space.xs),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    TextButton(onClick = { showChangePin = true }) {
-                        Text(stringResource(R.string.change_pin), style = DaycapType.MonoLabel)
-                    }
-                    if (!current.isStrictArmed) {
-                        TextButton(onClick = { showRemovePin = true }) {
+                if (!current.hasPin) {
+                    Spacer(Modifier.height(Space.md))
+                    DaycapOutlinedButton(
+                        text = stringResource(R.string.set_pin),
+                        onClick = { showSetPin = true },
+                    )
+                }
+
+                if (current.isStrictArmed) {
+                    Spacer(Modifier.height(Space.md))
+                    HorizontalDivider(thickness = 1.dp, color = DaycapTheme.extended.hairline)
+                    Spacer(Modifier.height(Space.md))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = stringResource(R.string.remove_pin),
-                                style = DaycapType.MonoLabel,
-                                color = DaycapTheme.extended.signal,
+                                text = stringResource(R.string.auto_return_home),
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            Spacer(Modifier.height(Space.xs))
+                            Text(
+                                text = stringResource(R.string.send_blocked_apps_straight_home_instead),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
+                        Spacer(Modifier.width(Space.md))
+                        val autoHomeLabel = stringResource(R.string.auto_return_home)
+                        Switch(
+                            checked = current.strictAutoHome,
+                            onCheckedChange = { viewModel.setStrictAutoHome(it) },
+                            modifier = Modifier.semantics { contentDescription = autoHomeLabel },
+                            colors = SwitchDefaults.colors(
+                                checkedTrackColor = MaterialTheme.colorScheme.primary,
+                                checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+                                uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant,
+                                uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                uncheckedBorderColor = DaycapTheme.extended.hairline,
+                            ),
+                        )
                     }
                 }
-                if (current.isStrictArmed) {
+
+                if (current.hasPin) {
+                    Spacer(Modifier.height(Space.sm))
+                    HorizontalDivider(thickness = 1.dp, color = DaycapTheme.extended.hairline)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(Space.xs),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        TextButton(onClick = { showChangePin = true }) {
+                            Text(stringResource(R.string.change_pin), style = DaycapType.MonoLabel)
+                        }
+                        if (!current.isStrictArmed) {
+                            TextButton(onClick = { showRemovePin = true }) {
+                                Text(
+                                    text = stringResource(R.string.remove_pin),
+                                    style = DaycapType.MonoLabel,
+                                    color = DaycapTheme.extended.signal,
+                                )
+                            }
+                        }
+                    }
+                    if (current.isStrictArmed) {
+                        Text(
+                            text = stringResource(R.string.turn_off_strict_mode_to_remove),
+                            style = DaycapType.MonoCaption,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Spacer(Modifier.height(Space.xs))
                     Text(
-                        text = stringResource(R.string.turn_off_strict_mode_to_remove),
+                        text = stringResource(R.string.forgot_pin_clear_daycap_s_app),
                         style = DaycapType.MonoCaption,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+            }
+        }
+
+        item(key = "service") {
+            Spacer(Modifier.height(Space.lg))
+            SectionHeader(title = stringResource(R.string.service_status))
+            Spacer(Modifier.height(Space.xs))
+            DaycapCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconTile(icon = DaycapIcons.Pulse)
+                    Spacer(Modifier.width(Space.md))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.blocking_service),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Spacer(Modifier.height(Space.xs))
+                        Text(
+                            text = if (diagnostics.serviceConnected) {
+                                stringResource(R.string.service_connected_sub)
+                            } else {
+                                stringResource(R.string.service_disconnected_sub)
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    StatusPill(
+                        text = if (diagnostics.serviceConnected) {
+                            stringResource(R.string.connected)
+                        } else {
+                            stringResource(R.string.not_connected)
+                        },
+                        tone = if (diagnostics.serviceConnected) StatusTone.POSITIVE else StatusTone.WARNING,
+                    )
+                }
+                if (diagnostics.blockedPackage != null) {
+                    Spacer(Modifier.height(Space.sm))
+                    HorizontalDivider(thickness = 1.dp, color = DaycapTheme.extended.hairline)
+                    Spacer(Modifier.height(Space.xs))
+                    DiagnosticRow(
+                        label = stringResource(R.string.active_block),
+                        value = diagnostics.blockedPackage?.let { pkg ->
+                            val mode = diagnostics.presentation?.name?.replace('_', ' ')?.lowercase()
+                            if (mode != null) stringResource(R.string.text, pkg, mode) else pkg
+                        } ?: stringResource(R.string.none),
+                    )
+                }
+                AnimatedVisibility(
+                    visible = showDiagnostics,
+                    enter = fadeIn(tween(180)) + expandVertically(tween(220)),
+                    exit = fadeOut(tween(120)) + shrinkVertically(tween(180)),
+                ) {
+                    Column {
+                    Spacer(Modifier.height(Space.sm))
+                    HorizontalDivider(thickness = 1.dp, color = DaycapTheme.extended.hairline)
+                    DiagnosticRow(
+                        label = stringResource(R.string.rules_loaded),
+                        value = diagnostics.rulesCount.toString(),
+                    )
+                    DiagnosticRow(
+                        label = stringResource(R.string.saved_rules),
+                        value = rules.size.toString(),
+                    )
+                    DiagnosticRow(
+                        label = stringResource(R.string.last_app_seen),
+                        value = diagnostics.lastForegroundPackage ?: "—",
+                    )
+                    DiagnosticRow(
+                        label = stringResource(R.string.last_decision),
+                        value = diagnostics.lastDecision ?: "—",
+                    )
+                    DiagnosticRow(
+                        label = stringResource(R.string.decision_time),
+                        value = diagnostics.lastDecisionAtMs?.let { DaycapFormat.formatClockTime(it) } ?: "—",
+                    )
+                    DiagnosticRow(
+                        label = stringResource(R.string.next_timer),
+                        value = diagnostics.nextBoundaryAtMs?.let { DaycapFormat.formatClockTime(it) } ?: "—",
+                    )
+                    DiagnosticRow(
+                        label = stringResource(R.string.block_overlay),
+                        value = diagnostics.activeOverlayPackage ?: stringResource(R.string.none),
+                    )
+                    }
+                }
+                Spacer(Modifier.height(Space.xs))
+                TextButton(
+                    onClick = { showDiagnostics = !showDiagnostics },
+                    contentPadding = PaddingValues(horizontal = 0.dp, vertical = 4.dp),
+                ) {
+                    Text(
+                        text = if (showDiagnostics) {
+                            stringResource(R.string.hide_technical_details)
+                        } else {
+                            stringResource(R.string.show_technical_details)
+                        },
+                        style = DaycapType.MonoLabel,
+                    )
+                }
+                if (diagnostics.degradedReasons.isNotEmpty()) {
+                    diagnostics.degradedReasons.forEach { reason ->
+                        Text(
+                            text = reason,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = DaycapTheme.extended.signal,
+                        )
+                        Spacer(Modifier.height(Space.xs))
+                    }
+                }
+            }
+        }
+
+        item(key = "data") {
+            Spacer(Modifier.height(Space.lg))
+            SectionHeader(title = stringResource(R.string.data_title))
+            Spacer(Modifier.height(Space.xs))
+            DaycapCard {
+                Text(
+                    text = stringResource(R.string.export_your_rules_and_60_days),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(Space.md))
+                DaycapOutlinedButton(
+                    text = stringResource(R.string.export_data),
+                    onClick = { exportLauncher.launch("daycap-export-${LocalDate.now()}.json") },
+                )
+            }
+        }
+
+        item(key = "updates") {
+            Spacer(Modifier.height(Space.lg))
+            SectionHeader(title = stringResource(R.string.updates_title))
+            Spacer(Modifier.height(Space.xs))
+            DaycapCard {
+                UpdateSection(viewModel)
+            }
+        }
+
+        item(key = "about") {
+            Spacer(Modifier.height(Space.lg))
+            SectionHeader(title = stringResource(R.string.about_title))
+            Spacer(Modifier.height(Space.xs))
+            DaycapCard {
+                Text(
+                    text = stringResource(R.string.daycap_version, BuildConfig.VERSION_NAME),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
                 Spacer(Modifier.height(Space.xs))
                 Text(
-                    text = stringResource(R.string.forgot_pin_clear_daycap_s_app),
-                    style = DaycapType.MonoCaption,
+                    text = stringResource(R.string.daycap_runs_entirely_on_this_phone),
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
 
-        Spacer(Modifier.height(Space.lg))
-        SectionHeader(title = stringResource(R.string.service_status))
-        Spacer(Modifier.height(Space.xs))
-        DaycapCard {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconTile(icon = DaycapIcons.Pulse)
-                Spacer(Modifier.width(Space.md))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.blocking_service),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Spacer(Modifier.height(Space.xs))
-                    Text(
-                        text = if (diagnostics.serviceConnected) {
-                            stringResource(R.string.service_connected_sub)
-                        } else {
-                            stringResource(R.string.service_disconnected_sub)
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                StatusPill(
-                    text = if (diagnostics.serviceConnected) {
-                        stringResource(R.string.connected)
-                    } else {
-                        stringResource(R.string.not_connected)
-                    },
-                    tone = if (diagnostics.serviceConnected) StatusTone.POSITIVE else StatusTone.WARNING,
-                )
-            }
-            if (diagnostics.blockedPackage != null) {
-                Spacer(Modifier.height(Space.sm))
-                HorizontalDivider(thickness = 1.dp, color = DaycapTheme.extended.hairline)
-                Spacer(Modifier.height(Space.xs))
-                DiagnosticRow(
-                    label = stringResource(R.string.active_block),
-                    value = diagnostics.blockedPackage?.let { pkg ->
-                        val mode = diagnostics.presentation?.name?.replace('_', ' ')?.lowercase()
-                        if (mode != null) stringResource(R.string.text, pkg, mode) else pkg
-                    } ?: stringResource(R.string.none),
-                )
-            }
-            AnimatedVisibility(
-                visible = showDiagnostics,
-                enter = fadeIn(tween(180)) + expandVertically(tween(220)),
-                exit = fadeOut(tween(120)) + shrinkVertically(tween(180)),
-            ) {
-                Column {
-                Spacer(Modifier.height(Space.sm))
-                HorizontalDivider(thickness = 1.dp, color = DaycapTheme.extended.hairline)
-                DiagnosticRow(
-                    label = stringResource(R.string.rules_loaded),
-                    value = diagnostics.rulesCount.toString(),
-                )
-                DiagnosticRow(
-                    label = stringResource(R.string.saved_rules),
-                    value = rules.size.toString(),
-                )
-                DiagnosticRow(
-                    label = stringResource(R.string.last_app_seen),
-                    value = diagnostics.lastForegroundPackage ?: "—",
-                )
-                DiagnosticRow(
-                    label = stringResource(R.string.last_decision),
-                    value = diagnostics.lastDecision ?: "—",
-                )
-                DiagnosticRow(
-                    label = stringResource(R.string.decision_time),
-                    value = diagnostics.lastDecisionAtMs?.let { DaycapFormat.formatClockTime(it) } ?: "—",
-                )
-                DiagnosticRow(
-                    label = stringResource(R.string.next_timer),
-                    value = diagnostics.nextBoundaryAtMs?.let { DaycapFormat.formatClockTime(it) } ?: "—",
-                )
-                DiagnosticRow(
-                    label = stringResource(R.string.block_overlay),
-                    value = diagnostics.activeOverlayPackage ?: stringResource(R.string.none),
-                )
-                }
-            }
-            Spacer(Modifier.height(Space.xs))
-            TextButton(
-                onClick = { showDiagnostics = !showDiagnostics },
-                contentPadding = PaddingValues(horizontal = 0.dp, vertical = 4.dp),
-            ) {
-                Text(
-                    text = if (showDiagnostics) {
-                        stringResource(R.string.hide_technical_details)
-                    } else {
-                        stringResource(R.string.show_technical_details)
-                    },
-                    style = DaycapType.MonoLabel,
-                )
-            }
-            if (diagnostics.degradedReasons.isNotEmpty()) {
-                diagnostics.degradedReasons.forEach { reason ->
-                    Text(
-                        text = reason,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = DaycapTheme.extended.signal,
-                    )
-                    Spacer(Modifier.height(Space.xs))
-                }
-            }
+        item(key = "footer") {
+            Spacer(Modifier.height(Space.xxl))
         }
-
-        Spacer(Modifier.height(Space.lg))
-        SectionHeader(title = stringResource(R.string.data_title))
-        Spacer(Modifier.height(Space.xs))
-        DaycapCard {
-            Text(
-                text = stringResource(R.string.export_your_rules_and_60_days),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.height(Space.md))
-            DaycapOutlinedButton(
-                text = stringResource(R.string.export_data),
-                onClick = { exportLauncher.launch("daycap-export-${LocalDate.now()}.json") },
-            )
-        }
-
-        Spacer(Modifier.height(Space.lg))
-        SectionHeader(title = stringResource(R.string.updates_title))
-        Spacer(Modifier.height(Space.xs))
-        DaycapCard {
-            UpdateSection(viewModel)
-        }
-
-        Spacer(Modifier.height(Space.lg))
-        SectionHeader(title = stringResource(R.string.about_title))
-        Spacer(Modifier.height(Space.xs))
-        DaycapCard {
-            Text(
-                text = stringResource(R.string.daycap_version, BuildConfig.VERSION_NAME),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Spacer(Modifier.height(Space.xs))
-            Text(
-                text = stringResource(R.string.daycap_runs_entirely_on_this_phone),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        Spacer(Modifier.height(Space.xxl))
     }
 
     if (showSetPin) {

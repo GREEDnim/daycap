@@ -31,9 +31,10 @@ class MainActivity : ComponentActivity() {
         // had time to finish. Android 12+ dismisses splash as soon as the first
         // frame is drawn, ignoring windowSplashScreenAnimationDuration, so the
         // minimum hold is enforced here to avoid cutting the animation short.
+        val holdForIntro = savedInstanceState == null
         splashScreen.setKeepOnScreenCondition {
             viewModel.settings.value == null ||
-                SystemClock.uptimeMillis() - splashStartMs < SPLASH_MIN_DURATION_MS
+                (holdForIntro && SystemClock.uptimeMillis() - splashStartMs < SPLASH_MIN_DURATION_MS)
         }
         enableEdgeToEdge()
         viewModel.handleIntent(intent)
@@ -80,7 +81,7 @@ class MainActivity : ComponentActivity() {
     companion object {
         const val ACTION_ADD_RULE = "dev.greednim.daycap.action.ADD_RULE"
 
-        /** Matches the splash AVD length (~1020ms) plus a short settle beat. */
-        private const val SPLASH_MIN_DURATION_MS = 1050L
+        /** Matches the splash AVD length (~720ms) plus a short settle beat. */
+        private const val SPLASH_MIN_DURATION_MS = 740L
     }
 }

@@ -78,7 +78,6 @@ fun AppInsightsScreen(
     val appName = data?.appLabels?.get(packageName) ?: rule?.appName ?: packageName
     val context = LocalContext.current
 
-    LaunchedEffect(Unit) { viewModel.refreshInsights(force = false) }
 
     Column(
         modifier = modifier

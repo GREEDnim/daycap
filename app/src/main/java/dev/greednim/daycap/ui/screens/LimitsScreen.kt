@@ -44,8 +44,6 @@ fun LimitsScreen(
     val passesToday by viewModel.todayPasses.collectAsStateWithLifecycle()
     val protection by viewModel.protection.collectAsStateWithLifecycle()
 
-    LaunchedEffect(Unit) { viewModel.refreshToday() }
-
     val usageMap = usage?.usageByPackage.orEmpty()
     val sortedRules = remember(rules) {
         rules.sortedWith(

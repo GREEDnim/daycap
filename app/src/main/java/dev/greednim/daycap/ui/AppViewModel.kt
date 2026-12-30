@@ -156,7 +156,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         _permissions.value = status
         syncMonitor(status)
         refreshToday()
-        refreshInsights()
+        // force=false uses the 30s debounce so re-opening the app doesn't kick
+        // off a 60-day UsageStats rescan on every resume.
+        refreshInsights(force = false)
         container.updateManager.maybeCheckForUpdates()
     }
 
@@ -529,16 +531,22 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private suspend fun refreshTodayInternal(profileId: String, day: LocalDate, now: Long) {
-        val usage = container.usageStatsRepository.refreshDayUsage(profileId, day, now)
         val excludedPackages = withContext(Dispatchers.Default) {
             container.installedAppsCatalog.nonBlockablePackages()
         }
+        // One UsageEvents pass yields both per-app totals and the hourly ribbon.
+        val usage = container.usageStatsRepository.refreshDayUsage(
+            profileId = profileId,
+            day = day,
+            nowMs = now,
+            hourlyExclusions = excludedPackages,
+        )
         val displayUsage = usage.copy(
             usageByPackage = UsageFilter.visibleUsage(usage.usageByPackage, excludedPackages),
         )
         val passes = container.passRepository.passesForDay(profileId, day)
         _todayUsage.value = displayUsage
-        _todayHourly.value = container.usageStatsRepository.refreshHourlyUsage(day, now, excludedPackages)
+        _todayHourly.value = usage.hourlyMs
         _todayPasses.value = passes
         val permissions = container.permissionChecker.status()
         _permissions.value = permissions

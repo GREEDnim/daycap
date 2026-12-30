@@ -1,5 +1,9 @@
 package dev.greednim.daycap.ui.screens
 
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.animation.core.tween
@@ -101,11 +105,6 @@ fun TodayScreen(
     val context = LocalContext.current
     val expandedWidth = LocalConfiguration.current.screenWidthDp >= 600
     val currentSettings = settings ?: return
-
-    LaunchedEffect(Unit) {
-        viewModel.refreshToday()
-        viewModel.refreshInsights(force = false)
-    }
 
     val streak = remember(insights) {
         insights?.let { data ->
@@ -625,38 +624,47 @@ private fun HourRibbon(
     enabled: Boolean,
 ) {
     val maxMs = if (enabled) hours.maxOrNull() ?: 0L else 0L
-    Row(
+    // Animated values are read inside the Canvas draw scope so spring updates
+    // only invalidate drawing, never recompose the 24 bars each frame.
+    val fractions = (0 until 24).map { hour ->
+        val value = hours.getOrElse(hour) { 0L }
+        val target = if (maxMs > 0L) (value.toFloat() / maxMs.toFloat()).coerceIn(0f, 1f) else 0f
+        animateFloatAsState(
+            targetValue = target,
+            animationSpec = spring(dampingRatio = 0.9f, stiffness = 260f),
+            label = "ribbonBar$hour",
+        )
+    }
+    val dotOn = DaycapTheme.extended.dotOn
+    val signal = DaycapTheme.extended.signal
+    Canvas(
         modifier = Modifier
             .fillMaxWidth()
             .height(34.dp),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
-        verticalAlignment = Alignment.Bottom,
     ) {
+        val gap = 2.dp.toPx()
+        val barWidth = ((size.width - gap * 23f) / 24f).coerceAtLeast(1f)
+        val corner = CornerRadius(3.dp.toPx(), 3.dp.toPx())
+        val minHeight = 3.dp.toPx()
         for (hour in 0 until 24) {
-            val value = hours.getOrElse(hour) { 0L }
-            val targetFraction = if (maxMs > 0L) (value.toFloat() / maxMs.toFloat()).coerceIn(0f, 1f) else 0f
-            val fraction by animateFloatAsState(
-                targetValue = targetFraction,
-                animationSpec = spring(dampingRatio = 0.9f, stiffness = 260f),
-                label = "ribbonBar$hour",
-            )
+            val fraction = fractions[hour].value
             val isNow = hour == currentHour
-            val barHeight = when {
-                fraction <= 0f -> 3.dp
-                else -> maxOf(4f, fraction * 34f).dp
-            }
             val color = when {
-                fraction <= 0f -> DaycapTheme.extended.dotOn.copy(alpha = 0.24f)
-                isNow -> DaycapTheme.extended.signal
-                fraction < 0.3f -> DaycapTheme.extended.dotOn.copy(alpha = 0.45f)
-                else -> DaycapTheme.extended.dotOn
+                fraction <= 0f -> dotOn.copy(alpha = 0.24f)
+                isNow -> signal
+                fraction < 0.3f -> dotOn.copy(alpha = 0.45f)
+                else -> dotOn
             }
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .height(barHeight)
-                    .clip(RoundedCornerShape(3.dp))
-                    .background(color),
+            val barHeight = if (fraction <= 0f) {
+                minHeight
+            } else {
+                maxOf(4.dp.toPx(), fraction * size.height)
+            }
+            drawRoundRect(
+                color = color,
+                topLeft = Offset(hour * (barWidth + gap), size.height - barHeight),
+                size = Size(barWidth, barHeight),
+                cornerRadius = corner,
             )
         }
     }
@@ -664,23 +672,30 @@ private fun HourRibbon(
 
 @Composable
 private fun HourSparkline(bars: List<Float>) {
-    Row(
-        modifier = Modifier.height(12.dp),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
-        verticalAlignment = Alignment.Bottom,
+    val fractions = bars.map { target ->
+        animateFloatAsState(
+            targetValue = target,
+            animationSpec = spring(dampingRatio = 0.9f, stiffness = 300f),
+            label = "sparkBar",
+        )
+    }
+    val color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f)
+    val widthDp = bars.size * 4 + (bars.size - 1).coerceAtLeast(0) * 2
+    Canvas(
+        modifier = Modifier
+            .width(widthDp.dp)
+            .height(12.dp),
     ) {
-        bars.forEach { target ->
-            val fraction by animateFloatAsState(
-                targetValue = target,
-                animationSpec = spring(dampingRatio = 0.9f, stiffness = 300f),
-                label = "sparkBar",
-            )
-            Box(
-                modifier = Modifier
-                    .width(4.dp)
-                    .height(maxOf(3f, fraction * 12f).dp)
-                    .clip(RoundedCornerShape(1.5.dp))
-                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f)),
+        val barWidth = 4.dp.toPx()
+        val gap = 2.dp.toPx()
+        val corner = CornerRadius(1.5.dp.toPx(), 1.5.dp.toPx())
+        fractions.forEachIndexed { index, state ->
+            val barHeight = maxOf(3.dp.toPx(), state.value * size.height)
+            drawRoundRect(
+                color = color,
+                topLeft = Offset(index * (barWidth + gap), size.height - barHeight),
+                size = Size(barWidth, barHeight),
+                cornerRadius = corner,
             )
         }
     }

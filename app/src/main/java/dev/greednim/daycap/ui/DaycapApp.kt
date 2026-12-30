@@ -224,28 +224,28 @@ private fun MainShell(viewModel: AppViewModel) {
                 val topLevelSwitch = initialState.destination.route in TOP_LEVEL_ROUTES &&
                     targetState.destination.route in TOP_LEVEL_ROUTES
                 if (topLevelSwitch) {
-                    fadeIn(tween(190))
+                    EnterTransition.None
                 } else {
-                    fadeIn(tween(200)) + slideInHorizontally(tween(220)) { width -> width / 14 }
+                    fadeIn(tween(180)) + slideInHorizontally(tween(200)) { width -> width / 14 }
                 }
             },
             exitTransition = {
                 val topLevelSwitch = initialState.destination.route in TOP_LEVEL_ROUTES &&
                     targetState.destination.route in TOP_LEVEL_ROUTES
-                if (topLevelSwitch) fadeOut(tween(130)) else fadeOut(tween(120))
+                if (topLevelSwitch) ExitTransition.None else fadeOut(tween(110))
             },
             popEnterTransition = {
                 val topLevelSwitch = initialState.destination.route in TOP_LEVEL_ROUTES &&
                     targetState.destination.route in TOP_LEVEL_ROUTES
-                if (topLevelSwitch) fadeIn(tween(190)) else fadeIn(tween(200))
+                if (topLevelSwitch) EnterTransition.None else fadeIn(tween(180))
             },
             popExitTransition = {
                 val topLevelSwitch = initialState.destination.route in TOP_LEVEL_ROUTES &&
                     targetState.destination.route in TOP_LEVEL_ROUTES
                 if (topLevelSwitch) {
-                    fadeOut(tween(130))
+                    ExitTransition.None
                 } else {
-                    fadeOut(tween(140)) + slideOutHorizontally(tween(160)) { width -> width / 14 }
+                    fadeOut(tween(130)) + slideOutHorizontally(tween(150)) { width -> width / 14 }
                 }
             },
             modifier = Modifier
@@ -368,7 +368,7 @@ private fun SignalNavBar(
                 // One shared pill glides between fixed slots; nothing resizes.
                 val pillX by animateDpAsState(
                     targetValue = targetX,
-                    animationSpec = spring(dampingRatio = 0.84f, stiffness = 420f),
+                    animationSpec = spring(dampingRatio = 0.86f, stiffness = 540f),
                     label = "dockPillX",
                 )
                 Box(

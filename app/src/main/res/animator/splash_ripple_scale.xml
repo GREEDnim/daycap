@@ -6,15 +6,15 @@
         android:valueFrom="0.55"
         android:valueTo="1.95"
         android:valueType="floatType"
-        android:startOffset="640"
-        android:duration="380"
+        android:startOffset="480"
+        android:duration="240"
         android:interpolator="@android:interpolator/decelerate_quad" />
     <objectAnimator
         android:propertyName="scaleY"
         android:valueFrom="0.55"
         android:valueTo="1.95"
         android:valueType="floatType"
-        android:startOffset="640"
-        android:duration="380"
+        android:startOffset="480"
+        android:duration="240"
         android:interpolator="@android:interpolator/decelerate_quad" />
 </set>
