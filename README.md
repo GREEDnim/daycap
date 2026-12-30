@@ -7,7 +7,7 @@ A calm, native Android app that enforces per-app daily limits and quiet-hour sch
 | Today | Insights |
 |---|---|
 | ![Today](docs/screenshots/today.png) | ![Insights](docs/screenshots/insights.png) |
-| **Onboarding** | **Normal block overlay** |
+| **Onboarding** | **Normal block** |
 | ![Onboarding](docs/screenshots/onboarding-welcome.png) | ![Block overlay](docs/screenshots/block-overlay.png) |
 | **Strict block screen** | **Settings** |
 | ![Strict block screen](docs/screenshots/block-strict.png) | ![Settings](docs/screenshots/settings.png) |
@@ -18,7 +18,7 @@ More captures: [`docs/screenshots/`](docs/screenshots) — including [Settings: 
 
 - **Daily limits** — per-app minute budget, reset at local midnight. Rule cards show minutes **remaining** (and minutes over when exceeded). New rules start counting from now by default, so earlier usage today is ignored until midnight; toggle the switch in the rule editor to count today's full usage instead.
 - **Quiet hours** — 15-minute steps, day selector, overnight windows; schedules are never bypassed by a pass.
-- **Instant block** — normal mode shows a block screen over the app and sends it Home so it stops playing in the background; the block stays pinned until you dismiss it or the block expires. A foreground service checks the foreground app about once a second only while the screen is on and unlocked, with one ongoing notification.
+- **Instant block** — normal mode opens a full-screen block over the app (its own task, excluded from Recents). Leaving via Home/Recents works normally, and reopening the app blocks again every time. Go home and Use 5-minute pass live on the block screen. A foreground service checks the foreground app about once a second only while the screen is on and unlocked, with one ongoing notification.
 - **Emergency pass** — one 5-minute extension per day across all apps (daily limits only); the rule card shows a live `PASS m:ss` countdown while it is active.
 - **Strict mode** — optional 4–6 digit PIN, native `BlockActivity` hard block, pass hidden and cleared, optional auto-return Home; rule changes require the PIN.
 - **Today** — protection state first, then time tracked with the 24-cell day matrix, compact stats, and a concise limits summary that opens the Limits tab.
@@ -75,7 +75,7 @@ Foreground monitor service (UsageStats poll ~1s while screen on/unlocked)
   → RuleEngine.evaluate(package, usage, now, activePass)
       Allow        → no block
       BlockLimit / BlockSchedule
-                   → normal: show block overlay, send blocked app Home, pin overlay
+                   → normal: launch full-screen BlockActivity
                    → strict: launch BlockActivity (or auto-Home)
   → arm one exact Handler timer for the next boundary:
       remaining allowance, schedule start/end, midnight, or pass expiry
@@ -83,7 +83,7 @@ Foreground monitor service (UsageStats poll ~1s while screen on/unlocked)
 
 - **One foreground service, no Accessibility.** A `specialUse` foreground service polls `UsageStatsManager` once per second only while the screen is interactive and unlocked; it stops on screen off/Doze and pauses entirely when no rule has an active daily limit or enabled quiet-hours schedule. One silent ongoing notification stays while the service is connected. Exact one-shot timers still handle limits, schedules, midnight, and pass expiry. No wake locks, no network.
 - **Live usage** — `UsageStatsManager` provides the baseline; locally tracked foreground sessions from the poller make limit enforcement accurate despite UsageStats write lag. Only overlay time that actually overlaps the blocked app's foreground is subtracted from usage; with auto-Home the overlay sits above the launcher, so it no longer erodes the blocked app's counted usage.
-- **Normal mode block** — an application overlay (`TYPE_APPLICATION_OVERLAY`, inflated once from `view_block_overlay.xml`) is shown, the blocked app is sent Home so media stops, and the overlay remains pinned above Home until **Go home** or **Use 5-min pass**. The pass closes the overlay and relaunches the app. A pass never bypasses quiet hours.
+- **Normal mode block** — a full-screen `BlockActivity` (inflated once from `view_block_overlay.xml`) is shown over the blocked app. **Go home** returns Home; **Use 5-min pass** grants the pass and relaunches the app. Pressing Home/Recents just hides the block screen (Recents stays usable); reopening the app blocks again. A pass never bypasses quiet hours.
 - **Strict mode block** — `BlockActivity` is a native XML full-screen activity in its own excluded task; Back and **Go home** return Home. Enabling strict mode clears active passes; changing rules requires the PIN. Optional **Auto-return Home** calls Home immediately instead of showing the block screen.
 - **Persistence** — Room over SQLite (`profiles`, `rules`, `schedules`, `usage_daily`, `overlay_intervals`, `daily_limit_snapshots`, `emergency_passes`) and DataStore Preferences (settings + PBKDF2 PIN hash). No network code.
 - **Design** — Signal Dot system: near-black / off-white surfaces with one signal red reserved for over-limit, danger, and broken protection; Space Grotesk for UI, IBM Plex Mono with tabular figures for data; the 24-cell time matrix is the signature move; rectilinear 2–10dp shapes; navigation bar on compact widths, navigation rail at ≥600dp. Details in [`DESIGN.md`](DESIGN.md), product truth in [`PRODUCT.md`](PRODUCT.md), review notes in [`docs/design-review.md`](docs/design-review.md), and comps in [`docs/design/`](docs/design/).
@@ -108,7 +108,7 @@ app/src/main/
     AppContainer.kt            # hand-rolled dependency container
     data/                      # Room, DataStore, repositories, usage + session tracking
     domain/                    # RuleEngine, schedules, boundary scheduler, streaks (pure Kotlin)
-    enforcement/               # foreground polling service, OverlayController, BlockCoordinator, BlockActivity
+    enforcement/               # foreground polling service, BlockCoordinator, BlockActivity
     platform/                  # InstalledAppsCatalog (launchable apps, non-blockable set)
     ui/                        # Signal Dot theme, components, screens, ViewModel
   res/

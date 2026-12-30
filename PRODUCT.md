@@ -18,7 +18,7 @@ Opens Daycap to check whether protection is working, see how much of a limit is 
 One `specialUse` foreground service polls `UsageStatsManager` about once per second only while the screen is on and unlocked, plus exact one-shot timers for boundaries. No Accessibility permission, no wake locks, no network permission; one silent ongoing notification.
 
 ## Constraints (locked)
-- Native Kotlin + Jetpack Compose app UI; XML Views for `TYPE_APPLICATION_OVERLAY` and strict `BlockActivity`.
+- Native Kotlin + Jetpack Compose app UI; XML Views for the full-screen `BlockActivity` (normal and strict).
 - Compose BOM `2025.06.01` → `material3 1.3.2` at time of redesign; dependency upgrades are separate, explicit work.
 - Both Compose and XML block UI share `res/values/colors.xml` via `ui/theme/Theme.kt` — any palette change must update both.
 - Material 3 governs navigation, components, insets, touch targets (48dp), and system Back; brand expresses through color roles, type scale, shape, and motion.
@@ -34,7 +34,7 @@ One `specialUse` foreground service polls `UsageStatsManager` about once per sec
 - Limits (rule list, add app)
 - Insights (7/30-day toggle, chart, streak dots, app breakdown)
 - Settings (permissions, strict mode, PIN, diagnostics)
-- Block overlay (normal) / `BlockActivity` (strict)
+- `BlockActivity` (normal + strict)
 - Onboarding, AppPicker, RuleEditor, AppInsights, Rule/Schedule editor
 
 ## Design sources in this project

@@ -29,8 +29,8 @@ import kotlinx.coroutines.sync.withLock
  * Enforcement state machine owned by [DaycapMonitorService].
  *
  * Serializes foreground, rule/settings, timer, screen, and button events with
- * one mutex, evaluates the pure [RuleEngine], presents either the normal
- * blocking overlay or strict BlockActivity/auto-Home, and arms a single
+ * one mutex, evaluates the pure [RuleEngine], presents the full-screen
+ * [BlockActivity] (normal or strict) or auto-returns Home, and arms a single
  * exact Handler timer for the next decision boundary.
  */
 class BlockCoordinator(
@@ -40,7 +40,6 @@ class BlockCoordinator(
     private val overlayIntervalRepository: OverlayIntervalRepository,
     private val sessionTracker: SessionTracker,
     private val ruleEngine: RuleEngine,
-    private val overlayController: OverlayController,
     private val permissionChecker: PermissionChecker,
     private val diagnostics: Diagnostics,
     private val performHomeAction: () -> Boolean,
@@ -64,9 +63,8 @@ class BlockCoordinator(
     private var blockedDecision: BlockDecision? = null
     private var presentation: BlockPresentation? = null
     private var currentContent: BlockContent? = null
-    private var overlayIntervalId: Long? = null
-    private var strictActivityActive = false
-    private var overlayPinned = false
+    private var blockIntervalId: Long? = null
+    private var blockActivityActive = false
     private var screenOff = false
     private var lastKnownForegroundPackage: String? = null
     private var destroyed = false
@@ -87,7 +85,7 @@ class BlockCoordinator(
         this.settings = initialSettings
         this.lastHandledDay = null
         screenOff = false
-        overlayPinned = false
+        blockActivityActive = false
         lastKnownForegroundPackage = null
         diagnostics.serviceConnected(profileId)
         diagnostics.rulesCount(initialRules.size)
@@ -96,7 +94,7 @@ class BlockCoordinator(
             // Strict mode never allows a pass to survive.
             passRepository.clearActivePasses(profileId, nowMs)
         } else {
-            clearStrictDegradedReasons()
+            clearDegradedReasons()
         }
     }
 
@@ -113,10 +111,9 @@ class BlockCoordinator(
         settings = newSettings
         if (profile == null) return@withLock
         if (newSettings.isStrictArmed) {
-            // Enabling strict mode clears any active pass; harmless on repeat updates.
             passRepository.clearActivePasses(profile, nowMs)
         } else {
-            clearStrictDegradedReasons()
+            clearDegradedReasons()
         }
         evaluateCurrentLocked(nowMs)
     }
@@ -124,8 +121,6 @@ class BlockCoordinator(
     suspend fun onForeground(packageName: String, nowMs: Long = clock()) = mutex.withLock {
         if (destroyed || profileId == null) return@withLock
         if (screenOff) {
-            // A window event can only reach us while interactive and unlocked,
-            // so self-heal if USER_PRESENT was missed or raced with keyguard.
             if (!isInteractiveAndUnlocked()) return@withLock
             screenOff = false
             sessionTracker.onScreenOnOrUnlock(nowMs)
@@ -135,7 +130,7 @@ class BlockCoordinator(
         diagnostics.foreground(packageName, nowMs)
         sessionTracker.onForeground(packageName, nowMs)
         // Always evaluate, even when the foreground package is unchanged:
-        // strict BlockActivity can finish and reveal the same blocked app again.
+        // BlockActivity can finish and reveal the same blocked app again.
         evaluateLocked(packageName, nowMs)
     }
 
@@ -155,9 +150,6 @@ class BlockCoordinator(
         screenOff = false
         sessionTracker.onScreenOnOrUnlock(nowMs)
         ensureDayStateLocked(nowMs)
-        // UsageStats may not emit a fresh ACTIVITY_RESUMED when unlocking back
-        // into the already-top activity, so fall back to the last foreground
-        // app observed by the foreground poller before lock.
         val packageName = lastForegroundProvider() ?: lastKnownForegroundPackage
         if (packageName != null) {
             lastKnownForegroundPackage = packageName
@@ -169,17 +161,31 @@ class BlockCoordinator(
         }
     }
 
-    suspend fun onGoHome(nowMs: Long = clock()) = mutex.withLock {
+    /** The block screen went to the background (system Home/Recents), not finished. */
+    suspend fun onBlockHidden(nowMs: Long = clock()) = mutex.withLock {
         if (destroyed) return@withLock
-        cancelTimerLocked()
-        clearBlockUiLocked(nowMs, resumeSession = false)
-        if (performHomeAction()) {
-            sessionTracker.clearForeground(nowMs)
-            lastKnownForegroundPackage = null
-        } else {
-            // Home failed; make sure the blocked app is covered again.
-            evaluateCurrentLocked(nowMs)
-        }
+        blockActivityActive = false
+        closeBlockIntervalLocked(nowMs)
+        val hadBlock = blockedPackage != null || presentation != null || currentContent != null
+        blockedPackage = null
+        blockedDecision = null
+        presentation = null
+        currentContent = null
+        if (hadBlock) diagnostics.blockCleared()
+    }
+
+    /** The block screen was dismissed via Go home or Back. */
+    suspend fun onBlockActivityFinished(nowMs: Long = clock()) = mutex.withLock {
+        if (destroyed) return@withLock
+        blockActivityActive = false
+        closeBlockIntervalLocked(nowMs)
+        val hadBlock = blockedPackage != null || presentation != null || currentContent != null
+        blockedPackage = null
+        blockedDecision = null
+        presentation = null
+        currentContent = null
+        if (hadBlock) diagnostics.blockCleared()
+        sessionTracker.clearForeground(nowMs)
     }
 
     suspend fun onUsePass(nowMs: Long = clock()) = mutex.withLock {
@@ -187,21 +193,15 @@ class BlockCoordinator(
         val profile = profileId ?: return@withLock
         val packageName = blockedPackage ?: return@withLock
         if (blockedDecision !is BlockDecision.BlockLimit) return@withLock
-        if (settings.isStrictArmed || !overlayController.isShowing) {
+        if (settings.isStrictArmed) {
             evaluateLocked(packageName, nowMs)
             return@withLock
         }
         // grantPass returns null when today's pass for this app was already used;
         // re-evaluating either unblocks (pass active) or hides the exhausted button.
         passRepository.grantPass(profile, packageName, nowMs)
-        val wasPinned = overlayPinned
-        clearBlockUiLocked(nowMs, resumeSession = false)
-        if (wasPinned) {
-            // The block screen sent the app Home; bring it back for the pass.
-            launchBlockedApp(packageName)
-        } else {
-            evaluateLocked(packageName, nowMs)
-        }
+        clearBlockUiLocked(nowMs, resumeSession = true)
+        launchBlockedApp(packageName)
     }
 
     private suspend fun onBoundary(generation: Int, nowMs: Long = clock()) {
@@ -214,11 +214,7 @@ class BlockCoordinator(
     private suspend fun evaluateCurrentLocked(nowMs: Long) {
         if (destroyed || screenOff || profileId == null) return
         ensureDayStateLocked(nowMs)
-        val packageName = if (overlayPinned && blockedPackage != null) {
-            blockedPackage
-        } else {
-            sessionTracker.currentForegroundPackage()
-        }
+        val packageName = sessionTracker.currentForegroundPackage()
         if (packageName == null) {
             clearBlockUiLocked(nowMs, resumeSession = false)
             scheduleMidnightOnlyLocked(nowMs)
@@ -255,33 +251,6 @@ class BlockCoordinator(
         diagnostics.decision(decision, packageName, nowMs)
 
         if (decision is BlockDecision.Allow) {
-            if (overlayPinned && overlayController.isShowing && packageName != blockedPackage) {
-                // The blocked app was minimized to Home, so foreground events
-                // now come from the launcher/other apps. Keep the block screen
-                // pinned until the user dismisses it or the block expires.
-                sessionTracker.pauseForBlock(nowMs)
-                val pinned = blockedPackage
-                if (pinned != null) {
-                    val pinnedRule = rules.firstOrNull {
-                        it.packageName == pinned && it.enabled && it.deletedAtEpochMs == null
-                    }
-                    val pinnedRawUsage = sessionTracker.usageForPackage(pinned, nowMs)
-                    val pinnedUsage = if (pinnedRule != null) {
-                        UsageBaseline.countedUsageMs(pinnedRule, pinnedRawUsage, nowMs, zoneId())
-                    } else {
-                        pinnedRawUsage
-                    }
-                    val pinnedPass = if (pinnedRule != null) {
-                        passRepository.activePass(profile, pinned, nowMs)
-                    } else {
-                        null
-                    }
-                    scheduleNextBoundaryLocked(pinned, pinnedRule, pinnedUsage, pinnedPass, nowMs)
-                } else {
-                    scheduleMidnightOnlyLocked(nowMs)
-                }
-                return
-            }
             clearBlockUiLocked(nowMs, resumeSession = true)
         } else {
             val today = TimeMath.localDateAt(nowMs, zoneId())
@@ -305,147 +274,76 @@ class BlockCoordinator(
                 strict = false,
                 passAvailable = passAvailable,
             )
-            showNormalOverlayLocked(decision, content, nowMs)
+            presentBlockActivityLocked(decision, content, BlockPresentation.NORMAL_BLOCK_ACTIVITY, nowMs)
             return
         }
 
         val blockedPkg = packageNameOf(decision)
         if (settings.strictAutoHome) {
-            dismissStrictActivityLockedIfActive()
-            hideOverlayLocked(nowMs)
+            dismissBlockActivityLockedIfActive()
             sessionTracker.pauseForBlock(nowMs)
             blockedPackage = blockedPkg
             blockedDecision = decision
             currentContent = null
             presentation = BlockPresentation.STRICT_AUTO_HOME
             diagnostics.blockShown(blockedPkg, BlockPresentation.STRICT_AUTO_HOME)
-            diagnostics.removeDegraded(DEGRADED_STRICT_OVERLAY_MISSING)
-            diagnostics.removeDegraded(DEGRADED_STRICT_LAUNCH_FAILED)
+            clearDegradedReasons()
             if (performHomeAction()) {
                 sessionTracker.clearForeground(nowMs)
                 lastKnownForegroundPackage = null
                 diagnostics.removeDegraded(DEGRADED_AUTO_HOME_FAILED)
             } else {
                 diagnostics.addDegraded(DEGRADED_AUTO_HOME_FAILED)
-                showStrictOverlayFallbackLocked(decision, nowMs)
+                presentBlockActivityLocked(
+                    decision,
+                    BlockContentFactory.create(context, decision, strict = true, passAvailable = false),
+                    BlockPresentation.STRICT_BLOCK_ACTIVITY,
+                    nowMs,
+                )
             }
             return
         }
 
-        val content = BlockContentFactory.create(
-            context = context,
-            decision = decision,
-            strict = true,
-            passAvailable = false,
+        presentBlockActivityLocked(
+            decision,
+            BlockContentFactory.create(context, decision, strict = true, passAvailable = false),
+            BlockPresentation.STRICT_BLOCK_ACTIVITY,
+            nowMs,
         )
-        hideOverlayLocked(nowMs)
-        sessionTracker.pauseForBlock(nowMs)
-        blockedPackage = blockedPkg
-        blockedDecision = decision
-        val overlayPermissionGranted = permissionChecker.status().overlayGranted
-        if (overlayPermissionGranted && launchBlockActivity(content)) {
-            strictActivityActive = true
-            currentContent = content
-            presentation = BlockPresentation.STRICT_BLOCK_ACTIVITY
-            diagnostics.blockShown(blockedPkg, BlockPresentation.STRICT_BLOCK_ACTIVITY)
-            clearStrictDegradedReasons()
-            return
-        }
-
-        if (!overlayPermissionGranted) {
-            diagnostics.addDegraded(DEGRADED_STRICT_OVERLAY_MISSING)
-        } else {
-            diagnostics.addDegraded(DEGRADED_STRICT_LAUNCH_FAILED)
-        }
-        showStrictOverlayFallbackLocked(decision, nowMs)
     }
 
-    private suspend fun showNormalOverlayLocked(
+    private suspend fun presentBlockActivityLocked(
         decision: BlockDecision,
         content: BlockContent,
+        presentation: BlockPresentation,
         nowMs: Long,
     ) {
-        dismissStrictActivityLockedIfActive()
+        val profile = profileId ?: return
         val targetPackage = packageNameOf(decision)
-        val switchedBlockedApp = blockedPackage != null && blockedPackage != targetPackage
         sessionTracker.pauseForBlock(nowMs)
-        val shown = addOrUpdateOverlayLocked(decision, content, nowMs)
-        if (shown) {
-            presentation = BlockPresentation.OVERLAY
-            diagnostics.blockShown(targetPackage, BlockPresentation.OVERLAY)
-            diagnostics.removeDegraded(DEGRADED_OVERLAY_SHOW_FAILED)
-            clearStrictDegradedReasons()
-            if (!overlayPinned || switchedBlockedApp) {
-                // Send the blocked app Home so it stops playing in the
-                // background; the overlay stays pinned above Home.
-                overlayPinned = performHomeAction()
-            }
-        } else {
-            presentation = null
-            diagnostics.addDegraded(DEGRADED_OVERLAY_SHOW_FAILED)
+        val launched = launchBlockActivity(content)
+        if (!launched) {
+            this.presentation = null
+            diagnostics.addDegraded(DEGRADED_BLOCK_LAUNCH_FAILED)
+            // Fallback: get the blocked app off screen rather than leaving it usable.
             if (performHomeAction()) {
                 sessionTracker.clearForeground(nowMs)
                 lastKnownForegroundPackage = null
                 clearBlockUiLocked(nowMs, resumeSession = false)
             }
+            return
         }
-    }
-
-    private suspend fun showStrictOverlayFallbackLocked(decision: BlockDecision, nowMs: Long) {
-        dismissStrictActivityLockedIfActive()
-        val content = BlockContentFactory.create(
-            context = context,
-            decision = decision,
-            strict = true,
-            passAvailable = false,
-        )
-        sessionTracker.pauseForBlock(nowMs)
-        val shown = addOrUpdateOverlayLocked(decision, content, nowMs)
-        if (shown) {
-            presentation = BlockPresentation.STRICT_OVERLAY_FALLBACK
-            diagnostics.blockShown(packageNameOf(decision), BlockPresentation.STRICT_OVERLAY_FALLBACK)
-            if (!overlayPinned) {
-                overlayPinned = performHomeAction()
-            }
-        } else {
-            presentation = null
-            diagnostics.addDegraded(DEGRADED_OVERLAY_SHOW_FAILED)
-            if (performHomeAction()) {
-                sessionTracker.clearForeground(nowMs)
-                lastKnownForegroundPackage = null
-                clearBlockUiLocked(nowMs, resumeSession = false)
-            }
-        }
-    }
-
-    private suspend fun addOrUpdateOverlayLocked(
-        decision: BlockDecision,
-        content: BlockContent,
-        nowMs: Long,
-    ): Boolean {
-        val profile = profileId ?: return false
-        val packageName = packageNameOf(decision)
-        val samePackage = blockedPackage == packageName
-        if (!samePackage) {
-            hideOverlayLocked(nowMs)
-        } else if (overlayController.isShowing) {
-            if (overlayController.show(content)) {
-                blockedDecision = decision
-                currentContent = content
-                return true
-            }
-            hideOverlayLocked(nowMs)
-        }
-
-        if (!overlayController.show(content)) return false
-        blockedPackage = packageName
+        blockActivityActive = true
+        blockedPackage = targetPackage
         blockedDecision = decision
         currentContent = content
-        if (overlayIntervalId == null) {
-            overlayIntervalId = overlayIntervalRepository.start(profile, packageName, nowMs)
-            diagnostics.overlayStarted(packageName, nowMs)
+        this.presentation = presentation
+        if (blockIntervalId == null) {
+            blockIntervalId = overlayIntervalRepository.start(profile, targetPackage, nowMs)
+            diagnostics.overlayStarted(targetPackage, nowMs)
         }
-        return true
+        diagnostics.blockShown(targetPackage, presentation)
+        clearDegradedReasons()
     }
 
     private fun packageNameOf(decision: BlockDecision): String = when (decision) {
@@ -454,27 +352,20 @@ class BlockCoordinator(
         BlockDecision.Allow -> error("Allow has no block package")
     }
 
-    private suspend fun hideOverlayLocked(nowMs: Long) {
-        val intervalId = overlayIntervalId
-        val wasShowing = overlayController.isShowing
-        overlayController.remove()
-        if (intervalId != null) {
-            overlayIntervalId = null
-            overlayIntervalRepository.close(intervalId, nowMs)
-            diagnostics.overlayClosed()
-        } else if (wasShowing) {
-            diagnostics.overlayClosed()
-        }
+    private suspend fun closeBlockIntervalLocked(nowMs: Long) {
+        val intervalId = blockIntervalId ?: return
+        blockIntervalId = null
+        overlayIntervalRepository.close(intervalId, nowMs)
+        diagnostics.overlayClosed()
     }
 
     private suspend fun clearBlockUiLocked(nowMs: Long, resumeSession: Boolean) {
         val hadBlock = blockedPackage != null ||
-            overlayController.isShowing ||
-            strictActivityActive ||
+            blockActivityActive ||
             presentation != null ||
             currentContent != null
-        hideOverlayLocked(nowMs)
-        dismissStrictActivityLockedIfActive()
+        closeBlockIntervalLocked(nowMs)
+        dismissBlockActivityLockedIfActive()
         if (hadBlock) {
             if (resumeSession) sessionTracker.resumeAfterBlock(nowMs)
             diagnostics.blockCleared()
@@ -483,12 +374,11 @@ class BlockCoordinator(
         blockedDecision = null
         presentation = null
         currentContent = null
-        overlayPinned = false
     }
 
-    private fun dismissStrictActivityLockedIfActive() {
-        if (!strictActivityActive) return
-        strictActivityActive = false
+    private fun dismissBlockActivityLockedIfActive() {
+        if (!blockActivityActive) return
+        blockActivityActive = false
         dismissBlockActivity()
     }
 
@@ -553,9 +443,8 @@ class BlockCoordinator(
         diagnostics.nextBoundary(null)
     }
 
-    private fun clearStrictDegradedReasons() {
-        diagnostics.removeDegraded(DEGRADED_STRICT_OVERLAY_MISSING)
-        diagnostics.removeDegraded(DEGRADED_STRICT_LAUNCH_FAILED)
+    private fun clearDegradedReasons() {
+        diagnostics.removeDegraded(DEGRADED_BLOCK_LAUNCH_FAILED)
         diagnostics.removeDegraded(DEGRADED_AUTO_HOME_FAILED)
     }
 
@@ -565,14 +454,12 @@ class BlockCoordinator(
         destroyed = true
         handler.removeCallbacksAndMessages(null)
         timerGeneration += 1
-        overlayController.remove()
-        overlayIntervalId = null
-        dismissStrictActivityLockedIfActive()
+        blockIntervalId = null
+        dismissBlockActivityLockedIfActive()
         blockedPackage = null
         blockedDecision = null
         presentation = null
         currentContent = null
-        overlayPinned = false
         lastKnownForegroundPackage = null
         diagnostics.overlayClosed()
         diagnostics.serviceDisconnected()
@@ -582,13 +469,9 @@ class BlockCoordinator(
         permissionChecker.isInteractive() && !permissionChecker.isKeyguardLocked()
 
     companion object {
-        const val DEGRADED_STRICT_OVERLAY_MISSING =
-            "Strict mode fell back to the standard block screen because Display over other apps is off."
-        const val DEGRADED_STRICT_LAUNCH_FAILED =
-            "Strict mode couldn't open its full-screen block; using the standard block screen."
-        const val DEGRADED_OVERLAY_SHOW_FAILED =
-            "The block screen couldn't be shown, so Daycap sent the app Home instead."
+        const val DEGRADED_BLOCK_LAUNCH_FAILED =
+            "The block screen couldn't open, so Daycap sent the app Home instead."
         const val DEGRADED_AUTO_HOME_FAILED =
-            "Auto-return Home failed; showing the block screen instead."
+            "Auto-return Home failed; showing the full-screen block instead."
     }
 }
