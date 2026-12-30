@@ -28,7 +28,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -58,7 +57,7 @@ private val howItWorks = listOf(
     "Strict mode uses a full-screen block and protects rule changes with a PIN.",
 )
 
-private val STEP_LABELS = listOf("WELCOME", "USAGE ACCESS", "ACCESSIBILITY", "OPTIONAL")
+private val STEP_LABELS = listOf("WELCOME", "USAGE ACCESS", "DISPLAY OVER OTHER APPS", "OPTIONAL")
 private const val LAST_STEP = 3
 
 @Composable
@@ -76,13 +75,13 @@ fun OnboardingScreen(
     val canAdvance = when (step) {
         0 -> true
         1 -> permissions.usageAccessGranted
-        2 -> permissions.accessibilityEnabled
+        2 -> permissions.overlayGranted
         else -> permissions.blockingReady
     }
     val ctaLabel = when (step) {
         0 -> "Get started"
         1 -> if (permissions.usageAccessGranted) "Continue" else "Grant usage access to continue"
-        2 -> if (permissions.accessibilityEnabled) "Continue" else "Enable Accessibility to continue"
+        2 -> if (permissions.overlayGranted) "Continue" else "Allow display over other apps to continue"
         else -> if (permissions.blockingReady) "Start using Daycap" else "Grant required access to continue"
     }
 
@@ -167,26 +166,21 @@ fun OnboardingScreen(
                                 )
                             },
                         )
-                        2 -> AccessibilityStep(
-                            granted = permissions.accessibilityEnabled,
+                        2 -> OverlayStep(
+                            granted = permissions.overlayGranted,
                             onOpen = {
                                 context.startActivity(
-                                    viewModel.settingsIntent(PermissionTarget.ACCESSIBILITY),
-                                )
-                            },
-                            onOpenAppInfo = {
-                                context.startActivity(
-                                    viewModel.settingsIntent(PermissionTarget.APP_DETAILS),
+                                    viewModel.settingsIntent(PermissionTarget.OVERLAY),
                                 )
                             },
                         )
                         else -> OptionalStep(
-                            overlayGranted = permissions.overlayGranted,
+                            notificationsGranted = permissions.notificationsGranted,
                             batteryGranted = permissions.ignoringBatteryOptimizations,
                             blockingReady = permissions.blockingReady,
-                            onOpenOverlay = {
+                            onOpenNotifications = {
                                 context.startActivity(
-                                    viewModel.settingsIntent(PermissionTarget.OVERLAY),
+                                    viewModel.settingsIntent(PermissionTarget.NOTIFICATIONS),
                                 )
                             },
                             onOpenBattery = {
@@ -277,60 +271,43 @@ private fun UsageAccessStep(
 }
 
 @Composable
-private fun AccessibilityStep(
+private fun OverlayStep(
     granted: Boolean,
     onOpen: () -> Unit,
-    onOpenAppInfo: () -> Unit,
 ) {
     StepIntro(
-        title = "Know which app is open",
-        description = "Daycap uses Accessibility to see which app comes to the front, so blocks " +
-            "appear right away. It never reads screen content or keystrokes.",
+        title = "Show blocks over other apps",
+        description = "Daycap draws a full-screen block over an app when its limit is reached or quiet hours start. " +
+            "It checks which app is open using Usage access, with no Accessibility permission.",
     )
     PermissionGateCard(
-        title = "Accessibility",
-        description = "Required — sees which app is open so blocks appear right away.",
+        title = "Display over other apps",
+        description = "Required — lets Daycap show the block screen over the app that hit a limit.",
         granted = granted,
-        actionLabel = "Open accessibility",
+        actionLabel = "Open display settings",
         onAction = onOpen,
     )
-    if (!granted) {
-        Spacer(Modifier.height(Space.md))
-        Text(
-            text = "Sideloaded on Android 13 or newer? If Daycap is greyed out under " +
-                "Accessibility, allow restricted settings first.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        TextButton(onClick = onOpenAppInfo) {
-            Text(
-                text = "OPEN APP INFO",
-                style = DaycapType.MonoLabel,
-                color = DaycapTheme.extended.signal,
-            )
-        }
-    }
 }
 
 @Composable
 private fun OptionalStep(
-    overlayGranted: Boolean,
+    notificationsGranted: Boolean,
     batteryGranted: Boolean,
     blockingReady: Boolean,
-    onOpenOverlay: () -> Unit,
+    onOpenNotifications: () -> Unit,
     onOpenBattery: () -> Unit,
 ) {
     StepIntro(
-        title = "Make blocking stronger",
-        description = "These two permissions are optional. They make blocks harder to get around, " +
-            "and you can change them later in Settings.",
+        title = "Keep the service reliable",
+        description = "These permissions are optional. The notification shows when protection is running, " +
+            "and unrestricted battery helps Nothing OS keep the blocking service alive.",
     )
     PermissionGateCard(
-        title = "Display over other apps",
-        description = "Needed for strict mode's full-screen block. Standard blocking works without it.",
-        granted = overlayGranted,
-        actionLabel = "Open display settings",
-        onAction = onOpenOverlay,
+        title = "Notifications",
+        description = "Shows the ongoing protection notification while the blocking service runs.",
+        granted = notificationsGranted,
+        actionLabel = "Open notification settings",
+        onAction = onOpenNotifications,
         grantedLabel = "READY",
         ungrantedLabel = "OPTIONAL",
         ungrantedTone = StatusTone.NEUTRAL,
@@ -338,7 +315,7 @@ private fun OptionalStep(
     Spacer(Modifier.height(Space.md))
     PermissionGateCard(
         title = "Battery unrestricted",
-        description = "Keeps Nothing OS from pausing Daycap in the background.",
+        description = "Keeps Nothing OS from pausing the blocking service in the background.",
         granted = batteryGranted,
         actionLabel = "Open battery settings",
         onAction = onOpenBattery,
@@ -351,7 +328,7 @@ private fun OptionalStep(
         StatusDot(label = "REQUIRED ACCESS READY", active = true)
     } else {
         Text(
-            text = "Grant Usage access and Accessibility to start blocking.",
+            text = "Grant Usage access and Display over other apps to start blocking.",
             modifier = Modifier
                 .fillMaxWidth()
                 .border(1.dp, DaycapTheme.extended.signal, MaterialTheme.shapes.extraSmall)

@@ -1,5 +1,7 @@
 # Enforcement QA checklist
 
+> **Polling migration (post-v0.1.0):** Daycap 0.2.0 replaces the Accessibility service with a `specialUse` foreground monitor that polls `UsageStatsManager` about once per second only while the screen is on and unlocked. Display over other apps is now required; the block overlay is `TYPE_APPLICATION_OVERLAY`; Notifications and battery exemption are optional. The Accessibility-specific QA notes below describe the earlier v0.1.0 build. Current emulator QA: updated onboarding, 1-minute Chrome block overlay + Home, Go home, strict `BlockActivity` launch from the background service, 5-minute pass relaunch, boot receiver start, 98 JVM tests, lint clean. Physical-device QA pending reinstall.
+
 Device: Nothing Phone (2a) `00070346M002654`, Android 16 / Nothing OS, 1084×2412 @ 420dpi.
 Build: latest debug APK (`./gradlew testDebugUnitTest lintDebug` — 73 JVM tests, lint clean).
 Date: 2026-12-29.

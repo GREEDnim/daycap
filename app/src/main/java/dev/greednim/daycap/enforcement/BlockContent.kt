@@ -7,7 +7,7 @@ import java.time.Instant
 import java.time.ZoneId
 import java.util.Locale
 
-/** Display content shared by the accessibility overlay and strict BlockActivity. */
+/** Display content shared by the blocking overlay and strict BlockActivity. */
 data class BlockContent(
     val packageName: String,
     val appName: String,

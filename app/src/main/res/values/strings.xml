@@ -17,5 +17,8 @@
     <string name="shortcut_today_long">Open Daycap Today</string>
     <string name="shortcut_add_rule">Add rule</string>
     <string name="shortcut_add_rule_long">Add a new rule</string>
-    <string name="accessibility_service_description">Sees which app is open so Daycap can block apps at their daily limit or during quiet hours. Daycap never reads screen content.</string>
+    <string name="monitor_channel_name">Protection service</string>
+    <string name="monitor_channel_description">Shows when Daycap is watching for apps at their limits or quiet hours.</string>
+    <string name="monitor_notification_title">Daycap is protecting your limits</string>
+    <string name="monitor_notification_text">Watching for apps at their daily limit or during quiet hours.</string>
 </resources>

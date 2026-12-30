@@ -26,11 +26,11 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /**
- * Enforcement state machine owned by [DaycapAccessibilityService].
+ * Enforcement state machine owned by [DaycapMonitorService].
  *
  * Serializes foreground, rule/settings, timer, screen, and button events with
  * one mutex, evaluates the pure [RuleEngine], presents either the normal
- * accessibility overlay or strict BlockActivity/auto-Home, and arms a single
+ * blocking overlay or strict BlockActivity/auto-Home, and arms a single
  * exact Handler timer for the next decision boundary.
  */
 class BlockCoordinator(
@@ -157,7 +157,7 @@ class BlockCoordinator(
         ensureDayStateLocked(nowMs)
         // UsageStats may not emit a fresh ACTIVITY_RESUMED when unlocking back
         // into the already-top activity, so fall back to the last foreground
-        // app observed by accessibility events before lock.
+        // app observed by the foreground poller before lock.
         val packageName = lastForegroundProvider() ?: lastKnownForegroundPackage
         if (packageName != null) {
             lastKnownForegroundPackage = packageName

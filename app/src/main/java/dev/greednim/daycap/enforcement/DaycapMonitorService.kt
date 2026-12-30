@@ -1,18 +1,26 @@
 package dev.greednim.daycap.enforcement
 
-import android.accessibilityservice.AccessibilityService
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.app.usage.UsageStatsManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.ServiceInfo
+import android.os.Build
 import android.os.Handler
+import android.os.IBinder
 import android.os.Looper
-import android.view.accessibility.AccessibilityEvent
 import android.view.inputmethod.InputMethodManager
+import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import dev.greednim.daycap.AppContainer
 import dev.greednim.daycap.DaycapApplication
 import dev.greednim.daycap.MainActivity
+import dev.greednim.daycap.R
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.CancellationException
@@ -25,21 +33,24 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
- * System-bound, event-driven foreground detector.
- *
- * Receives TYPE_WINDOW_STATE_CHANGED only, reads just package/class names,
- * and delegates all policy/UI work to [BlockCoordinator]. Screen on/off/unlock
- * is observed with a dynamically registered receiver; there is no polling
- * loop, foreground service, or boot receiver.
+ * Always-on foreground service that polls UsageStats once per second while the
+ * screen is interactive and unlocked. It drives the same [BlockCoordinator]
+ * state machine the old accessibility service did, without requiring
+ * AccessibilityService (so UPI/payment apps do not flag Daycap).
  */
-class DaycapAccessibilityService : AccessibilityService() {
+class DaycapMonitorService : Service() {
     private lateinit var container: AppContainer
     private var coordinator: BlockCoordinator? = null
     private var serviceScope: CoroutineScope? = null
+    private var poller: ForegroundAppPoller? = null
     private var profileId: String? = null
     private var screenReceiverRegistered = false
     private var bootstrapped = false
     private var serviceShutDown = false
+
+    @Volatile
+    private var imePackages: Set<String> = emptySet()
+
     private val mainHandler = Handler(Looper.getMainLooper())
     private val unlockRetry = Runnable { recheckForeground() }
 
@@ -57,18 +68,39 @@ class DaycapAccessibilityService : AccessibilityService() {
         super.onCreate()
         container = (application as DaycapApplication).container
         serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+        createNotificationChannel()
     }
 
-    override fun onServiceConnected() {
-        super.onServiceConnected()
-        if (coordinator != null || bootstrapped) return
-        serviceShutDown = false
-        bootstrapped = true
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (!enterForeground()) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        if (!container.permissionChecker.status().blockingReady) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        if (coordinator == null && !bootstrapped) {
+            bootstrapped = true
+            setupCoordinator()
+        }
+        return START_STICKY
+    }
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onDestroy() {
+        shutdownService()
+        super.onDestroy()
+    }
+
+    private fun setupCoordinator() {
         val scope = serviceScope ?: CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
             .also { serviceScope = it }
+        imePackages = currentImePackages()
 
         val overlayController = OverlayController(
-            service = this,
+            context = this,
             onGoHome = { scope.launch { coordinator?.onGoHome() } },
             onUsePass = { scope.launch { coordinator?.onUsePass() } },
         )
@@ -92,10 +124,25 @@ class DaycapAccessibilityService : AccessibilityService() {
             clock = System::currentTimeMillis,
         )
         this.coordinator = coordinator
+
+        val poller = ForegroundAppPoller(
+            usageStatsManager = getSystemService(UsageStatsManager::class.java),
+            ownPackage = packageName,
+            isImePackage = { it in imePackages },
+            onForeground = { pkg ->
+                mainHandler.post {
+                    val activeCoordinator = this.coordinator ?: return@post
+                    val activeScope = serviceScope ?: return@post
+                    if (serviceShutDown) return@post
+                    activeScope.launch { activeCoordinator.onForeground(pkg) }
+                }
+            },
+        )
+        this.poller = poller
         registerScreenReceiver()
         scope.launch {
             try {
-                bootstrap(coordinator)
+                bootstrap(coordinator, poller)
             } catch (ce: CancellationException) {
                 throw ce
             } catch (_: Throwable) {
@@ -104,31 +151,7 @@ class DaycapAccessibilityService : AccessibilityService() {
         }
     }
 
-    override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        if (event == null || event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
-        val coordinator = coordinator ?: return
-        val scope = serviceScope ?: return
-        val eventPackage = event.packageName?.toString()?.takeIf { it.isNotBlank() } ?: return
-        if (!isInteractiveAndUnlocked()) return
-        if (isIgnoredAccessibilityEvent(eventPackage, event.className?.toString())) return
-        scope.launch { coordinator.onForeground(eventPackage) }
-    }
-
-    override fun onInterrupt() {
-        // No ongoing feedback to interrupt; service state is event-driven.
-    }
-
-    override fun onUnbind(intent: Intent?): Boolean {
-        shutdownService()
-        return super.onUnbind(intent)
-    }
-
-    override fun onDestroy() {
-        shutdownService()
-        super.onDestroy()
-    }
-
-    private suspend fun bootstrap(coordinator: BlockCoordinator) {
+    private suspend fun bootstrap(coordinator: BlockCoordinator, poller: ForegroundAppPoller) {
         val profile = container.profileRepository.getOrCreateActiveProfile()
         profileId = profile.id
         val now = System.currentTimeMillis()
@@ -140,12 +163,13 @@ class DaycapAccessibilityService : AccessibilityService() {
         container.overlayIntervalRepository.closeStaleOpen(profile.id)
         container.sessionTracker.connect(profile.id, now)
         coordinator.start(profile.id, initialRules, initialSettings, now)
-        refreshUsageAccessDiagnostics()
+        refreshPermissionDiagnostics()
         container.diagnostics.removeDegraded(REASON_BOOTSTRAP_FAILED)
 
         if (!isInteractiveAndUnlocked()) {
             coordinator.onScreenOff(now)
         } else {
+            poller.start()
             coordinator.onScreenUnlocked(now) {
                 normalizeBootstrapPackage(container.usageStatsRepository.lastForegroundPackage(now))
             }
@@ -167,32 +191,25 @@ class DaycapAccessibilityService : AccessibilityService() {
     private fun isInteractiveAndUnlocked(): Boolean =
         container.permissionChecker.isInteractive() && !container.permissionChecker.isKeyguardLocked()
 
-    private fun isIgnoredAccessibilityEvent(packageName: String, className: String?): Boolean {
-        if (packageName == this.packageName) {
-            // MainActivity is a real foreground app switch; the accessibility
-            // overlay and strict BlockActivity windows must not reset a block.
-            val isMainActivity = className?.endsWith(MainActivity::class.java.simpleName) == true
-            return !isMainActivity
+    private fun currentImePackages(): Set<String> {
+        val imm = getSystemService(InputMethodManager::class.java) ?: return emptySet()
+        return try {
+            imm.enabledInputMethodList.map { it.packageName }.toSet()
+        } catch (_: RuntimeException) {
+            emptySet()
         }
-        if (packageName == SYSTEM_UI_PACKAGE || packageName == ANDROID_PACKAGE) return true
-        return isImePackage(packageName)
     }
 
     private fun normalizeBootstrapPackage(rawPackage: String?): String? {
         if (rawPackage.isNullOrBlank()) return null
         if (rawPackage == packageName) return rawPackage
-        if (rawPackage == SYSTEM_UI_PACKAGE || rawPackage == ANDROID_PACKAGE) return null
-        if (isImePackage(rawPackage)) return null
-        return rawPackage
-    }
-
-    private fun isImePackage(packageName: String): Boolean {
-        val imm = getSystemService(InputMethodManager::class.java) ?: return false
-        return try {
-            imm.enabledInputMethodList.any { it.packageName == packageName }
-        } catch (_: RuntimeException) {
-            false
+        if (rawPackage == ForegroundEventReducer.SYSTEM_UI_PACKAGE ||
+            rawPackage == ForegroundEventReducer.ANDROID_PACKAGE
+        ) {
+            return null
         }
+        if (rawPackage in imePackages) return null
+        return rawPackage
     }
 
     private fun registerScreenReceiver() {
@@ -204,7 +221,6 @@ class DaycapAccessibilityService : AccessibilityService() {
         }
         // USER_PRESENT is sent by SystemUI's app process on some OEM builds
         // (including Nothing OS), so a NOT_EXPORTED receiver never sees it.
-        // These are protected system actions and cannot be spoofed by apps.
         ContextCompat.registerReceiver(
             this,
             screenReceiver,
@@ -216,6 +232,7 @@ class DaycapAccessibilityService : AccessibilityService() {
 
     private fun onScreenOffBroadcast() {
         mainHandler.removeCallbacks(unlockRetry)
+        poller?.stop()
         val coordinator = coordinator ?: return
         val scope = serviceScope ?: return
         scope.launch { coordinator.onScreenOff() }
@@ -232,7 +249,9 @@ class DaycapAccessibilityService : AccessibilityService() {
         mainHandler.removeCallbacks(unlockRetry)
         val coordinator = coordinator ?: return
         val scope = serviceScope ?: return
-        refreshUsageAccessDiagnostics()
+        imePackages = currentImePackages()
+        refreshPermissionDiagnostics()
+        poller?.start()
         scope.launch {
             coordinator.onScreenUnlocked {
                 normalizeBootstrapPackage(container.usageStatsRepository.lastForegroundPackage())
@@ -240,30 +259,28 @@ class DaycapAccessibilityService : AccessibilityService() {
         }
     }
 
-    private fun refreshUsageAccessDiagnostics() {
-        if (container.permissionChecker.hasUsageAccess()) {
+    private fun refreshPermissionDiagnostics() {
+        val permissions = container.permissionChecker.status()
+        if (permissions.usageAccessGranted) {
             container.diagnostics.removeDegraded(REASON_USAGE_ACCESS_MISSING)
         } else {
             container.diagnostics.addDegraded(REASON_USAGE_ACCESS_MISSING)
         }
+        if (permissions.overlayGranted) {
+            container.diagnostics.removeDegraded(REASON_OVERLAY_MISSING)
+        } else {
+            container.diagnostics.addDegraded(REASON_OVERLAY_MISSING)
+        }
     }
 
-    private fun performHomeAction(): Boolean {
-        val performed = try {
-            performGlobalAction(GLOBAL_ACTION_HOME)
-        } catch (_: RuntimeException) {
-            false
-        }
-        if (performed) return true
-        return try {
-            val homeIntent = Intent(Intent.ACTION_MAIN)
-                .addCategory(Intent.CATEGORY_HOME)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            startActivity(homeIntent)
-            true
-        } catch (_: RuntimeException) {
-            false
-        }
+    private fun performHomeAction(): Boolean = try {
+        val homeIntent = Intent(Intent.ACTION_MAIN)
+            .addCategory(Intent.CATEGORY_HOME)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        startActivity(homeIntent)
+        true
+    } catch (_: RuntimeException) {
+        false
     }
 
     private fun launchBlockActivity(content: BlockContent): Boolean = try {
@@ -287,6 +304,8 @@ class DaycapAccessibilityService : AccessibilityService() {
         serviceShutDown = true
         bootstrapped = false
         mainHandler.removeCallbacks(unlockRetry)
+        poller?.destroy()
+        poller = null
         if (screenReceiverRegistered) {
             try {
                 unregisterReceiver(screenReceiver)
@@ -311,15 +330,92 @@ class DaycapAccessibilityService : AccessibilityService() {
         }
         serviceScope?.cancel()
         serviceScope = null
+        stopForeground(STOP_FOREGROUND_REMOVE)
     }
 
-    private companion object {
-        const val SYSTEM_UI_PACKAGE = "com.android.systemui"
-        const val ANDROID_PACKAGE = "android"
-        const val REASON_USAGE_ACCESS_MISSING =
-            "Usage access is off, so daily limits may be inaccurate."
-        const val REASON_BOOTSTRAP_FAILED =
+    private fun createNotificationChannel() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        val manager = getSystemService(NotificationManager::class.java) ?: return
+        val channel = NotificationChannel(
+            CHANNEL_ID,
+            getString(R.string.monitor_channel_name),
+            NotificationManager.IMPORTANCE_LOW,
+        ).apply {
+            description = getString(R.string.monitor_channel_description)
+            setShowBadge(false)
+            enableVibration(false)
+            setSound(null, null)
+        }
+        manager.createNotificationChannel(channel)
+    }
+
+    private fun enterForeground(): Boolean = try {
+        val notification = buildNotification()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            startForeground(
+                NOTIFICATION_ID,
+                notification,
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE,
+            )
+        } else {
+            startForeground(NOTIFICATION_ID, notification)
+        }
+        true
+    } catch (_: RuntimeException) {
+        false
+    }
+
+    private fun buildNotification(): android.app.Notification {
+        val openIntent = Intent(this, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        val contentIntent = PendingIntent.getActivity(
+            this,
+            0,
+            openIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        return NotificationCompat.Builder(this, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_stat_daycap)
+            .setContentTitle(getString(R.string.monitor_notification_title))
+            .setContentText(getString(R.string.monitor_notification_text))
+            .setContentIntent(contentIntent)
+            .setOngoing(true)
+            .setSilent(true)
+            .setCategory(NotificationCompat.CATEGORY_SERVICE)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .build()
+    }
+
+    companion object {
+        private const val CHANNEL_ID = "daycap_monitor"
+        private const val NOTIFICATION_ID = 4101
+        private const val UNLOCK_RETRY_MS = 300L
+        private const val REASON_USAGE_ACCESS_MISSING =
+            "Usage access is off, so Daycap can't see which app is open."
+        private const val REASON_OVERLAY_MISSING =
+            "Display over other apps is off, so Daycap can't show the block screen."
+        private const val REASON_BOOTSTRAP_FAILED =
             "The blocking service couldn't start. Check permissions and reopen Daycap."
-        const val UNLOCK_RETRY_MS = 300L
+
+        fun start(context: Context) {
+            val appContext = context.applicationContext
+            try {
+                ContextCompat.startForegroundService(
+                    appContext,
+                    Intent(appContext, DaycapMonitorService::class.java),
+                )
+            } catch (_: RuntimeException) {
+                // Android can refuse a background FGS start; opening Daycap retries it.
+            }
+        }
+
+        fun stop(context: Context) {
+            val appContext = context.applicationContext
+            try {
+                appContext.stopService(Intent(appContext, DaycapMonitorService::class.java))
+            } catch (_: RuntimeException) {
+                // Already stopped.
+            }
+        }
     }
 }

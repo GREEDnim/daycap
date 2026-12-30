@@ -26,7 +26,9 @@
 - **No ongoing notification required.**
 - Not Play Store-focused and not tamper-proof: the user can still force-stop Daycap, disable Accessibility or Usage Access, clear data, or uninstall. Strict mode adds friction, not security.
 
-**Core principle:** `DaycapAccessibilityService` is the enforcement event loop; `UsageStats` is the historical source of truth; locally tracked foreground sessions make live limit enforcement exact; `RuleEngine` is pure Kotlin; Compose owns configuration and UI only.
+**Core principle:** `DaycapMonitorService` is the foreground polling loop; `UsageStats` is the historical source of truth; locally tracked foreground sessions make live limit enforcement accurate; `RuleEngine` is pure Kotlin; Compose owns configuration and UI only.
+
+> **Post-v0.1.0 update — polling migration:** foreground detection moved from `DaycapAccessibilityService` (`TYPE_WINDOW_STATE_CHANGED`) to a `specialUse` foreground service (`DaycapMonitorService`) that polls `UsageStatsManager` about once per second only while the screen is interactive and unlocked. Display over other apps is now required (blocking overlay is `TYPE_APPLICATION_OVERLAY`); notifications and battery exemption are optional. The service uses `SYSTEM_ALERT_WINDOW` for background Activity starts (strict `BlockActivity`), `ACTION_SCREEN_OFF/ON` and `USER_PRESENT` receivers, a boot receiver, and the same `BlockCoordinator`/exact timers. This avoids UPI/payment apps flagging Daycap's Accessibility service. Sections below describe the original v0.1.0 design and remain the historical implementation record.
 
 ---
 

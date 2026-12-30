@@ -117,13 +117,8 @@ fun SettingsScreen(
         Spacer(Modifier.height(Space.xs))
         PermissionChecklist(
             permissions = permissions,
-            strictArmed = current.isStrictArmed,
-            serviceConnected = diagnostics.serviceConnected,
             onPermissionClick = { target: PermissionTarget ->
                 context.startActivity(viewModel.settingsIntent(target))
-            },
-            onAppInfoClick = {
-                context.startActivity(viewModel.settingsIntent(PermissionTarget.APP_DETAILS))
             },
         )
         Spacer(Modifier.height(Space.xs))
@@ -214,15 +209,6 @@ fun SettingsScreen(
                         uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
                         uncheckedBorderColor = DaycapTheme.extended.hairline,
                     ),
-                )
-            }
-            if (protection.requiresOverlayForStrict) {
-                Spacer(Modifier.height(Space.sm))
-                Text(
-                    text = "Display over other apps is off. Strict mode will fall back to " +
-                        "the standard block screen.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = DaycapTheme.extended.signal,
                 )
             }
         }
@@ -378,7 +364,7 @@ fun SettingsScreen(
         SectionHeader(title = "About")
         Spacer(Modifier.height(Space.md))
         Text(
-            text = "Daycap 0.1.0",
+            text = "Daycap 0.2.0",
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface,
         )

@@ -16,16 +16,16 @@ import androidx.core.content.ContextCompat
 import dev.greednim.daycap.R
 
 /**
- * Owns the single `TYPE_ACCESSIBILITY_OVERLAY` window. The layout is inflated
+ * Owns the single `TYPE_APPLICATION_OVERLAY` window. The layout is inflated
  * once and rebound for each block; no Compose runtime is loaded here.
  */
 class OverlayController(
-    private val service: DaycapAccessibilityService,
+    context: Context,
     private val onGoHome: () -> Unit,
     private val onUsePass: () -> Unit,
 ) {
-    private val themedContext: Context = ContextThemeWrapper(service, R.style.Theme_Daycap)
-    private val windowManager = service.getSystemService(WindowManager::class.java)
+    private val themedContext: Context = ContextThemeWrapper(context, R.style.Theme_Daycap)
+    private val windowManager = context.getSystemService(WindowManager::class.java)
 
     private val rootView: View by lazy { inflateRoot() }
 
@@ -112,16 +112,16 @@ class OverlayController(
     }
 
     private fun loadAppIcon(packageName: String) = try {
-        service.packageManager.getApplicationIcon(packageName)
+        themedContext.packageManager.getApplicationIcon(packageName)
     } catch (_: PackageManager.NameNotFoundException) {
-        ContextCompat.getDrawable(service, android.R.drawable.sym_def_app_icon)
+        ContextCompat.getDrawable(themedContext, android.R.drawable.sym_def_app_icon)
     }
 
     private fun buildLayoutParams(): WindowManager.LayoutParams =
         WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.MATCH_PARENT,
-            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
                 WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
