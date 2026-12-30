@@ -60,7 +60,8 @@ Today's hero shows tracked time in large light mono numerals above a 24-cell dot
 
 ## App icon & splash
 - **Time Slice** — 108dp adaptive icon on `#08080A`: an ink day-dial disc missing its top-right quarter, with a single signal-red dot at the centre. Monochrome layer is the same three-quarter dial silhouette for themed icons.
-- **Splash AVD (~1.02s)** — the dial scales/fades in with an overshoot → a background-dark quarter wedge sweeps 180° around the dial and settles into the top-right cut → the red dot pops in at the centre → the dial gives a 3% click pulse while a red signal ring expands and fades. `windowSplashScreenAnimationDuration` 1020ms; splash is held ~1050ms via `setKeepOnScreenCondition` (also waits for settings).
+- **Splash AVD (~1.02s)** — a 24-dot day ring lights up clockwise around the dial (8 groups of 3 dots, 42ms apart) while the dial scales/fades in; a background-dark quarter wedge sweeps 180° and settles into the top-right cut; the red dot pops in at the centre; the dial gives a 3% click pulse while a red signal ring expands and fades. All content sits inside Android's 36dp safe circle (dial r26, ring r32.4) so the mask never clips.
+- **Wordmark** — `windowSplashScreenBrandingImage` (values-v31 theme) shows `DAYCAP•` in IBM Plex Mono with the signal dot at the bottom of the system splash. `windowSplashScreenAnimationDuration` 1020ms; splash held ~1050ms via `setKeepOnScreenCondition` (also waits for settings).
 
 ## Motion
 - Floating dock: fixed equal slots — one shared ink pill glides between tabs (spring damping 0.84, stiffness 420); content colors crossfade (220ms); press scale 0.95 spring; no resizing/shifting labels. Tab switches fade (190ms in / 130ms out); detail pushes fade+slide.

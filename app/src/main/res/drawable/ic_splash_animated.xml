@@ -1,6 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:drawable="@drawable/ic_splash_lock">
+    <target android:name="ring0path" android:animation="@animator/splash_ring0" />
+    <target android:name="ring1path" android:animation="@animator/splash_ring1" />
+    <target android:name="ring2path" android:animation="@animator/splash_ring2" />
+    <target android:name="ring3path" android:animation="@animator/splash_ring3" />
+    <target android:name="ring4path" android:animation="@animator/splash_ring4" />
+    <target android:name="ring5path" android:animation="@animator/splash_ring5" />
+    <target android:name="ring6path" android:animation="@animator/splash_ring6" />
+    <target android:name="ring7path" android:animation="@animator/splash_ring7" />
     <target android:name="dialIn" android:animation="@animator/splash_disc_in" />
     <target android:name="disc" android:animation="@animator/splash_disc_alpha" />
     <target android:name="wedge" android:animation="@animator/splash_wedge" />
