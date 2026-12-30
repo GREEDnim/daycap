@@ -144,3 +144,10 @@ Daycap originally detected the foreground app via an `AccessibilityService`
 UPI/payment apps would stop flagging the Accessibility service; normal blocks
 became a full-screen `BlockActivity` rather than a pinned overlay. The update
 check, device-neutral copy, and Settings → Updates flow were added in v0.3.0.
+
+### v0.3.0 (2026-12-31)
+- Device-neutral copy (all Nothing OS/Phone wording removed), in-app update checker (Settings → Updates: GitHub Releases check, on-tap download, FileProvider install), Test-block preview removed, design-skill libs dropped.
+- Dependencies: Kotlin 2.5.0, AGP 8.13.2, KSP 2.3.16, Compose BOM 2026.06.01 (Material 3 1.4.0), Room 2.8.5, DataStore 1.3.0, Coroutines 1.11.0, Gradle 8.14.9; Compose UI copy extracted to `strings.xml`.
+- Signal Dot 2.0 UI: tonal cards, sentence-case section headers, floating capsule dock with sliding pill, thin-stroke icons, hourly activity ribbon (merged into `refreshDayUsage`), Insights split stat card + callout, Settings LazyColumn sections, Appearance (System/Light/Dark via DataStore + `UiModeManager`), warm paper light theme.
+- Time Slice adaptive/monochrome icon + 24-dot day-ring splash AVD with quarter-wedge sweep, red dot pop, ripple and DAYCAP wordmark branding image; cold-start splash hold ~740ms.
+- Performance: removed duplicate startup refreshes, 30s insights debounce on resume, Canvas-drawn ribbon/sparkline; release trace 2.1% janky frames, 0% on Insights/Settings scroll, cold start ~0.95s.
