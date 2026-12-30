@@ -1,11 +1,18 @@
 package dev.greednim.daycap.ui.screens
 
+import dev.greednim.daycap.domain.model.Rule
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.material3.Surface
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.BorderStroke
 import dev.greednim.daycap.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -205,6 +212,12 @@ fun TodayScreen(
         }
     }
 
+    val strict = currentSettings.isStrictArmed
+    val streakOverLimit = streak != null && streak.hasStarted &&
+        streak.todayKept != true &&
+        streak.todayStatus != dev.greednim.daycap.domain.DayStatus.SKIPPED
+    val signal = DaycapTheme.extended.signal
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -214,136 +227,143 @@ fun TodayScreen(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 16.dp),
     ) {
-        DaycapHeader(status = protection)
-
-        Spacer(Modifier.height(Space.xl))
+        DaycapHeader(status = protection, dateText = DaycapFormat.formatDay(today))
+        Spacer(Modifier.height(Space.md))
         Text(
             text = stringResource(R.string.today),
             style = MaterialTheme.typography.displayMedium,
             color = MaterialTheme.colorScheme.onBackground,
         )
-        Text(
-            text = DaycapFormat.formatDay(today).uppercase(),
-            style = DaycapType.MonoCaption,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        Spacer(Modifier.height(Space.md))
 
-        // Protection problem / setup stay first so broken enforcement is never buried.
-        if (needsAttention) {
-            Spacer(Modifier.height(Space.lg))
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .border(1.dp, DaycapTheme.extended.signal, MaterialTheme.shapes.extraSmall)
-                    .background(DaycapTheme.extended.signalSoft)
-                    .padding(Space.md),
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+        // Protection status — the most important state on the screen.
+        DaycapCard {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(8.dp)
+                        .clip(MaterialTheme.shapes.extraLarge)
+                        .background(if (needsAttention) signal else MaterialTheme.colorScheme.onSurface),
+                )
+                Spacer(Modifier.width(10.dp))
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "●",
-                        style = DaycapType.MonoLabel,
-                        color = DaycapTheme.extended.signal,
-                    )
-                    Spacer(Modifier.width(Space.sm))
-                    Text(
-                        text = protection.summary,
+                        text = when {
+                            needsAttention -> protection.summary
+                            strict == true -> stringResource(R.string.status_protected)
+                            else -> stringResource(R.string.status_protected)
+                        },
                         style = MaterialTheme.typography.titleMedium,
-                        color = DaycapTheme.extended.signal,
-                        modifier = Modifier.weight(1f),
+                        color = if (needsAttention) signal else MaterialTheme.colorScheme.onSurface,
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = when {
+                            needsAttention -> stringResource(R.string.protection_needs_attention)
+                            !setupComplete -> stringResource(R.string.protection_setup_pending)
+                            strict == true -> stringResource(R.string.protection_strict_sub)
+                            else -> stringResource(R.string.protection_standard_sub)
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+                if (needsAttention) {
+                    StatusPill(stringResource(R.string.needed), StatusTone.WARNING)
+                } else {
+                    StatusPill(
+                        text = if (strict == true) stringResource(R.string.strict_pill) else stringResource(R.string.standard_pill),
+                        tone = StatusTone.POSITIVE,
+                    )
+                }
+            }
+            if (needsAttention && diagnostics.degradedReasons.isNotEmpty()) {
                 diagnostics.degradedReasons.forEach { reason ->
                     Spacer(Modifier.height(Space.xs))
                     Text(
                         text = reason,
                         style = MaterialTheme.typography.bodySmall,
-                        color = DaycapTheme.extended.signal,
+                        color = signal,
                     )
                 }
             }
         }
 
         if (!setupComplete) {
-            Spacer(Modifier.height(Space.lg))
+            Spacer(Modifier.height(Space.md))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
                     text = stringResource(R.string.finish_setup),
-                    style = DaycapType.MonoLabel,
-                    color = if (needsAttention) DaycapTheme.extended.signal else MaterialTheme.colorScheme.onSurface,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = if (needsAttention) signal else MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.weight(1f),
                 )
                 StatusPill(stringResource(R.string.needed), StatusTone.WARNING)
             }
-            Spacer(Modifier.height(Space.sm))
+            Spacer(Modifier.height(Space.xs))
             Text(
                 text = stringResource(R.string.tap_a_permission_to_open_its_2),
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(Space.sm))
-            PermissionChecklist(
-                permissions = permissions,
-                onPermissionClick = { target: PermissionTarget ->
-                    context.startActivity(viewModel.settingsIntent(target))
-                },
-            )
+            DaycapCard(modifier = Modifier.padding(0.dp)) {
+                PermissionChecklist(
+                    permissions = permissions,
+                    onPermissionClick = { target: PermissionTarget ->
+                        context.startActivity(viewModel.settingsIntent(target))
+                    },
+                )
+            }
         }
 
         // Signature hero: today's tracked time + 24-cell day matrix.
-        Spacer(Modifier.height(Space.xl))
-        HorizontalDivider(thickness = 1.dp, color = DaycapTheme.extended.hairline)
         Spacer(Modifier.height(Space.md))
-        Text(
-            text = stringResource(R.string.time_tracked_today),
-            style = DaycapType.MonoCaption,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(Modifier.height(Space.sm))
-        Text(
-            text = if (usageLoaded) DaycapFormat.formatDuration(totalMs) else "—",
-            style = MaterialTheme.typography.displayLarge,
-            color = MaterialTheme.colorScheme.onBackground,
-            maxLines = 1,
-        )
-        Spacer(Modifier.height(Space.xs))
-        Text(
-            text = stringResource(R.string.apps_daycap_can_block),
-            style = DaycapType.MonoCaption,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(Modifier.height(Space.md))
-        TimeMatrix(
-            progress = dayProgress,
-            signalCell = if (anyOverLimit) currentNow.hour else null,
-        )
-        Spacer(Modifier.height(Space.xs))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        DaycapCard {
             Text(
-                text = stringResource(R.string.day_progress),
-                style = DaycapType.MonoCaption,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f),
-            )
-            Text(
-                text = stringResource(R.string.percent_day_elapsed, (dayProgress * 100).toInt()),
-                style = DaycapType.MonoCaption,
+                text = stringResource(R.string.time_tracked_today),
+                style = DaycapType.Eyebrow,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = if (usageLoaded) DaycapFormat.formatDuration(totalMs) else "—",
+                style = MaterialTheme.typography.displayLarge,
+                color = MaterialTheme.colorScheme.onBackground,
+                maxLines = 1,
+            )
+            Spacer(Modifier.height(10.dp))
+            TimeMatrix(
+                progress = dayProgress,
+                signalCell = if (anyOverLimit) currentNow.hour else null,
+            )
+            Spacer(Modifier.height(8.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.apps_daycap_can_block),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    text = stringResource(R.string.percent_day_elapsed, (dayProgress * 100).toInt()),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
 
         // Compact summary: limited-app time + streak.
-        Spacer(Modifier.height(Space.xl))
-        HorizontalDivider(thickness = 1.dp, color = DaycapTheme.extended.hairline)
         Spacer(Modifier.height(Space.md))
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(Space.lg),
+            horizontalArrangement = Arrangement.spacedBy(Space.md),
         ) {
             StatCard(
                 label = stringResource(R.string.in_limited_apps),
@@ -354,20 +374,39 @@ fun TodayScreen(
                 label = stringResource(R.string.streak),
                 value = streakValue,
                 caption = streakCaption,
+                captionColor = if (streakOverLimit) signal else Color.Unspecified,
                 modifier = Modifier.weight(1f),
             )
         }
         if (exceptionLine != null) {
             Spacer(Modifier.height(Space.sm))
-            Text(
-                text = exceptionLine,
-                style = DaycapType.MonoLabel,
-                color = if (exceptionWarning) {
-                    DaycapTheme.extended.signal
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                },
-            )
+            Surface(
+                shape = MaterialTheme.shapes.medium,
+                color = if (exceptionWarning) DaycapTheme.extended.signalSoft else MaterialTheme.colorScheme.surface,
+                border = BorderStroke(
+                    1.dp,
+                    if (exceptionWarning) Color.Transparent else DaycapTheme.extended.hairline,
+                ),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 11.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .clip(MaterialTheme.shapes.extraLarge)
+                            .background(if (exceptionWarning) signal else MaterialTheme.colorScheme.onSurface),
+                    )
+                    Spacer(Modifier.width(9.dp))
+                    Text(
+                        text = exceptionLine,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = if (exceptionWarning) signal else MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+            }
         }
         if (yesterdayLine != null) {
             Spacer(Modifier.height(Space.xs))
@@ -379,7 +418,7 @@ fun TodayScreen(
         }
 
         // Today stays a status dashboard; the full rule list and editing live in Limits.
-        Spacer(Modifier.height(Space.xl))
+        Spacer(Modifier.height(Space.lg))
         SectionHeader(
             title = stringResource(R.string.limits),
             actionLabel = if (rulesLoaded && rules.isNotEmpty()) stringResource(R.string.manage) else null,
@@ -388,14 +427,12 @@ fun TodayScreen(
         Spacer(Modifier.height(Space.xs))
 
         if (!rulesLoaded) {
-            Spacer(Modifier.height(Space.sm))
             Text(
                 text = stringResource(R.string.loading_limits),
                 style = DaycapType.MonoCaption,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         } else if (rules.isEmpty()) {
-            Spacer(Modifier.height(Space.sm))
             DaycapCard {
                 Text(
                     text = stringResource(R.string.no_limits_yet),
@@ -408,51 +445,58 @@ fun TodayScreen(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Spacer(Modifier.height(Space.lg))
+                Spacer(Modifier.height(Space.md))
                 DaycapPrimaryButton(text = stringResource(R.string.choose_an_app), onClick = onAddLimit)
             }
         } else {
-            Spacer(Modifier.height(Space.sm))
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(
-                        role = Role.Button,
-                        onClickLabel = stringResource(R.string.open_limits),
-                        onClick = onOpenLimits,
-                    )
-                    .padding(vertical = Space.sm),
-                verticalAlignment = Alignment.CenterVertically,
+            DaycapCard(
+                modifier = Modifier.clickable(
+                    role = Role.Button,
+                    onClickLabel = stringResource(R.string.open_limits),
+                    onClick = onOpenLimits,
+                ),
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = when (activeCount) {
-                            0 -> stringResource(R.string.no_active_rules)
-                            1 -> stringResource(R.string.s_1_active_rule)
-                            else -> stringResource(R.string.active_rules, activeCount)
-                        },
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = when {
-                            activeCount == 0 -> stringResource(R.string.all_rules_are_paused_turn_one)
-                            pausedCount > 0 -> stringResource(R.string.paused_view_and_edit_in_limits, pausedCount)
-                            else -> stringResource(R.string.view_and_edit_in_limits)
-                        },
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = when (activeCount) {
+                                0 -> stringResource(R.string.no_active_rules)
+                                1 -> stringResource(R.string.s_1_active_rule)
+                                else -> stringResource(R.string.active_rules, activeCount)
+                            },
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = limitSummary(overLimitRules, rules, activeCount, pausedCount),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
             }
         }
 
         Spacer(Modifier.height(Space.xxl))
     }
+}
+
+private fun limitSummary(
+    overLimitRules: List<Rule>,
+    rules: List<Rule>,
+    activeCount: Int,
+    pausedCount: Int,
+): String = when {
+    activeCount == 0 -> ""
+    overLimitRules.isNotEmpty() -> overLimitRules.joinToString(", ") { it.appName }
+    pausedCount > 0 -> "$pausedCount paused"
+    else -> rules.firstOrNull { it.enabled }?.let { rule ->
+        if (rule.dailyLimitMinutes > 0) "${rule.appName} · ${rule.dailyLimitMinutes} min/day" else rule.appName
+    }.orEmpty()
 }

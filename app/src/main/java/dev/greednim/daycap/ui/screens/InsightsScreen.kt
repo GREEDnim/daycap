@@ -64,9 +64,11 @@ import dev.greednim.daycap.ui.DaycapFormat
 import dev.greednim.daycap.ui.PermissionTarget
 import dev.greednim.daycap.ui.components.AppIcon
 import dev.greednim.daycap.ui.components.ChartDay
+import dev.greednim.daycap.ui.components.DaycapCard
 import dev.greednim.daycap.ui.components.DaycapHeader
 import dev.greednim.daycap.ui.components.DaycapOutlinedButton
 import dev.greednim.daycap.ui.components.SectionHeader
+import dev.greednim.daycap.ui.components.SegmentedControl
 import dev.greednim.daycap.ui.components.StatCard
 import dev.greednim.daycap.ui.components.StatusPill
 import dev.greednim.daycap.ui.components.StatusTone
@@ -95,38 +97,17 @@ internal fun RangeToggle(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier = modifier
-            .border(1.dp, DaycapTheme.extended.hairline, MaterialTheme.shapes.extraSmall),
-    ) {
-        listOf(1, 7, 30).forEach { days ->
-            val selected = selectedDays == days
-            Box(
-                modifier = Modifier
-                    .heightIn(min = 48.dp)
-                    .background(
-                        if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.background,
-                    )
-                    .clickable { onSelect(days) }
-                    .semantics {
-                        role = Role.Tab
-                        this.selected = selected
-                    }
-                    .padding(horizontal = Space.lg),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = if (days == 1) stringResource(R.string.s_1_day) else stringResource(R.string.days, days),
-                    style = DaycapType.MonoLabel,
-                    color = if (selected) {
-                        MaterialTheme.colorScheme.onPrimary
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                )
-            }
-        }
-    }
+    val days = listOf(1, 7, 30)
+    SegmentedControl(
+        options = listOf(
+            stringResource(R.string.range_1d),
+            stringResource(R.string.range_7d),
+            stringResource(R.string.range_30d),
+        ),
+        selectedIndex = days.indexOf(selectedDays).coerceAtLeast(0),
+        onSelect = { onSelect(days[it]) },
+        modifier = modifier,
+    )
 }
 
 @Composable
@@ -235,7 +216,10 @@ fun InsightsScreen(
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
     ) {
         item(key = "header") {
-            DaycapHeader(status = protection)
+            DaycapHeader(
+                status = protection,
+                dateText = DaycapFormat.formatDay(data?.today ?: LocalDate.now()),
+            )
             Spacer(Modifier.height(Space.xl))
             Text(
                 text = stringResource(R.string.insights),
@@ -347,11 +331,9 @@ fun InsightsScreen(
                 }
             }
             item(key = "stats") {
-                HorizontalDivider(thickness = 1.dp, color = DaycapTheme.extended.hairline)
-                Spacer(Modifier.height(Space.md))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(Space.lg),
+                    horizontalArrangement = Arrangement.spacedBy(Space.md),
                 ) {
                     StatCard(
                         label = if (rangeDays == 1) stringResource(R.string.today) else stringResource(R.string.average_daily),
@@ -370,24 +352,26 @@ fun InsightsScreen(
                 }
             }
             item(key = "streak") {
-                Spacer(Modifier.height(Space.xl))
+                Spacer(Modifier.height(Space.md))
                 StreakHistoryBlock(streak = streak, dotDays = dotDays)
             }
-            item(key = "chart-header") {
-                Spacer(Modifier.height(Space.xl))
-                SectionHeader(title = stringResource(R.string.daily_screen_time))
-                Spacer(Modifier.height(Space.lg))
-            }
             item(key = "chart") {
-                UsageBarChart(days = chartDays, chartHeight = 180.dp)
-            }
-            item(key = "chart-caption") {
                 Spacer(Modifier.height(Space.md))
-                Text(
-                    text = stringResource(R.string.screen_time_for_apps_daycap_can),
-                    style = DaycapType.MonoCaption,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                DaycapCard {
+                    Text(
+                        text = stringResource(R.string.daily_screen_time),
+                        style = DaycapType.SectionTitle,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Spacer(Modifier.height(Space.md))
+                    UsageBarChart(days = chartDays, chartHeight = 170.dp)
+                    Spacer(Modifier.height(Space.md))
+                    Text(
+                        text = stringResource(R.string.screen_time_for_apps_daycap_can),
+                        style = DaycapType.MonoCaption,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
             item(key = "apps-header") {
                 Spacer(Modifier.height(Space.xl))
@@ -496,45 +480,11 @@ private fun BreakdownFilterRow(
     selected: BreakdownFilter,
     onSelect: (BreakdownFilter) -> Unit,
 ) {
-    Row(
-        modifier = Modifier.border(
-            1.dp,
-            DaycapTheme.extended.hairline,
-            MaterialTheme.shapes.extraSmall,
-        ),
-    ) {
-        BreakdownFilter.entries.forEach { filter ->
-            val isSelected = selected == filter
-            Box(
-                modifier = Modifier
-                    .heightIn(min = 48.dp)
-                    .background(
-                        if (isSelected) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.background
-                        },
-                    )
-                    .clickable { onSelect(filter) }
-                    .semantics {
-                        role = Role.Tab
-                        this.selected = isSelected
-                    }
-                    .padding(horizontal = Space.md),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = stringResource(filter.labelRes),
-                    style = DaycapType.MonoLabel,
-                    color = if (isSelected) {
-                        MaterialTheme.colorScheme.onPrimary
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                )
-            }
-        }
-    }
+    SegmentedControl(
+        options = BreakdownFilter.entries.map { stringResource(it.labelRes) },
+        selectedIndex = selected.ordinal,
+        onSelect = { onSelect(BreakdownFilter.entries[it]) },
+    )
 }
 
 private fun isOverLimitToday(app: AppUsageInsight, today: LocalDate): Boolean {
@@ -550,13 +500,12 @@ private fun StreakHistoryBlock(
     streak: StreakSummary,
     dotDays: List<DayStreak>,
 ) {
-    HorizontalDivider(thickness = 1.dp, color = DaycapTheme.extended.hairline)
-    Spacer(Modifier.height(Space.md))
+    DaycapCard {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
-            text = stringResource(R.string.streak_uppercase),
-            style = DaycapType.MonoLabel,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            text = stringResource(R.string.streak),
+            style = DaycapType.SectionTitle,
+            color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f),
         )
         when {
@@ -618,6 +567,7 @@ private fun StreakHistoryBlock(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+    }
     }
 }
 

@@ -43,13 +43,13 @@ object DaycapTheme {
         @Composable get() = LocalDaycapColors.current
 }
 
-/** Rectilinear, technical shape language — no uniform 22dp cards. */
+/** Refined rectilinear shapes: 14dp cards, 10dp controls, 6dp small marks. */
 val DaycapShapes = Shapes(
-    extraSmall = RoundedCornerShape(2.dp),
-    small = RoundedCornerShape(4.dp),
-    medium = RoundedCornerShape(6.dp),
-    large = RoundedCornerShape(8.dp),
-    extraLarge = RoundedCornerShape(10.dp),
+    extraSmall = RoundedCornerShape(6.dp),
+    small = RoundedCornerShape(10.dp),
+    medium = RoundedCornerShape(12.dp),
+    large = RoundedCornerShape(14.dp),
+    extraLarge = RoundedCornerShape(16.dp),
 )
 
 /** 4dp base spacing scale. */

@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Night aliases so XML surfaces (overlay / BlockActivity) follow Signal Dot dark. -->
+    <!-- Night aliases so XML surfaces (block screen) follow Signal Dot dark. -->
     <color name="daycap_background">#0A0A0B</color>
-    <color name="daycap_surface">#121214</color>
-    <color name="daycap_surface_variant">#1C1C1F</color>
-    <color name="daycap_ink">#F2F2F0</color>
-    <color name="daycap_muted">#8E8E93</color>
-    <color name="daycap_outline">#2E2E31</color>
-    <color name="daycap_accent">#F2F2F0</color>
+    <color name="daycap_surface">#131317</color>
+    <color name="daycap_surface_variant">#1D1D22</color>
+    <color name="daycap_ink">#F4F4F1</color>
+    <color name="daycap_muted">#9B9BA3</color>
+    <color name="daycap_outline">#27272D</color>
+    <color name="daycap_accent">#F4F4F1</color>
     <color name="daycap_on_accent">#0A0A0B</color>
-    <color name="daycap_accent_soft">#202023</color>
-    <color name="daycap_on_accent_soft">#F2F2F0</color>
-    <color name="daycap_coral">#FF453A</color>
-    <color name="daycap_dot_off">#2A2A2D</color>
-    <color name="daycap_signal_soft">#331514</color>
+    <color name="daycap_accent_soft">#1D1D22</color>
+    <color name="daycap_on_accent_soft">#F4F4F1</color>
+    <color name="daycap_coral">#FF5A4E</color>
+    <color name="daycap_dot_off">#232328</color>
+    <color name="daycap_signal_soft">#2B1513</color>
 </resources>

@@ -1,15 +1,23 @@
 package dev.greednim.daycap
 
 import android.content.Intent
+import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.greednim.daycap.ui.AppViewModel
 import dev.greednim.daycap.ui.DaycapApp
 import dev.greednim.daycap.ui.theme.DaycapTheme
+import dev.greednim.daycap.ui.theme.ThemeMode
+import dev.greednim.daycap.ui.theme.applySystemNightMode
 
 class MainActivity : ComponentActivity() {
     private val viewModel: AppViewModel by viewModels()
@@ -20,7 +28,29 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         viewModel.handleIntent(intent)
         setContent {
-            DaycapTheme {
+            val settings by viewModel.settings.collectAsStateWithLifecycle()
+            val mode = settings?.themeMode ?: ThemeMode.SYSTEM
+            val darkTheme = when (mode) {
+                ThemeMode.LIGHT -> false
+                ThemeMode.DARK -> true
+                else -> isSystemInDarkTheme()
+            }
+            LaunchedEffect(mode) { applySystemNightMode(applicationContext, mode) }
+            LaunchedEffect(darkTheme) {
+                enableEdgeToEdge(
+                    statusBarStyle = if (darkTheme) {
+                        SystemBarStyle.dark(Color.TRANSPARENT)
+                    } else {
+                        SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+                    },
+                    navigationBarStyle = if (darkTheme) {
+                        SystemBarStyle.dark(Color.TRANSPARENT)
+                    } else {
+                        SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+                    },
+                )
+            }
+            DaycapTheme(darkTheme = darkTheme) {
                 DaycapApp(viewModel)
             }
         }

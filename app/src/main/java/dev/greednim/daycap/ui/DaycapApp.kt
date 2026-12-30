@@ -29,17 +29,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -51,6 +46,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
@@ -69,6 +65,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import dev.greednim.daycap.MainActivity
 import dev.greednim.daycap.domain.TimeMath
+import dev.greednim.daycap.ui.components.DaycapIcons
 import dev.greednim.daycap.ui.screens.AppInsightsScreen
 import dev.greednim.daycap.ui.screens.AppPickerScreen
 import dev.greednim.daycap.ui.screens.InsightsScreen
@@ -103,10 +100,10 @@ private enum class TopLevelDestination(
     @param:StringRes val labelRes: Int,
     val icon: ImageVector,
 ) {
-    TODAY(Routes.TODAY, R.string.today, Icons.Filled.Home),
-    LIMITS(Routes.LIMITS, R.string.limits, Icons.AutoMirrored.Filled.List),
-    INSIGHTS(Routes.INSIGHTS, R.string.insights, Icons.Filled.DateRange),
-    SETTINGS(Routes.SETTINGS, R.string.settings, Icons.Filled.Settings),
+    TODAY(Routes.TODAY, R.string.today, DaycapIcons.Today),
+    LIMITS(Routes.LIMITS, R.string.limits, DaycapIcons.Limits),
+    INSIGHTS(Routes.INSIGHTS, R.string.insights, DaycapIcons.Insights),
+    SETTINGS(Routes.SETTINGS, R.string.settings, DaycapIcons.Settings),
 }
 
 private val TOP_LEVEL_ROUTES = TopLevelDestination.entries.map { it.route }.toSet()
@@ -181,62 +178,10 @@ private fun MainShell(viewModel: AppViewModel) {
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         bottomBar = {
             if (showBottomBar && !expanded) {
-                NavigationBar(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    tonalElevation = 0.dp,
-                ) {
-                    TopLevelDestination.entries.forEach { destination ->
-                        val selected = currentRoute == destination.route
-                        NavigationBarItem(
-                            selected = selected,
-                            onClick = { navController.navigateTopLevel(destination) },
-                            icon = {
-                                Box(
-                                    modifier = Modifier
-                                        .size(28.dp)
-                                        .background(
-                                            if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
-                                        ),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Icon(
-                                        imageVector = destination.icon,
-                                        contentDescription = null,
-                                        tint = if (selected) {
-                                            MaterialTheme.colorScheme.onPrimary
-                                        } else {
-                                            MaterialTheme.colorScheme.onSurfaceVariant
-                                        },
-                                    )
-                                }
-                            },
-                            label = {
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Text(
-                                        stringResource(destination.labelRes).uppercase(),
-                                        style = DaycapType.MonoCaption,
-                                        maxLines = 1,
-                                    )
-                                    if (selected) {
-                                        Spacer(Modifier.height(3.dp))
-                                        Box(
-                                            modifier = Modifier
-                                                .size(width = 16.dp, height = 2.dp)
-                                                .background(DaycapTheme.extended.dotOn),
-                                        )
-                                    }
-                                }
-                            },
-                            colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = Color.Unspecified,
-                                unselectedIconColor = Color.Unspecified,
-                                selectedTextColor = MaterialTheme.colorScheme.onSurface,
-                                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                indicatorColor = Color.Transparent,
-                            ),
-                        )
-                    }
-                }
+                SignalNavBar(
+                    currentRoute = currentRoute,
+                    onSelect = { navController.navigateTopLevel(it) },
+                )
             }
         },
     ) { innerPadding ->
@@ -374,6 +319,37 @@ private fun MainShell(viewModel: AppViewModel) {
 }
 
 @Composable
+private fun SignalNavBar(
+    currentRoute: String?,
+    onSelect: (TopLevelDestination) -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surface),
+    ) {
+        HorizontalDivider(thickness = 1.dp, color = DaycapTheme.extended.hairline)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 6.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TopLevelDestination.entries.forEach { destination ->
+                NavDestinationItem(
+                    destination = destination,
+                    selected = currentRoute == destination.route,
+                    onClick = { onSelect(destination) },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun SignalNavRail(
     currentRoute: String?,
     onSelect: (TopLevelDestination) -> Unit,
@@ -386,64 +362,72 @@ private fun SignalNavRail(
             .statusBarsPadding()
             .navigationBarsPadding()
             .width(88.dp)
-            .padding(vertical = Space.md),
+            .padding(vertical = Space.md, horizontal = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Space.sm),
+        verticalArrangement = Arrangement.spacedBy(Space.xs),
     ) {
         TopLevelDestination.entries.forEach { destination ->
-            val selected = currentRoute == destination.route
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 64.dp)
-                    .clickable { onSelect(destination) }
-                    .semantics {
-                        role = Role.Tab
-                        this.selected = selected
-                    }
-                    .padding(vertical = Space.xs),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(28.dp)
-                        .background(
-                            if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
-                        ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = destination.icon,
-                        contentDescription = null,
-                        tint = if (selected) {
-                            MaterialTheme.colorScheme.onPrimary
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                    )
-                }
-                Spacer(Modifier.height(Space.xs))
-                Text(
-                    text = stringResource(destination.labelRes).uppercase(),
-                    style = DaycapType.MonoCaption,
-                    color = if (selected) {
-                        MaterialTheme.colorScheme.onSurface
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                    maxLines = 1,
-                )
-                if (selected) {
-                    Spacer(Modifier.height(3.dp))
-                    Box(
-                        modifier = Modifier
-                            .size(width = 16.dp, height = 2.dp)
-                            .background(DaycapTheme.extended.dotOn),
-                    )
-                }
-            }
+            NavDestinationItem(
+                destination = destination,
+                selected = currentRoute == destination.route,
+                onClick = { onSelect(destination) },
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
+    }
+}
+
+@Composable
+private fun NavDestinationItem(
+    destination: TopLevelDestination,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .heightIn(min = 56.dp)
+            .clip(MaterialTheme.shapes.small)
+            .clickable(role = Role.Tab, onClick = onClick)
+            .semantics {
+                role = Role.Tab
+                this.selected = selected
+            }
+            .padding(vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(width = 52.dp, height = 28.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(
+                    if (selected) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent,
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = destination.icon,
+                contentDescription = null,
+                tint = if (selected) {
+                    MaterialTheme.colorScheme.onSurface
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                modifier = Modifier.size(18.dp),
+            )
+        }
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = stringResource(destination.labelRes).uppercase(),
+            style = DaycapType.MonoCaption,
+            color = if (selected) {
+                MaterialTheme.colorScheme.onSurface
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
+            maxLines = 1,
+        )
     }
 }
 

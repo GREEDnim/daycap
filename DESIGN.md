@@ -4,25 +4,25 @@
 **Mode:** Operate. **Platform:** Android / Jetpack Compose + shared XML block UI. **Baseline:** Compose BOM `2026.06.01` (`material3 1.4.0`).
 
 ## Concept
-A technical, monochrome instrument built for Android devices. Near-black and paper-white surfaces separated by hairlines; typography and a 24-cell dot matrix carry the hierarchy instead of stacked rounded cards. One signal colour (red) is reserved exclusively for over-limit, danger, and broken protection — never decoration. The wordmark, status dot, and time matrix form the one memorable move.
+A technical, monochrome instrument built for Android devices. Near-black (dark) and warm paper (light) surfaces grouped into tonal 14dp cards with soft hairlines; a 24-cell dot matrix and mono numerals carry the hierarchy. One signal colour (red) is reserved exclusively for over-limit, danger, and broken protection — never decoration. The wordmark, status dot, and time matrix form the one memorable move.
 
 ## Colour tokens (`res/values/colors.xml`)
 
 | Token role | Dark | Light | Use |
 |---|---|---|---|
-| `daycap_background` | `#0A0A0B` | `#F3F3F0` | Screen ground |
-| `daycap_surface` | `#121214` | `#FFFFFF` | Raised surface / nav bar |
-| `daycap_surface_variant` | `#1C1C1F` | `#E6E6E2` | Controls, secondary fill |
-| `daycap_ink` | `#F2F2F0` | `#101012` | Primary text, active dot, primary action fill |
-| `daycap_muted` | `#8E8E93` | `#5C5C61` | Secondary text (≥ 6:1 contrast) |
-| `daycap_outline` | `#2E2E31` | `#D0D0CC` | Hairline dividers and functional borders |
-| `daycap_accent` | `#F2F2F0` | `#101012` | Primary action / selection = high-contrast ink, not a hue |
+| `daycap_background` | `#0A0A0B` | `#F4F3EF` | Screen ground (near-black / warm paper) |
+| `daycap_surface` | `#131317` | `#FFFFFF` | Tonal cards, nav bar |
+| `daycap_surface_variant` | `#1D1D22` | `#ECEBE4` | Segmented tracks, pills, tonal fills |
+| `daycap_ink` | `#F4F4F1` | `#131315` | Primary text, active matrix cells, primary fill |
+| `daycap_muted` | `#9B9BA3` | `#63636A` | Secondary text |
+| `daycap_outline` | `#27272D` | `#DDDCD5` | Card borders, dividers, hairlines |
+| `daycap_accent` | `#F4F4F1` | `#131315` | Primary action / selection = high-contrast ink |
 | `daycap_on_accent` | `#0A0A0B` | `#FFFFFF` | Text on primary action |
-| `daycap_accent_soft` | `#202023` | `#E4E4E0` | Selected nav indicator, tonal container |
-| `daycap_on_accent_soft` | `#F2F2F0` | `#101012` | Text on tonal container |
-| `daycap_coral` | `#FF453A` | `#C42B1C` | Signal: over limit, danger, protection off |
-| `daycap_dot_off` | `#2A2A2D` | `#D6D6D1` | Inactive matrix cell |
-| `daycap_signal_soft` | `#331514` | `#FBE6E3` | Tinted alert background |
+| `daycap_accent_soft` | `#1D1D22` | `#ECEBE4` | Selected nav pill, tonal container |
+| `daycap_on_accent_soft` | `#F4F4F1` | `#131315` | Text on tonal container |
+| `daycap_coral` | `#FF5A4E` | `#C42B1C` | Signal: over limit, danger, protection off |
+| `daycap_dot_off` | `#232328` | `#E2E1DA` | Inactive matrix cell |
+| `daycap_signal_soft` | `#2B1513` | `#F7E3DF` | Tinted alert / signal pill background |
 
 Material roles in `Theme.kt` map `primary`→`daycap_accent`, `error`→`daycap_coral`, `surfaceContainer*` to deliberate luminance steps. No Dynamic Color: a fixed identity is part of the product's character. Both light and dark schemes are first-class.
 
@@ -30,19 +30,20 @@ Material roles in `Theme.kt` map `primary`→`daycap_accent`, `error`→`daycap_
 - **Space Grotesk** (variable, OFL) — display, headlines, titles, body, buttons.
 - **IBM Plex Mono** (Light 300 / Regular 400 / Medium 500 / SemiBold 600, OFL) — tabular numerals, status labels, section eyebrows, monospace metadata.
 - All numbers use `fontFeatureSettings = "tnum"` so live counts don't jitter.
-- Full Material type scale defined (no hand-picked `sp` per screen). Large jump between `displayLarge` (56sp hero readout) and body (14–16sp); labels are 10–13sp mono with tracked letter-spacing.
+- Full Material type scale defined (no hand-picked `sp` per screen). `displayLarge` 46sp mono hero readout, `displayMedium` 34sp page title, body 13.5–15sp; mono labels 10.5–12.5sp, with ALL-CAPS reserved for eyebrows and pills (sentence-case section titles use Space Grotesk Semibold 13sp).
 
 ## Shape (`MaterialTheme.shapes`)
-Committed to a rectilinear technical language: `extraSmall 2dp`, `small 4dp`, `medium 6dp`, `large 8dp`, `extraLarge 10dp`. Never the old uniform 22dp rounded card. Hairline dividers and proximity group content; containers are used sparingly.
+Committed to a refined rectilinear language: `extraSmall 6dp`, `small 10dp` (controls/buttons), `medium 12dp`, `large 14dp` (cards), `extraLarge 16dp`. Status pills are fully rounded; cards use 14dp corners with a 1dp hairline border.
 
 ## Signature move — the 24-cell time matrix
 Today's hero shows tracked time in large light mono numerals above a 24-cell dot matrix representing the 24-hour day. Filled cells = elapsed; the signal cell marks an over-limit moment; empty cells = remaining. Used in the normal/strict block screen as a compact variant so the vocabulary carries through enforcement. Animate cell fill incrementally (`animate*AsState` / `AnimatedVisibility`) with gentle spring; keep the block screen instant.
 
 ## Layout & hierarchy
-- **One focal point per screen.** Today leads with the time readout + matrix; protection status is a single hairline alert row (never a nested card with a pill and duplicate label).
-- **No eyebrow above every screen title.** Top row = `DAYCAP` wordmark + single status dot/label; title + date follow.
-- **Sections are ruled lines**, not boxed cards. Groups use the 4dp spacing scale (4 / 8 / 12 / 16 / 24 / 32 / 48dp) with tight within-group and generous between-group spacing.
-- **Bottom navigation** uses a small square active indicator and monochrome icons, not the stock M3 selected pill. 48dp minimum touch targets.
+- **One focal point per screen.** Today leads with tracked time + matrix; protection status is a prominent tonal card (tappable when attention is needed), not a caption in the header.
+- **Top row** = `DAYCAP` wordmark + date on top-level screens (status dot on secondary screens).
+- **Tonal cards group content** (14dp corners, 1dp hairline, 12–13dp padding); section titles are sentence-case Space Grotesk semibold with an optional mono uppercase action. Dividers are inset and used inside cards.
+- **Bottom navigation / rail** uses a tonal pill indicator behind thin geometric icons (dot grid, rules, bars, sliders) drawn in `DaycapIcons` — not the filled square. 48dp minimum touch targets.
+- **Appearance** — `Settings → Appearance: System / Light / Dark`, persisted in DataStore; Light is a warm paper palette (not an inverted dark), Dark stays near-black. `UiModeManager.setApplicationNightMode` keeps the XML block screen in sync (API 31+).
 - **No `‹ Back` text glyph**: use `Icons.AutoMirrored.Filled.ArrowBack` / system Back.
 
 ## Motion

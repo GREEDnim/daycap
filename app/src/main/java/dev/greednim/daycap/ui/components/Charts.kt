@@ -425,14 +425,14 @@ fun StreakDots(
     // Stronger outline keeps "no limit yet" cells legible against the background.
     val skippedBorder = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
     val todayRing = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
-    val dotShape = RoundedCornerShape(2.dp)
+    val dotShape = RoundedCornerShape(5.dp)
     val columns = if (days.size <= 7) days.size else 10
     val dotSize = if (columns <= 7) 26.dp else 20.dp
     val lastDay = days.last()
 
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         days.chunked(columns).forEach { row ->
             Row(
@@ -507,7 +507,7 @@ fun StreakLegend(modifier: Modifier = Modifier) {
                 Box(
                     modifier = Modifier
                         .size(9.dp)
-                        .clip(RoundedCornerShape(2.dp))
+                        .clip(RoundedCornerShape(3.dp))
                         .background(color)
                         .border(
                             width = if (label == stringResource(R.string.no_limit_yet_2)) 1.5.dp else 0.dp,
@@ -516,7 +516,7 @@ fun StreakLegend(modifier: Modifier = Modifier) {
                             } else {
                                 MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
                             },
-                            shape = RoundedCornerShape(2.dp),
+                            shape = RoundedCornerShape(3.dp),
                         ),
                 )
                 Text(

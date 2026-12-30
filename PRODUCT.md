@@ -33,7 +33,7 @@ One `specialUse` foreground service polls `UsageStatsManager` about once per sec
 - Today (default landing: protection state, setup, streak, tracked time, compact limits summary)
 - Limits (rule list, add app)
 - Insights (7/30-day toggle, chart, streak dots, app breakdown)
-- Settings (permissions, strict mode, PIN, diagnostics)
+- Settings (appearance, permissions, strict mode, PIN, diagnostics, updates)
 - `BlockActivity` (normal + strict)
 - Onboarding, AppPicker, RuleEditor, AppInsights, Rule/Schedule editor
 

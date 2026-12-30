@@ -112,6 +112,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     val updateState: StateFlow<UpdateState> = container.updateManager.state
 
+    fun setThemeMode(mode: String) {
+        viewModelScope.launch { container.settingsStore.setThemeMode(mode) }
+    }
+
     fun checkForUpdates() = container.updateManager.checkForUpdate()
 
     fun downloadUpdate() = container.updateManager.downloadLatest()

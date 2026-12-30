@@ -385,4 +385,21 @@
     <string name="yesterday_only">"Yesterday · %1$s"</string>
     <string name="percent_day_elapsed">"%1$s%% of day elapsed"</string>
     <string name="manage">"Manage"</string>
+    <string name="status_protected">"Protected"</string>
+    <string name="protection_needs_attention">"Fix the highlighted setup below to restore protection."</string>
+    <string name="protection_setup_pending">"Finish setup below to start blocking."</string>
+    <string name="protection_strict_sub">"Strict mode · full-screen block, no pass"</string>
+    <string name="protection_standard_sub">"Standard mode · all access ready"</string>
+    <string name="strict_pill">"Strict"</string>
+    <string name="standard_pill">"Standard"</string>
+    <string name="appearance_title">"Appearance"</string>
+    <string name="theme_system">"System"</string>
+    <string name="theme_light">"Light"</string>
+    <string name="theme_dark">"Dark"</string>
+    <string name="settings_subtitle_v2">"Permissions, appearance, and service."</string>
+    <string name="service_connected_sub">"Watching limits &amp; quiet hours"</string>
+    <string name="service_disconnected_sub">"Not running — open Daycap to restart"</string>
+    <string name="range_1d">"1D"</string>
+    <string name="range_7d">"7D"</string>
+    <string name="range_30d">"30D"</string>
 </resources>
