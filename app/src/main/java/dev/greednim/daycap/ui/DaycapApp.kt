@@ -1,5 +1,7 @@
 package dev.greednim.daycap.ui
 
+import androidx.compose.foundation.layout.offset
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -336,6 +338,8 @@ private fun SignalNavBar(
     currentRoute: String?,
     onSelect: (TopLevelDestination) -> Unit,
 ) {
+    val destinations = TopLevelDestination.entries
+    val selectedIndex = destinations.indexOfFirst { it.route == currentRoute }.coerceAtLeast(0)
     val dockShape = RoundedCornerShape(30.dp)
     Box(
         modifier = Modifier
@@ -353,20 +357,38 @@ private fun SignalNavBar(
             color = MaterialTheme.colorScheme.surface,
             border = BorderStroke(1.dp, DaycapTheme.extended.hairline),
         ) {
-            Row(
+            BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(6.dp),
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
-                verticalAlignment = Alignment.CenterVertically,
             ) {
-                TopLevelDestination.entries.forEach { destination ->
-                    DockItem(
-                        destination = destination,
-                        selected = currentRoute == destination.route,
-                        onClick = { onSelect(destination) },
-                        modifier = Modifier.weight(1f),
-                    )
+                val slotWidth = maxWidth / destinations.size
+                val pillWidth = (slotWidth - 4.dp).coerceAtLeast(0.dp)
+                val targetX = slotWidth * selectedIndex + 2.dp
+                // One shared pill glides between fixed slots; nothing resizes.
+                val pillX by animateDpAsState(
+                    targetValue = targetX,
+                    animationSpec = spring(dampingRatio = 0.84f, stiffness = 420f),
+                    label = "dockPillX",
+                )
+                Box(
+                    modifier = Modifier
+                        .offset(x = pillX)
+                        .width(pillWidth)
+                        .height(48.dp)
+                        .align(Alignment.CenterStart)
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(MaterialTheme.colorScheme.primary),
+                )
+                Row(modifier = Modifier.fillMaxSize()) {
+                    destinations.forEachIndexed { index, destination ->
+                        DockTab(
+                            destination = destination,
+                            selected = index == selectedIndex,
+                            onClick = { onSelect(destination) },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
                 }
             }
         }
@@ -374,18 +396,12 @@ private fun SignalNavBar(
 }
 
 @Composable
-private fun DockItem(
+private fun DockTab(
     destination: TopLevelDestination,
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val pillShape = RoundedCornerShape(24.dp)
-    val background by animateColorAsState(
-        targetValue = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
-        animationSpec = tween(220),
-        label = "dockBackground",
-    )
     val contentColor by animateColorAsState(
         targetValue = if (selected) {
             MaterialTheme.colorScheme.onPrimary
@@ -393,24 +409,23 @@ private fun DockItem(
             MaterialTheme.colorScheme.onSurfaceVariant
         },
         animationSpec = tween(220),
-        label = "dockContent",
+        label = "dockTabContent",
     )
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        targetValue = if (pressed) 0.96f else 1f,
+        targetValue = if (pressed) 0.95f else 1f,
         animationSpec = spring(dampingRatio = 0.7f, stiffness = 600f),
-        label = "dockPress",
+        label = "dockTabPress",
     )
     Box(
         modifier = modifier
-            .height(48.dp)
+            .fillMaxHeight()
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
             }
-            .clip(pillShape)
-            .background(background)
+            .clip(RoundedCornerShape(24.dp))
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
@@ -425,30 +440,21 @@ private fun DockItem(
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center,
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
         ) {
             Icon(
                 imageVector = destination.icon,
-                contentDescription = if (selected) null else stringResource(destination.labelRes),
+                contentDescription = null,
                 tint = contentColor,
-                modifier = Modifier.size(19.dp),
+                modifier = Modifier.size(18.dp),
             )
-            AnimatedVisibility(
-                visible = selected,
-                enter = fadeIn(tween(170)) + expandHorizontally(tween(210)),
-                exit = fadeOut(tween(100)) + shrinkHorizontally(tween(160)),
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        text = stringResource(destination.labelRes),
-                        style = DaycapType.SectionTitle.copy(fontSize = 12.sp),
-                        color = contentColor,
-                        maxLines = 1,
-                        softWrap = false,
-                    )
-                }
-            }
+            Text(
+                text = stringResource(destination.labelRes),
+                style = DaycapType.SectionTitle.copy(fontSize = 11.5.sp),
+                color = contentColor,
+                maxLines = 1,
+                softWrap = false,
+            )
         }
     }
 }

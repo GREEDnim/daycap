@@ -1,5 +1,11 @@
 package dev.greednim.daycap.ui.components
 
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.AnimatedVisibility
 import dev.greednim.daycap.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
@@ -124,7 +130,12 @@ fun ScheduleEditor(
             )
         }
 
-        if (state.enabled) {
+        AnimatedVisibility(
+            visible = state.enabled,
+            enter = fadeIn(tween(170)) + expandVertically(tween(240)),
+            exit = fadeOut(tween(110)) + shrinkVertically(tween(200)),
+        ) {
+            Column {
             Spacer(Modifier.height(Space.lg))
             DayPresets(
                 daysMask = state.daysMask,
@@ -180,6 +191,7 @@ fun ScheduleEditor(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+            }
             }
         }
     }

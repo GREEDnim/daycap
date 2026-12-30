@@ -1,5 +1,11 @@
 package dev.greednim.daycap.ui.screens
 
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.AnimatedVisibility
 import dev.greednim.daycap.R
 import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.BackHandler
@@ -586,13 +592,21 @@ private fun RuleEditorContent(
             Spacer(Modifier.height(10.dp))
         }
 
-        actionError?.let { message ->
-            Text(
-                text = message,
-                style = MaterialTheme.typography.bodyMedium,
-                color = DaycapTheme.extended.signal,
-            )
-            Spacer(Modifier.height(10.dp))
+        AnimatedVisibility(
+            visible = actionError != null,
+            enter = fadeIn(tween(160)) + expandVertically(tween(200)),
+            exit = fadeOut(tween(110)) + shrinkVertically(tween(160)),
+        ) {
+            Column {
+                actionError?.let { message ->
+                    Text(
+                        text = message,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = DaycapTheme.extended.signal,
+                    )
+                    Spacer(Modifier.height(10.dp))
+                }
+            }
         }
 
         DaycapPrimaryButton(

@@ -50,8 +50,8 @@ Today's hero shows tracked time in large light mono numerals above a 24-cell dot
 - **No `‹ Back` text glyph**: use `Icons.AutoMirrored.Filled.ArrowBack` / system Back.
 
 ## Motion
-- Floating dock: equal-width slots; active pill color crossfades (220ms), label expands horizontally (210ms), press scale 0.96 spring. Tab switches fade (190ms in / 130ms out); detail pushes fade+slide.
-- Data transitions: hour ribbon + sparkline bars spring to height; chart bars grow 420ms; selected-day callout scales/fades + slides between bars; callout detail uses AnimatedContent + SizeTransform; streak dots crossfade; alert strip and Settings diagnostics expand/collapse; segmented controls crossfade their selected pill; feed lists animate item placement.
+- Floating dock: fixed equal slots — one shared ink pill glides between tabs (spring damping 0.84, stiffness 420); content colors crossfade (220ms); press scale 0.95 spring; no resizing/shifting labels. Tab switches fade (190ms in / 130ms out); detail pushes fade+slide.
+- Data transitions: hour ribbon + sparkline bars spring to height; chart bars grow 420ms; selected-day callout scales/fades + slides between bars; callout detail uses AnimatedContent + SizeTransform; streak dots crossfade; alert strip, Settings diagnostics, ScheduleEditor section, and RuleEditor error strip expand/collapse; segmented controls crossfade their selected pill; feed lists animate item placement.
 - State feedback 150–250ms; layout/overlay transitions 300ms; exit faster than entrance. Prefer springs over linear; no bounce on routine actions.
 - One authored moment: the dot matrix filling as the day progresses / status dot calming when protection becomes active.
 - **Block screen is instant** — no entrance animation delaying enforcement.
