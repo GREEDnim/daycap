@@ -29,16 +29,19 @@ internal class ForegroundEventReducer(
 
     fun current(): String? = current
 
-    /** Returns true when the accepted foreground package changed. */
-    fun reduce(event: ForegroundEvent): Boolean {
-        if (event.kind != ForegroundEventKind.RESUMED) return false
-        val pkg = event.packageName?.takeIf { it.isNotBlank() } ?: return false
-        if (pkg == SYSTEM_UI_PACKAGE || pkg == ANDROID_PACKAGE) return false
-        if (pkg == ownPackage && event.className?.endsWith("MainActivity") != true) return false
-        if (isImePackage(pkg)) return false
-        if (current == pkg) return false
+    /**
+     * Returns the accepted foreground package when this is a new resume event,
+     * including when the same package resumes again (returning to an app that
+     * was just sent Home). Pause/background/ignored events return null.
+     */
+    fun reduce(event: ForegroundEvent): String? {
+        if (event.kind != ForegroundEventKind.RESUMED) return null
+        val pkg = event.packageName?.takeIf { it.isNotBlank() } ?: return null
+        if (pkg == SYSTEM_UI_PACKAGE || pkg == ANDROID_PACKAGE) return null
+        if (pkg == ownPackage && event.className?.endsWith("MainActivity") != true) return null
+        if (isImePackage(pkg)) return null
         current = pkg
-        return true
+        return pkg
     }
 
     companion object {
@@ -108,24 +111,22 @@ class ForegroundAppPoller(
         } ?: return
 
         val event = UsageEvents.Event()
+        var latestAccepted: String? = null
         while (events.hasNextEvent()) {
             events.getNextEvent(event)
-            val kind = if (event.eventType == UsageEvents.Event.ACTIVITY_RESUMED) {
-                // ACTIVITY_RESUMED and the legacy MOVE_TO_FOREGROUND share the same value.
-                ForegroundEventKind.RESUMED
-            } else {
-                ForegroundEventKind.OTHER
-            }
-            reducer.reduce(
+            if (event.eventType != UsageEvents.Event.ACTIVITY_RESUMED) continue
+            // ACTIVITY_RESUMED and the legacy MOVE_TO_FOREGROUND share the same value.
+            val accepted = reducer.reduce(
                 ForegroundEvent(
-                    kind = kind,
+                    kind = ForegroundEventKind.RESUMED,
                     packageName = event.packageName?.toString(),
                     className = event.className?.toString(),
                 ),
             )
+            if (accepted != null) latestAccepted = accepted
         }
 
-        val current = reducer.current() ?: return
+        val current = latestAccepted ?: reducer.current() ?: return
         if (current != lastDispatched) {
             lastDispatched = current
             onForeground(current)

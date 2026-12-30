@@ -45,6 +45,7 @@ class DaycapMonitorService : Service() {
     private var poller: ForegroundAppPoller? = null
     private var profileId: String? = null
     private var screenReceiverRegistered = false
+    private var blockActionReceiverRegistered = false
     private var bootstrapped = false
     private var serviceShutDown = false
 
@@ -63,6 +64,22 @@ class DaycapMonitorService : Service() {
                 Intent.ACTION_SCREEN_OFF -> onScreenOffBroadcast()
                 Intent.ACTION_SCREEN_ON -> recheckForeground()
                 Intent.ACTION_USER_PRESENT -> recheckForeground(retryIfLocked = true)
+            }
+        }
+    }
+
+    private val blockActionReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            val scope = serviceScope ?: return
+            when (intent?.action) {
+                BlockActivity.ACTION_BLOCK_FINISHED ->
+                    scope.launch { coordinator?.onBlockActivityFinished() }
+
+                BlockActivity.ACTION_BLOCK_HIDDEN ->
+                    scope.launch { coordinator?.onBlockHidden() }
+
+                BlockActivity.ACTION_USE_PASS ->
+                    scope.launch { coordinator?.onUsePass() }
             }
         }
     }
@@ -102,11 +119,6 @@ class DaycapMonitorService : Service() {
             .also { serviceScope = it }
         imePackages = currentImePackages()
 
-        val overlayController = OverlayController(
-            context = this,
-            onGoHome = { scope.launch { coordinator?.onGoHome() } },
-            onUsePass = { scope.launch { coordinator?.onUsePass() } },
-        )
         val coordinator = BlockCoordinator(
             context = this,
             ruleRepository = container.ruleRepository,
@@ -114,7 +126,6 @@ class DaycapMonitorService : Service() {
             overlayIntervalRepository = container.overlayIntervalRepository,
             sessionTracker = container.sessionTracker,
             ruleEngine = container.ruleEngine,
-            overlayController = overlayController,
             permissionChecker = container.permissionChecker,
             diagnostics = container.diagnostics,
             performHomeAction = this::performHomeAction,
@@ -143,6 +154,7 @@ class DaycapMonitorService : Service() {
         )
         this.poller = poller
         registerScreenReceiver()
+        registerBlockActionReceiver()
         scope.launch {
             try {
                 bootstrap(coordinator, poller)
@@ -218,6 +230,22 @@ class DaycapMonitorService : Service() {
         }
         if (rawPackage in imePackages) return null
         return rawPackage
+    }
+
+    private fun registerBlockActionReceiver() {
+        if (blockActionReceiverRegistered) return
+        val filter = IntentFilter().apply {
+            addAction(BlockActivity.ACTION_BLOCK_FINISHED)
+            addAction(BlockActivity.ACTION_BLOCK_HIDDEN)
+            addAction(BlockActivity.ACTION_USE_PASS)
+        }
+        ContextCompat.registerReceiver(
+            this,
+            blockActionReceiver,
+            filter,
+            ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
+        blockActionReceiverRegistered = true
     }
 
     private fun registerScreenReceiver() {
@@ -328,6 +356,14 @@ class DaycapMonitorService : Service() {
                 // Already unregistered.
             }
             screenReceiverRegistered = false
+        }
+        if (blockActionReceiverRegistered) {
+            try {
+                unregisterReceiver(blockActionReceiver)
+            } catch (_: IllegalArgumentException) {
+                // Already unregistered.
+            }
+            blockActionReceiverRegistered = false
         }
         val now = System.currentTimeMillis()
         coordinator?.destroy(now)

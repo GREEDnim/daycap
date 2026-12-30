@@ -384,7 +384,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 val json = withContext(Dispatchers.Default) {
                     JSONObject().apply {
                         put("app", "Daycap")
-                        put("version", "0.2.0")
+                        put("version", "0.2.1")
                         put("exportedAtEpochMs", now)
                         put(
                             "rules",

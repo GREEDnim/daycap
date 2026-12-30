@@ -173,8 +173,7 @@ sealed interface BlockDecision {
 }
 
 enum class BlockPresentation {
-    OVERLAY,
+    NORMAL_BLOCK_ACTIVITY,
     STRICT_BLOCK_ACTIVITY,
     STRICT_AUTO_HOME,
-    STRICT_OVERLAY_FALLBACK,
 }
