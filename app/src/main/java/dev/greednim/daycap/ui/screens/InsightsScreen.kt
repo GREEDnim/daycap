@@ -216,10 +216,7 @@ fun InsightsScreen(
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
     ) {
         item(key = "header") {
-            DaycapHeader(
-                status = protection,
-                dateText = DaycapFormat.formatDay(data?.today ?: LocalDate.now()),
-            )
+            DaycapHeader(status = protection)
             Spacer(Modifier.height(Space.xl))
             Text(
                 text = stringResource(R.string.insights),
@@ -331,24 +328,52 @@ fun InsightsScreen(
                 }
             }
             item(key = "stats") {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(Space.md),
-                ) {
-                    StatCard(
-                        label = if (rangeDays == 1) stringResource(R.string.today) else stringResource(R.string.average_daily),
-                        value = DaycapFormat.formatDuration(report.averageDailyMs),
-                        modifier = Modifier.weight(1f),
-                    )
-                    StatCard(
-                        label = stringResource(R.string.days_all_limits_kept),
-                        value = if (report.applicableDays == 0) {
-                            "—"
-                        } else {
-                            stringResource(R.string.x_of_y, report.keptDays, report.applicableDays)
-                        },
-                        modifier = Modifier.weight(1f),
-                    )
+                DaycapCard {
+                    Row(modifier = Modifier.fillMaxWidth()) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = (if (rangeDays == 1) {
+                                    stringResource(R.string.today)
+                                } else {
+                                    stringResource(R.string.average_daily)
+                                }).uppercase(),
+                                style = DaycapType.MonoCaption,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Spacer(Modifier.height(7.dp))
+                            Text(
+                                text = DaycapFormat.formatDuration(report.averageDailyMs),
+                                style = DaycapType.TabularStat,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .padding(horizontal = Space.md)
+                                .width(1.dp)
+                                .height(42.dp)
+                                .background(DaycapTheme.extended.hairline),
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.days_all_limits_kept).uppercase(),
+                                style = DaycapType.MonoCaption,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Spacer(Modifier.height(7.dp))
+                            Text(
+                                text = if (report.applicableDays == 0) {
+                                    "—"
+                                } else {
+                                    stringResource(R.string.x_of_y, report.keptDays, report.applicableDays)
+                                },
+                                style = DaycapType.TabularStat,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                            )
+                        }
+                    }
                 }
             }
             item(key = "streak") {
@@ -358,11 +383,21 @@ fun InsightsScreen(
             item(key = "chart") {
                 Spacer(Modifier.height(Space.md))
                 DaycapCard {
-                    Text(
-                        text = stringResource(R.string.daily_screen_time),
-                        style = DaycapType.SectionTitle,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.daily_screen_time),
+                            style = DaycapType.SectionTitle,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.weight(1f),
+                        )
+                        StatusPill(
+                            text = stringResource(R.string.days, rangeDays),
+                            tone = StatusTone.NEUTRAL,
+                        )
+                    }
                     Spacer(Modifier.height(Space.md))
                     UsageBarChart(days = chartDays, chartHeight = 170.dp)
                     Spacer(Modifier.height(Space.md))

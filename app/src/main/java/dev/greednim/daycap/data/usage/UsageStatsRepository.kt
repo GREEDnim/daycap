@@ -9,7 +9,9 @@ import dev.greednim.daycap.data.db.DaycapDatabase
 import dev.greednim.daycap.data.db.entity.UsageDailyEntity
 import dev.greednim.daycap.domain.OverlayAccounting
 import dev.greednim.daycap.domain.TimeMath
+import java.time.Instant
 import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -345,6 +347,82 @@ class UsageStatsRepository(
         }
         closeForeground(dayEnd)
         return totals.filterValues { it > 0L }
+    }
+
+    /**
+     * 24 local-hour buckets of blockable-app foreground time for [day].
+     * Excludes [excludedPackages]; returns zeros when usage access is unavailable.
+     */
+    suspend fun refreshHourlyUsage(
+        day: LocalDate,
+        nowMs: Long = clock(),
+        excludedPackages: Set<String> = emptySet(),
+    ): List<Long> = withContext(Dispatchers.IO) {
+        val empty = List(24) { 0L }
+        if (!hasUsageAccess()) return@withContext empty
+        val zone = zoneId()
+        val dayStart = TimeMath.startOfDayEpochMs(day, zone)
+        val dayEnd = minOf(TimeMath.startOfDayEpochMs(day.plusDays(1), zone), nowMs)
+        if (dayEnd <= dayStart) return@withContext empty
+        val manager = usageStatsManager ?: return@withContext empty
+        val queryStart = (dayStart - LOOKBACK_MS).coerceAtLeast(0L)
+        val events = try {
+            manager.queryEvents(queryStart, dayEnd)
+        } catch (_: SecurityException) {
+            return@withContext empty
+        } ?: return@withContext empty
+
+        val buckets = LongArray(24)
+        var foregroundPackage: String? = null
+        var foregroundStartMs = 0L
+
+        fun addSegment(packageName: String, startMs: Long, endMs: Long) {
+            if (packageName in excludedPackages) return
+            var cursor = maxOf(startMs, dayStart)
+            val end = minOf(endMs, dayEnd)
+            while (cursor < end) {
+                val zdt = Instant.ofEpochMilli(cursor).atZone(zone)
+                val nextHour = zdt.truncatedTo(ChronoUnit.HOURS).plusHours(1).toInstant().toEpochMilli()
+                val segEnd = minOf(end, nextHour)
+                if (segEnd <= cursor) break
+                buckets[zdt.hour] += segEnd - cursor
+                cursor = segEnd
+            }
+        }
+
+        fun closeForeground(endMs: Long) {
+            val packageName = foregroundPackage ?: return
+            if (endMs > foregroundStartMs) addSegment(packageName, foregroundStartMs, endMs)
+            foregroundPackage = null
+        }
+
+        val event = UsageEvents.Event()
+        while (events.hasNextEvent()) {
+            events.getNextEvent(event)
+            val packageName = event.packageName?.toString()
+            when (event.eventType) {
+                UsageEvents.Event.ACTIVITY_RESUMED -> {
+                    if (packageName.isNullOrBlank()) continue
+                    if (packageName == ownPackage) {
+                        closeForeground(event.timeStamp)
+                        continue
+                    }
+                    if (foregroundPackage == packageName) continue
+                    closeForeground(event.timeStamp)
+                    foregroundPackage = packageName
+                    foregroundStartMs = event.timeStamp
+                }
+
+                UsageEvents.Event.ACTIVITY_PAUSED ->
+                    if (packageName == foregroundPackage) closeForeground(event.timeStamp)
+
+                UsageEvents.Event.SCREEN_NON_INTERACTIVE,
+                UsageEvents.Event.KEYGUARD_SHOWN,
+                -> closeForeground(event.timeStamp)
+            }
+        }
+        closeForeground(dayEnd)
+        buckets.toList()
     }
 
     /**

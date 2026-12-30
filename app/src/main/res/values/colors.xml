@@ -1,35 +1,39 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Signal Dot · Light (paper) -->
-    <color name="daycap_background">#F4F3EF</color>
+    <color name="daycap_background">#F5F4EF</color>
     <color name="daycap_surface">#FFFFFF</color>
-    <color name="daycap_surface_variant">#ECEBE4</color>
+    <color name="daycap_surface_variant">#ECEBE3</color>
     <color name="daycap_ink">#131315</color>
-    <color name="daycap_muted">#63636A</color>
-    <color name="daycap_outline">#DDDCD5</color>
+    <color name="daycap_muted">#62626A</color>
+    <color name="daycap_outline">#E2E1D9</color>
     <color name="daycap_accent">#131315</color>
     <color name="daycap_on_accent">#FFFFFF</color>
-    <color name="daycap_accent_soft">#ECEBE4</color>
+    <color name="daycap_accent_soft">#ECEBE3</color>
     <color name="daycap_on_accent_soft">#131315</color>
     <color name="daycap_coral">#C42B1C</color>
-    <color name="daycap_dot_off">#E2E1DA</color>
-    <color name="daycap_signal_soft">#F7E3DF</color>
+    <color name="daycap_dot_off">#E4E3DB</color>
+    <color name="daycap_signal_soft">#F8E4E0</color>
+    <color name="daycap_hero_top">#FFFFFF</color>
+    <color name="daycap_hero_bottom">#FAF9F5</color>
 
     <!-- Brand / launcher icon -->
     <color name="ic_launcher_background">#0A0A0B</color>
 
     <!-- Signal Dot · Dark -->
-    <color name="daycap_dark_background">#0A0A0B</color>
-    <color name="daycap_dark_surface">#131317</color>
-    <color name="daycap_dark_surface_variant">#1D1D22</color>
-    <color name="daycap_dark_ink">#F4F4F1</color>
-    <color name="daycap_dark_muted">#9B9BA3</color>
-    <color name="daycap_dark_outline">#27272D</color>
-    <color name="daycap_dark_accent">#F4F4F1</color>
-    <color name="daycap_dark_on_accent">#0A0A0B</color>
-    <color name="daycap_dark_accent_soft">#1D1D22</color>
-    <color name="daycap_dark_on_accent_soft">#F4F4F1</color>
-    <color name="daycap_dark_coral">#FF5A4E</color>
-    <color name="daycap_dark_dot_off">#232328</color>
-    <color name="daycap_dark_signal_soft">#2B1513</color>
+    <color name="daycap_dark_background">#08080A</color>
+    <color name="daycap_dark_surface">#121216</color>
+    <color name="daycap_dark_surface_variant">#1B1B21</color>
+    <color name="daycap_dark_ink">#F5F5F2</color>
+    <color name="daycap_dark_muted">#9A9AA5</color>
+    <color name="daycap_dark_outline">#23232A</color>
+    <color name="daycap_dark_accent">#F5F5F2</color>
+    <color name="daycap_dark_on_accent">#08080A</color>
+    <color name="daycap_dark_accent_soft">#1B1B21</color>
+    <color name="daycap_dark_on_accent_soft">#F5F5F2</color>
+    <color name="daycap_dark_coral">#FF5B4D</color>
+    <color name="daycap_dark_dot_off">#202027</color>
+    <color name="daycap_dark_signal_soft">#2A1412</color>
+    <color name="daycap_dark_hero_top">#18181D</color>
+    <color name="daycap_dark_hero_bottom">#111115</color>
 </resources>

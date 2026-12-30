@@ -1,5 +1,6 @@
 package dev.greednim.daycap.ui.screens
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import dev.greednim.daycap.R
 import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.BackHandler
@@ -384,8 +385,8 @@ private fun PermissionGateCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surface, MaterialTheme.shapes.extraSmall)
-            .border(1.dp, DaycapTheme.extended.hairline, MaterialTheme.shapes.extraSmall)
+            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(14.dp))
+            .border(1.dp, DaycapTheme.extended.hairline, RoundedCornerShape(14.dp))
             .padding(Space.lg),
     ) {
         StatusPill(

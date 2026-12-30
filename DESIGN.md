@@ -10,19 +10,20 @@ A technical, monochrome instrument built for Android devices. Near-black (dark) 
 
 | Token role | Dark | Light | Use |
 |---|---|---|---|
-| `daycap_background` | `#0A0A0B` | `#F4F3EF` | Screen ground (near-black / warm paper) |
-| `daycap_surface` | `#131317` | `#FFFFFF` | Tonal cards, nav bar |
-| `daycap_surface_variant` | `#1D1D22` | `#ECEBE4` | Segmented tracks, pills, tonal fills |
-| `daycap_ink` | `#F4F4F1` | `#131315` | Primary text, active matrix cells, primary fill |
-| `daycap_muted` | `#9B9BA3` | `#63636A` | Secondary text |
-| `daycap_outline` | `#27272D` | `#DDDCD5` | Card borders, dividers, hairlines |
-| `daycap_accent` | `#F4F4F1` | `#131315` | Primary action / selection = high-contrast ink |
-| `daycap_on_accent` | `#0A0A0B` | `#FFFFFF` | Text on primary action |
-| `daycap_accent_soft` | `#1D1D22` | `#ECEBE4` | Selected nav pill, tonal container |
-| `daycap_on_accent_soft` | `#F4F4F1` | `#131315` | Text on tonal container |
-| `daycap_coral` | `#FF5A4E` | `#C42B1C` | Signal: over limit, danger, protection off |
-| `daycap_dot_off` | `#232328` | `#E2E1DA` | Inactive matrix cell |
-| `daycap_signal_soft` | `#2B1513` | `#F7E3DF` | Tinted alert / signal pill background |
+| `daycap_background` | `#08080A` | `#F5F4EF` | Screen ground (near-black / warm paper) |
+| `daycap_surface` | `#121216` | `#FFFFFF` | Tonal cards, floating dock |
+| `daycap_surface_variant` | `#1B1B21` | `#ECEBE3` | Segmented tracks, pills, icon tiles |
+| `daycap_ink` | `#F5F5F2` | `#131315` | Primary text, active ribbon bars, primary fill |
+| `daycap_muted` | `#9A9AA5` | `#62626A` | Secondary text |
+| `daycap_outline` | `#23232A` | `#E2E1D9` | Card borders, dividers, hairlines |
+| `daycap_accent` | `#F5F5F2` | `#131315` | Primary action / selection = high-contrast ink |
+| `daycap_on_accent` | `#08080A` | `#FFFFFF` | Text on primary action |
+| `daycap_accent_soft` | `#1B1B21` | `#ECEBE3` | Selected rail pill, tonal container |
+| `daycap_on_accent_soft` | `#F5F5F2` | `#131315` | Text on tonal container |
+| `daycap_coral` | `#FF5B4D` | `#C42B1C` | Signal: over limit, danger, protection off |
+| `daycap_dot_off` | `#202027` | `#E4E3DB` | Inactive ribbon / matrix cell |
+| `daycap_signal_soft` | `#2A1412` | `#F8E4E0` | Tinted alert / signal pill background |
+| `daycap_hero_top` / `_bottom` | `#18181D`→`#111115` | `#FFFFFF`→`#FAF9F5` | Hero panel gradient |
 
 Material roles in `Theme.kt` map `primary`→`daycap_accent`, `error`→`daycap_coral`, `surfaceContainer*` to deliberate luminance steps. No Dynamic Color: a fixed identity is part of the product's character. Both light and dark schemes are first-class.
 
@@ -42,7 +43,9 @@ Today's hero shows tracked time in large light mono numerals above a 24-cell dot
 - **One focal point per screen.** Today leads with tracked time + matrix; protection status is a prominent tonal card (tappable when attention is needed), not a caption in the header.
 - **Top row** = `DAYCAP` wordmark + date on top-level screens (status dot on secondary screens).
 - **Tonal cards group content** (14dp corners, 1dp hairline, 12–13dp padding); section titles are sentence-case Space Grotesk semibold with an optional mono uppercase action. Dividers are inset and used inside cards.
-- **Bottom navigation / rail** uses a tonal pill indicator behind thin geometric icons (dot grid, rules, bars, sliders) drawn in `DaycapIcons` — not the filled square. 48dp minimum touch targets.
+- **Floating capsule dock** on compact widths — a translucent lift-off pill with the active tab expanded to an ink pill (icon + label) and inactive tabs icon-only; rail keeps tonal pills. Icons are thin geometric strokes in `DaycapIcons` (dots, rules, bars, sliders). 48dp targets.
+- **Hour-activity ribbon** — Today's 24 bars vary by actual hourly usage (`UsageStatsRepository.refreshHourlyUsage`), the current hour in signal red. Replaces the flat uniform matrix while keeping the 24-cell DNA.
+- **Icon tiles** (`IconTile`) give Settings rows and permission rows a 32/30dp tonal square with thin-stroke icon; alert rows carry a signal-tinted border; hero card uses the two-stop gradient + soft shadow.
 - **Appearance** — `Settings → Appearance: System / Light / Dark`, persisted in DataStore; Light is a warm paper palette (not an inverted dark), Dark stays near-black. `UiModeManager.setApplicationNightMode` keeps the XML block screen in sync (API 31+).
 - **No `‹ Back` text glyph**: use `Icons.AutoMirrored.Filled.ArrowBack` / system Back.
 

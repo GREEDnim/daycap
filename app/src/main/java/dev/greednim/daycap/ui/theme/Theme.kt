@@ -26,6 +26,8 @@ data class DaycapExtendedColors(
     val signal: Color,
     val signalSoft: Color,
     val hairline: Color,
+    val heroTop: Color,
+    val heroBottom: Color,
 )
 
 val LocalDaycapColors = staticCompositionLocalOf {
@@ -35,6 +37,8 @@ val LocalDaycapColors = staticCompositionLocalOf {
         signal = Color.Unspecified,
         signalSoft = Color.Unspecified,
         hairline = Color.Unspecified,
+        heroTop = Color.Unspecified,
+        heroBottom = Color.Unspecified,
     )
 }
 
@@ -81,6 +85,8 @@ fun DaycapTheme(
     val coral = colorResource(R.color.daycap_coral)
     val dotOff = colorResource(R.color.daycap_dot_off)
     val signalSoft = colorResource(R.color.daycap_signal_soft)
+    val heroTop = colorResource(R.color.daycap_hero_top)
+    val heroBottom = colorResource(R.color.daycap_hero_bottom)
 
     val darkAccent = colorResource(R.color.daycap_dark_accent)
     val darkOnAccent = colorResource(R.color.daycap_dark_on_accent)
@@ -95,6 +101,8 @@ fun DaycapTheme(
     val darkCoral = colorResource(R.color.daycap_dark_coral)
     val darkDotOff = colorResource(R.color.daycap_dark_dot_off)
     val darkSignalSoft = colorResource(R.color.daycap_dark_signal_soft)
+    val darkHeroTop = colorResource(R.color.daycap_dark_hero_top)
+    val darkHeroBottom = colorResource(R.color.daycap_dark_hero_bottom)
 
     val extended = if (darkTheme) {
         DaycapExtendedColors(
@@ -103,6 +111,8 @@ fun DaycapTheme(
             signal = darkCoral,
             signalSoft = darkSignalSoft,
             hairline = darkOutline,
+            heroTop = darkHeroTop,
+            heroBottom = darkHeroBottom,
         )
     } else {
         DaycapExtendedColors(
@@ -111,6 +121,8 @@ fun DaycapTheme(
             signal = coral,
             signalSoft = signalSoft,
             hairline = outline,
+            heroTop = heroTop,
+            heroBottom = heroBottom,
         )
     }
 

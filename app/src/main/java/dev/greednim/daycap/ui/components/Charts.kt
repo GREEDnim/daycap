@@ -1,5 +1,9 @@
 package dev.greednim.daycap.ui.components
 
+import androidx.compose.material3.Surface
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.BorderStroke
 import dev.greednim.daycap.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.core.Animatable
@@ -164,7 +168,7 @@ fun UsageBarChart(
                 )
             }
             Spacer(Modifier.width(8.dp))
-            Box(
+            BoxWithConstraints(
                 modifier = Modifier
                     .weight(1f)
                     .height(chartHeight),
@@ -292,6 +296,33 @@ fun UsageBarChart(
                                     this.selected = isSelected
                                     contentDescription = descriptionText
                                 },
+                        )
+                    }
+                }
+                if (selectedDay != null && selectedIndex != null) {
+                    val slot = maxWidth / days.size
+                    val center = slot * (selectedIndex!! + 0.5f)
+                    val chipWidth = 96.dp
+                    val x = (center - chipWidth / 2).coerceIn(0.dp, (maxWidth - chipWidth).coerceAtLeast(0.dp))
+                    Surface(
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .offset(x = x),
+                        shape = RoundedCornerShape(8.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        border = BorderStroke(1.dp, DaycapTheme.extended.hairline),
+                        shadowElevation = 4.dp,
+                    ) {
+                        Text(
+                            text = stringResource(
+                                R.string.chart_callout,
+                                selectedDay.label.ifBlank { DaycapFormat.formatDay(selectedDay.day) },
+                                DaycapFormat.formatDuration(selectedDay.usageMs),
+                            ),
+                            style = DaycapType.MonoCaption,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 5.dp),
                         )
                     }
                 }

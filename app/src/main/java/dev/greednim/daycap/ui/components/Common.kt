@@ -1,5 +1,10 @@
 package dev.greednim.daycap.ui.components
 
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.shadow
+import androidx.compose.foundation.border
 import dev.greednim.daycap.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.animateColorAsState
@@ -66,8 +71,55 @@ fun DaycapCard(
         shape = CardShape,
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, DaycapTheme.extended.hairline),
+        shadowElevation = 1.dp,
     ) {
         Column(modifier = Modifier.padding(horizontal = 13.dp, vertical = 12.dp), content = content)
+    }
+}
+
+/** Gradient hero panel with a soft lift and hairline outline. */
+@Composable
+fun HeroCard(
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val shape = RoundedCornerShape(18.dp)
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .shadow(10.dp, shape, clip = false)
+            .clip(shape)
+            .background(Brush.verticalGradient(listOf(DaycapTheme.extended.heroTop, DaycapTheme.extended.heroBottom)))
+            .border(1.dp, DaycapTheme.extended.hairline, shape)
+            .padding(horizontal = 15.dp, vertical = 14.dp),
+        content = content,
+    )
+}
+
+/** Rounded square tile holding a thin-stroke icon. */
+@Composable
+fun IconTile(
+    icon: ImageVector,
+    modifier: Modifier = Modifier,
+    size: Dp = 32.dp,
+    iconSize: Dp = 16.dp,
+    container: Color = MaterialTheme.colorScheme.surfaceVariant,
+) {
+    val shape = RoundedCornerShape(size * 0.3f)
+    Box(
+        modifier = modifier
+            .size(size)
+            .clip(shape)
+            .background(container)
+            .border(1.dp, DaycapTheme.extended.hairline, shape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.size(iconSize),
+        )
     }
 }
 
@@ -79,6 +131,7 @@ fun StatCard(
     modifier: Modifier = Modifier,
     caption: String? = null,
     captionColor: Color = Color.Unspecified,
+    extra: (@Composable () -> Unit)? = null,
 ) {
     Surface(
         modifier = modifier,
@@ -99,6 +152,10 @@ fun StatCard(
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
             )
+            if (extra != null) {
+                Spacer(Modifier.height(6.dp))
+                extra()
+            }
             if (caption != null) {
                 Spacer(Modifier.height(Space.xs))
                 Text(
@@ -211,6 +268,13 @@ fun DaycapHeader(
             text = stringResource(R.string.daycap),
             style = DaycapType.MonoLabel,
             color = MaterialTheme.colorScheme.onBackground,
+        )
+        Spacer(Modifier.width(6.dp))
+        Box(
+            modifier = Modifier
+                .size(5.dp)
+                .clip(CircleShape)
+                .background(DaycapTheme.extended.signal),
         )
         Spacer(Modifier.weight(1f))
         if (dateText != null) {
@@ -327,6 +391,7 @@ fun SegmentedControl(
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    icons: List<ImageVector>? = null,
 ) {
     Row(
         modifier = modifier
@@ -351,16 +416,38 @@ fun SegmentedControl(
                     .semantics { this.selected = selected },
                 contentAlignment = Alignment.Center,
             ) {
-                Text(
-                    text = label,
-                    style = DaycapType.MonoLabel,
-                    color = if (selected) {
-                        MaterialTheme.colorScheme.onPrimary
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                    maxLines = 1,
-                )
+                val contentColor = if (selected) {
+                    MaterialTheme.colorScheme.onPrimary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                }
+                if (icons != null) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        modifier = Modifier.padding(horizontal = 4.dp),
+                    ) {
+                        Icon(
+                            imageVector = icons[index],
+                            contentDescription = null,
+                            tint = contentColor,
+                            modifier = Modifier.size(14.dp),
+                        )
+                        Text(
+                            text = label,
+                            style = DaycapType.MonoLabel,
+                            color = contentColor,
+                            maxLines = 1,
+                        )
+                    }
+                } else {
+                    Text(
+                        text = label,
+                        style = DaycapType.MonoLabel,
+                        color = contentColor,
+                        maxLines = 1,
+                    )
+                }
             }
         }
     }

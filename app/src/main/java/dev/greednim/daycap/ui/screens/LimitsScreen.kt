@@ -106,7 +106,8 @@ fun LimitsScreen(
             Spacer(Modifier.height(Space.lg))
             DaycapPrimaryButton(text = stringResource(R.string.choose_an_app), onClick = onAddApp)
         } else {
-            sortedRules.forEach { rule ->
+            sortedRules.forEachIndexed { index, rule ->
+                if (index > 0) Spacer(Modifier.height(Space.sm))
                 RuleCard(
                     rule = rule,
                     usageMs = usageMap[rule.packageName] ?: 0L,

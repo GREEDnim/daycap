@@ -49,6 +49,8 @@ import dev.greednim.daycap.ui.DaycapFormat
 import dev.greednim.daycap.ui.PermissionTarget
 import dev.greednim.daycap.ui.components.DaycapCard
 import dev.greednim.daycap.ui.components.DaycapHeader
+import dev.greednim.daycap.ui.components.DaycapIcons
+import dev.greednim.daycap.ui.components.IconTile
 import dev.greednim.daycap.ui.components.SegmentedControl
 import dev.greednim.daycap.ui.components.DaycapOutlinedButton
 import dev.greednim.daycap.ui.components.DaycapPrimaryButton
@@ -112,7 +114,7 @@ fun SettingsScreen(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 16.dp),
     ) {
-        DaycapHeader(status = protection, dateText = DaycapFormat.formatDay(LocalDate.now()))
+        DaycapHeader(status = protection)
         Spacer(Modifier.height(Space.md))
         Text(
             text = stringResource(R.string.settings),
@@ -148,6 +150,7 @@ fun SettingsScreen(
             SegmentedControl(
                 options = themeOptions,
                 selectedIndex = selectedThemeIndex,
+                icons = listOf(DaycapIcons.Auto, DaycapIcons.Sun, DaycapIcons.Moon),
                 onSelect = { index ->
                     viewModel.setThemeMode(
                         when (index) {
@@ -183,6 +186,8 @@ fun SettingsScreen(
         Spacer(Modifier.height(Space.xs))
         DaycapCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
+                IconTile(icon = DaycapIcons.Lock)
+                Spacer(Modifier.width(11.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = stringResource(R.string.strict_mode),
@@ -307,6 +312,8 @@ fun SettingsScreen(
         Spacer(Modifier.height(Space.xs))
         DaycapCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
+                IconTile(icon = DaycapIcons.Pulse)
+                Spacer(Modifier.width(11.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = stringResource(R.string.blocking_service),

@@ -94,6 +94,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     private val _todayUsage = MutableStateFlow<DayUsage?>(null)
     val todayUsage: StateFlow<DayUsage?> = _todayUsage.asStateFlow()
 
+    private val _todayHourly = MutableStateFlow<List<Long>>(emptyList())
+    val todayHourly: StateFlow<List<Long>> = _todayHourly.asStateFlow()
+
     private val _todayPasses = MutableStateFlow<List<EmergencyPass>>(emptyList())
     val todayPasses: StateFlow<List<EmergencyPass>> = _todayPasses.asStateFlow()
 
@@ -535,6 +538,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         )
         val passes = container.passRepository.passesForDay(profileId, day)
         _todayUsage.value = displayUsage
+        _todayHourly.value = container.usageStatsRepository.refreshHourlyUsage(day, now, excludedPackages)
         _todayPasses.value = passes
         val permissions = container.permissionChecker.status()
         _permissions.value = permissions

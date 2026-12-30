@@ -1,5 +1,9 @@
 package dev.greednim.daycap.ui.components
 
+import androidx.compose.ui.draw.clip
+import androidx.compose.material3.Surface
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.BorderStroke
 import dev.greednim.daycap.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.core.animateFloatAsState
@@ -94,25 +98,28 @@ fun RuleCard(
         stringResource(R.string.used_x_today, DaycapFormat.formatDuration(countedUsageMs))
     }
 
-    Column(
+    Surface(
         modifier = modifier
             .fillMaxWidth()
             .clickable(
                 role = Role.Button,
                 onClickLabel = stringResource(R.string.edit_rule),
                 onClick = onClick,
-            )
-            .heightIn(min = 72.dp)
-            .padding(vertical = Space.md),
+            ),
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, DaycapTheme.extended.hairline),
+        shadowElevation = 1.dp,
     ) {
-        HorizontalDivider(thickness = 1.dp, color = DaycapTheme.extended.hairline)
-        Spacer(Modifier.height(Space.md))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            AppIcon(packageName = rule.packageName, size = 40.dp)
+        Row(
+            modifier = Modifier.padding(horizontal = 13.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            AppIcon(packageName = rule.packageName, size = 36.dp)
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(start = Space.md),
+                    .padding(start = 11.dp),
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -120,7 +127,7 @@ fun RuleCard(
                 ) {
                     Text(
                         text = rule.appName,
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -141,39 +148,42 @@ fun RuleCard(
                         StatusPill(stringResource(R.string.over_limit_3), StatusTone.WARNING)
                     }
                 }
-                Spacer(Modifier.height(Space.xs))
+                Spacer(Modifier.height(3.dp))
                 Text(
-                    text = details.uppercase(),
-                    style = DaycapType.MonoCaption,
+                    text = details,
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 if (rule.dailyLimitMinutes > 0) {
-                    Spacer(Modifier.height(Space.sm))
+                    Spacer(Modifier.height(8.dp))
                     val barColor = when {
                         overLimit -> DaycapTheme.extended.signal
                         !rule.enabled -> DaycapTheme.extended.dotOff
                         else -> DaycapTheme.extended.dotOn
                     }
+                    val trackShape = RoundedCornerShape(2.dp)
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(3.dp)
-                            .background(DaycapTheme.extended.dotOff),
+                            .height(4.dp)
+                            .clip(trackShape)
+                            .background(MaterialTheme.colorScheme.surfaceVariant),
                     ) {
                         if (progress > 0f) {
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth(progress)
                                     .fillMaxHeight()
+                                    .clip(trackShape)
                                     .background(barColor),
                             )
                         }
                     }
                 }
-                Spacer(Modifier.height(Space.sm))
+                Spacer(Modifier.height(6.dp))
                 Text(
-                    text = usageLabel.uppercase(),
-                    style = DaycapType.MonoCaption,
+                    text = usageLabel,
+                    style = MaterialTheme.typography.bodySmall,
                     color = if (overLimit) {
                         DaycapTheme.extended.signal
                     } else {

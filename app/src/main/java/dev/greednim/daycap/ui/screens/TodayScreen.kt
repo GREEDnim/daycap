@@ -1,6 +1,11 @@
 package dev.greednim.daycap.ui.screens
 
-import dev.greednim.daycap.domain.model.Rule
+import java.util.Locale
+import java.time.format.DateTimeFormatter
+import dev.greednim.daycap.ui.components.HeroCard
+import dev.greednim.daycap.ui.components.AppIcon
+import dev.greednim.daycap.domain.DayStatus
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.material3.Surface
@@ -78,6 +83,7 @@ fun TodayScreen(
     val rulesLoaded by viewModel.rulesLoaded.collectAsStateWithLifecycle()
     val usage by viewModel.todayUsage.collectAsStateWithLifecycle()
     val passesToday by viewModel.todayPasses.collectAsStateWithLifecycle()
+    val hourly by viewModel.todayHourly.collectAsStateWithLifecycle()
     val permissions by viewModel.permissions.collectAsStateWithLifecycle()
     val diagnostics by viewModel.diagnostics.collectAsStateWithLifecycle()
     val protection by viewModel.protection.collectAsStateWithLifecycle()
@@ -217,6 +223,36 @@ fun TodayScreen(
         streak.todayKept != true &&
         streak.todayStatus != dev.greednim.daycap.domain.DayStatus.SKIPPED
     val signal = DaycapTheme.extended.signal
+    val sparkBars = remember(hourly) {
+        val max = hourly.maxOrNull() ?: 0L
+        if (max <= 0L) emptyList() else hourly.takeLast(7).map { (it.toFloat() / max).coerceIn(0f, 1f) }
+    }
+    val lastSixDays = remember(insights) {
+        insights?.let { data ->
+            StreakCalculator.dayStatuses(
+                startDay = data.today.minusDays(5),
+                endDay = data.today,
+                usageByDay = data.usageByDay,
+                snapshots = data.snapshots,
+                rules = data.rules,
+                zoneId = ZoneId.systemDefault(),
+            ).associate { it.day to it.status }
+        }.orEmpty()
+    }
+    val sparkExtra: (@Composable () -> Unit)? = if (sparkBars.isNotEmpty()) {
+        { HourSparkline(sparkBars) }
+    } else {
+        null
+    }
+    val dotsExtra: (@Composable () -> Unit)? = if (lastSixDays.isNotEmpty()) {
+        { StreakMiniDots(lastSixDays, todayDate) }
+    } else {
+        null
+    }
+    val headerDate = remember(todayDate) {
+        todayDate.format(DateTimeFormatter.ofPattern("EEEE, MMMM d", Locale.getDefault()))
+    }
+    val primaryRule = overLimitRules.firstOrNull() ?: rules.firstOrNull { it.enabled } ?: rules.firstOrNull()
 
     Column(
         modifier = modifier
@@ -227,12 +263,18 @@ fun TodayScreen(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 16.dp),
     ) {
-        DaycapHeader(status = protection, dateText = DaycapFormat.formatDay(today))
-        Spacer(Modifier.height(Space.md))
+        DaycapHeader(status = protection)
+        Spacer(Modifier.height(Space.xs))
         Text(
             text = stringResource(R.string.today),
             style = MaterialTheme.typography.displayMedium,
             color = MaterialTheme.colorScheme.onBackground,
+        )
+        Spacer(Modifier.height(2.dp))
+        Text(
+            text = headerDate,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.height(Space.md))
 
@@ -320,27 +362,49 @@ fun TodayScreen(
             }
         }
 
-        // Signature hero: today's tracked time + 24-cell day matrix.
+        // Signature hero: today's tracked time over the hourly activity ribbon.
         Spacer(Modifier.height(Space.md))
-        DaycapCard {
-            Text(
-                text = stringResource(R.string.time_tracked_today),
-                style = DaycapType.Eyebrow,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.height(6.dp))
+        HeroCard {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.time_tracked_today),
+                    style = DaycapType.Eyebrow,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
+                )
+                StatusPill(
+                    text = if (strict) stringResource(R.string.strict_pill) else stringResource(R.string.standard_pill),
+                    tone = StatusTone.POSITIVE,
+                )
+            }
+            Spacer(Modifier.height(9.dp))
             Text(
                 text = if (usageLoaded) DaycapFormat.formatDuration(totalMs) else "—",
                 style = MaterialTheme.typography.displayLarge,
                 color = MaterialTheme.colorScheme.onBackground,
                 maxLines = 1,
             )
+            Spacer(Modifier.height(13.dp))
+            HourRibbon(hours = hourly, currentHour = currentNow.hour, enabled = usageLoaded)
+            Spacer(Modifier.height(6.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                listOf("00:00", "06:00", "12:00", "18:00", "24:00").forEach { tick ->
+                    Text(
+                        text = tick,
+                        style = DaycapType.MonoCaption,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
             Spacer(Modifier.height(10.dp))
-            TimeMatrix(
-                progress = dayProgress,
-                signalCell = if (anyOverLimit) currentNow.hour else null,
-            )
-            Spacer(Modifier.height(8.dp))
+            HorizontalDivider(thickness = 1.dp, color = DaycapTheme.extended.hairline)
+            Spacer(Modifier.height(9.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -353,7 +417,7 @@ fun TodayScreen(
                 )
                 Text(
                     text = stringResource(R.string.percent_day_elapsed, (dayProgress * 100).toInt()),
-                    style = MaterialTheme.typography.bodySmall,
+                    style = DaycapType.MonoCaption,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -368,6 +432,7 @@ fun TodayScreen(
             StatCard(
                 label = stringResource(R.string.in_limited_apps),
                 value = if (usageLoaded) DaycapFormat.formatDuration(limitedMs) else "—",
+                extra = sparkExtra,
                 modifier = Modifier.weight(1f),
             )
             StatCard(
@@ -375,6 +440,7 @@ fun TodayScreen(
                 value = streakValue,
                 caption = streakCaption,
                 captionColor = if (streakOverLimit) signal else Color.Unspecified,
+                extra = dotsExtra,
                 modifier = Modifier.weight(1f),
             )
         }
@@ -385,7 +451,7 @@ fun TodayScreen(
                 color = if (exceptionWarning) DaycapTheme.extended.signalSoft else MaterialTheme.colorScheme.surface,
                 border = BorderStroke(
                     1.dp,
-                    if (exceptionWarning) Color.Transparent else DaycapTheme.extended.hairline,
+                    if (exceptionWarning) signal.copy(alpha = 0.24f) else DaycapTheme.extended.hairline,
                 ),
                 modifier = Modifier.fillMaxWidth(),
             ) {
@@ -448,7 +514,22 @@ fun TodayScreen(
                 Spacer(Modifier.height(Space.md))
                 DaycapPrimaryButton(text = stringResource(R.string.choose_an_app), onClick = onAddLimit)
             }
-        } else {
+        } else if (primaryRule != null) {
+            val rawUsage = usageMap[primaryRule.packageName] ?: 0L
+            val countedUsage = UsageBaseline.countedUsageMs(primaryRule, rawUsage, nowEpochMs, nowZone)
+            val limitMs = primaryRule.dailyLimitMinutes.toLong() * 60_000L
+            val ruleOver = primaryRule.enabled && limitMs > 0 && countedUsage >= limitMs
+            val ruleProgress = if (limitMs > 0) {
+                (countedUsage.toFloat() / limitMs.toFloat()).coerceIn(0f, 1f)
+            } else {
+                0f
+            }
+            val ruleSub = buildList {
+                if (primaryRule.dailyLimitMinutes > 0) add(DaycapFormat.formatLimit(primaryRule.dailyLimitMinutes))
+                if (primaryRule.schedules.any { it.enabled }) add(stringResource(R.string.quiet_hours_only))
+                if (ruleOver) add(stringResource(R.string.over_limit))
+                if (!primaryRule.enabled) add(stringResource(R.string.paused))
+            }.joinToString(" · ")
             DaycapCard(
                 modifier = Modifier.clickable(
                     role = Role.Button,
@@ -457,21 +538,24 @@ fun TodayScreen(
                 ),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    AppIcon(packageName = primaryRule.packageName, size = 34.dp)
+                    Spacer(Modifier.width(11.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = when (activeCount) {
-                                0 -> stringResource(R.string.no_active_rules)
-                                1 -> stringResource(R.string.s_1_active_rule)
-                                else -> stringResource(R.string.active_rules, activeCount)
+                            text = if (activeCount > 1 && primaryRule.enabled) {
+                                "${primaryRule.appName} +${activeCount - 1}"
+                            } else {
+                                primaryRule.appName
                             },
-                            style = MaterialTheme.typography.titleMedium,
+                            style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
                         )
                         Spacer(Modifier.height(2.dp))
                         Text(
-                            text = limitSummary(overLimitRules, rules, activeCount, pausedCount),
+                            text = ruleSub,
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = if (ruleOver) signal else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                     Icon(
@@ -480,6 +564,27 @@ fun TodayScreen(
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+                if (primaryRule.dailyLimitMinutes > 0) {
+                    Spacer(Modifier.height(9.dp))
+                    val trackShape = RoundedCornerShape(2.dp)
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(4.dp)
+                            .clip(trackShape)
+                            .background(MaterialTheme.colorScheme.surfaceVariant),
+                    ) {
+                        if (ruleProgress > 0f) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(ruleProgress)
+                                    .height(4.dp)
+                                    .clip(trackShape)
+                                    .background(if (ruleOver) signal else MaterialTheme.colorScheme.onSurface),
+                            )
+                        }
+                    }
+                }
             }
         }
 
@@ -487,16 +592,93 @@ fun TodayScreen(
     }
 }
 
-private fun limitSummary(
-    overLimitRules: List<Rule>,
-    rules: List<Rule>,
-    activeCount: Int,
-    pausedCount: Int,
-): String = when {
-    activeCount == 0 -> ""
-    overLimitRules.isNotEmpty() -> overLimitRules.joinToString(", ") { it.appName }
-    pausedCount > 0 -> "$pausedCount paused"
-    else -> rules.firstOrNull { it.enabled }?.let { rule ->
-        if (rule.dailyLimitMinutes > 0) "${rule.appName} · ${rule.dailyLimitMinutes} min/day" else rule.appName
-    }.orEmpty()
+@Composable
+private fun HourRibbon(
+    hours: List<Long>,
+    currentHour: Int,
+    enabled: Boolean,
+) {
+    val maxMs = if (enabled) hours.maxOrNull() ?: 0L else 0L
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(34.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        verticalAlignment = Alignment.Bottom,
+    ) {
+        for (hour in 0 until 24) {
+            val value = hours.getOrElse(hour) { 0L }
+            val fraction = if (maxMs > 0L) (value.toFloat() / maxMs.toFloat()).coerceIn(0f, 1f) else 0f
+            val isNow = hour == currentHour
+            val barHeight = when {
+                fraction <= 0f -> 3.dp
+                else -> maxOf(4f, fraction * 34f).dp
+            }
+            val color = when {
+                isNow -> DaycapTheme.extended.signal
+                fraction <= 0f -> DaycapTheme.extended.dotOn.copy(alpha = 0.24f)
+                fraction < 0.3f -> DaycapTheme.extended.dotOn.copy(alpha = 0.45f)
+                else -> DaycapTheme.extended.dotOn
+            }
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(barHeight)
+                    .clip(RoundedCornerShape(3.dp))
+                    .background(color),
+            )
+        }
+    }
+}
+
+@Composable
+private fun HourSparkline(bars: List<Float>) {
+    Row(
+        modifier = Modifier.height(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        verticalAlignment = Alignment.Bottom,
+    ) {
+        bars.forEach { fraction ->
+            Box(
+                modifier = Modifier
+                    .width(4.dp)
+                    .height(maxOf(3f, fraction * 12f).dp)
+                    .clip(RoundedCornerShape(1.5.dp))
+                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f)),
+            )
+        }
+    }
+}
+
+@Composable
+private fun StreakMiniDots(
+    statuses: Map<LocalDate, DayStatus>,
+    today: LocalDate,
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+        for (offset in 5 downTo 0) {
+            val day = today.minusDays(offset.toLong())
+            val status = statuses[day]
+            val color = when (status) {
+                DayStatus.KEPT -> DaycapTheme.extended.dotOn
+                DayStatus.BROKEN -> DaycapTheme.extended.signal
+                else -> DaycapTheme.extended.dotOff
+            }
+            val isToday = offset == 0
+            val shape = RoundedCornerShape(2.dp)
+            Box(
+                modifier = Modifier
+                    .size(7.dp)
+                    .clip(shape)
+                    .background(color)
+                    .then(
+                        if (isToday) {
+                            Modifier.border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f), shape)
+                        } else {
+                            Modifier
+                        },
+                    ),
+            )
+        }
+    }
 }

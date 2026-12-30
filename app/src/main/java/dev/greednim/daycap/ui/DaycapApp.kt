@@ -1,5 +1,8 @@
 package dev.greednim.daycap.ui
 
+import androidx.compose.ui.draw.shadow
+import androidx.compose.material3.Surface
+import androidx.compose.foundation.BorderStroke
 import androidx.annotation.StringRes
 import dev.greednim.daycap.R
 import androidx.compose.ui.res.stringResource
@@ -323,28 +326,87 @@ private fun SignalNavBar(
     currentRoute: String?,
     onSelect: (TopLevelDestination) -> Unit,
 ) {
-    Column(
+    val dockShape = RoundedCornerShape(30.dp)
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surface),
+            .navigationBarsPadding()
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center,
     ) {
-        HorizontalDivider(thickness = 1.dp, color = DaycapTheme.extended.hairline)
-        Row(
+        Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = 6.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
-            verticalAlignment = Alignment.CenterVertically,
+                .height(60.dp)
+                .shadow(10.dp, dockShape, clip = false),
+            shape = dockShape,
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, DaycapTheme.extended.hairline),
         ) {
-            TopLevelDestination.entries.forEach { destination ->
-                NavDestinationItem(
-                    destination = destination,
-                    selected = currentRoute == destination.route,
-                    onClick = { onSelect(destination) },
-                    modifier = Modifier.weight(1f),
-                )
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(6.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TopLevelDestination.entries.forEach { destination ->
+                    DockItem(
+                        destination = destination,
+                        selected = currentRoute == destination.route,
+                        onClick = { onSelect(destination) },
+                    )
+                }
             }
+        }
+    }
+}
+
+@Composable
+private fun DockItem(
+    destination: TopLevelDestination,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val pillShape = RoundedCornerShape(24.dp)
+    Row(
+        modifier = Modifier
+            .height(48.dp)
+            .then(
+                if (selected) {
+                    Modifier
+                        .clip(pillShape)
+                        .background(MaterialTheme.colorScheme.primary)
+                } else {
+                    Modifier
+                },
+            )
+            .clickable(role = Role.Tab, onClick = onClick)
+            .semantics {
+                role = Role.Tab
+                this.selected = selected
+            }
+            .padding(horizontal = if (selected) 16.dp else 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(7.dp),
+    ) {
+        Icon(
+            imageVector = destination.icon,
+            contentDescription = if (selected) null else stringResource(destination.labelRes),
+            tint = if (selected) {
+                MaterialTheme.colorScheme.onPrimary
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
+            modifier = Modifier.size(19.dp),
+        )
+        if (selected) {
+            Text(
+                text = stringResource(destination.labelRes),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onPrimary,
+                maxLines = 1,
+            )
         }
     }
 }
