@@ -336,6 +336,11 @@ class BlockCoordinator(
     ) {
         val profile = profileId ?: return
         val targetPackage = packageNameOf(decision)
+        if (blockedPackage == targetPackage && blockActivityActive) {
+            // Already presenting the block for this app; a foreground re-evaluation
+            // must not relaunch/recreate the same screen.
+            return
+        }
         sessionTracker.pauseForBlock(nowMs)
         val launched = launchBlockActivity(content)
         if (!launched) {

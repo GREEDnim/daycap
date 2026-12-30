@@ -70,7 +70,7 @@ class ForegroundAppPoller(
     @Volatile
     private var polling = false
 
-    private var lastEventKey: String? = null
+    private var lastDispatched: String? = null
     private var initialPollDone = false
 
     private val tick = object : Runnable {
@@ -111,6 +111,7 @@ class ForegroundAppPoller(
         } ?: return
 
         val event = UsageEvents.Event()
+        var latestAccepted: String? = null
         while (events.hasNextEvent()) {
             events.getNextEvent(event)
             if (event.eventType != UsageEvents.Event.ACTIVITY_RESUMED) continue
@@ -121,16 +122,14 @@ class ForegroundAppPoller(
                     packageName = event.packageName?.toString(),
                     className = event.className?.toString(),
                 ),
-            ) ?: continue
+            )
+            if (accepted != null) latestAccepted = accepted
+        }
 
-            // Reopening an app after Home produces a new resume event with the
-            // same package name; dispatch on distinct events, not just on
-            // package changes, so the block always re-applies.
-            val key = "${event.timeStamp}:${event.packageName}:${event.className}"
-            if (key != lastEventKey) {
-                lastEventKey = key
-                onForeground(accepted)
-            }
+        val current = latestAccepted ?: reducer.current() ?: return
+        if (current != lastDispatched) {
+            lastDispatched = current
+            onForeground(current)
         }
     }
 
