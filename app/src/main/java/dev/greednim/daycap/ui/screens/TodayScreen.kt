@@ -1,5 +1,7 @@
 package dev.greednim.daycap.ui.screens
 
+import dev.greednim.daycap.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -144,13 +146,13 @@ fun TodayScreen(
         openPass != null -> {
             val appName = rules.firstOrNull { it.packageName == openPass.packageName }?.appName
                 ?: viewModel.appLabel(openPass.packageName)
-            "Pass active · $appName · until ${DaycapFormat.formatClockTime(openPass.expiresAtEpochMs)}"
+            stringResource(R.string.pass_active_until, appName, DaycapFormat.formatClockTime(openPass.expiresAtEpochMs))
         }
         activeQuietRule != null -> buildString {
-            append("Quiet hours · ${activeQuietRule.appName}")
-            activeQuietEnd?.let { append(" · until ${DaycapFormat.formatClockTime(it)}") }
+            append(stringResource(R.string.quiet_hours_dot_app, activeQuietRule.appName))
+            activeQuietEnd?.let { append(stringResource(R.string.dot_until, DaycapFormat.formatClockTime(it))) }
         }
-        anyOverLimit -> "Over limit today · ${overLimitNames.joinToString(", ")}"
+        anyOverLimit -> stringResource(R.string.over_limit_today_list, overLimitNames.joinToString(", "))
         else -> null
     }
     val exceptionWarning = openPass == null && activeQuietRule == null && anyOverLimit
@@ -163,13 +165,13 @@ fun TodayScreen(
         )
     }
     val streakCaption = when {
-        insights == null -> "Loading…"
-        streak == null || !streak.hasStarted -> "No limit yet"
-        streak.todayExempt -> "No active limit today"
+        insights == null -> stringResource(R.string.loading)
+        streak == null || !streak.hasStarted -> stringResource(R.string.no_limit_yet_2)
+        streak.todayExempt -> stringResource(R.string.no_active_limit_today)
         streak.todayKept == true ->
-            "Best ${DaycapFormat.formatStreakDays(streak.bestStreak, StreakCalculator.BEST_STREAK_WINDOW_DAYS)} · kept today"
+            stringResource(R.string.best_kept_today, DaycapFormat.formatStreakDays(streak.bestStreak, StreakCalculator.BEST_STREAK_WINDOW_DAYS))
         else ->
-            "Over limit today · best ${DaycapFormat.formatStreakDays(streak.bestStreak, StreakCalculator.BEST_STREAK_WINDOW_DAYS)}"
+            stringResource(R.string.over_limit_best, DaycapFormat.formatStreakDays(streak.bestStreak, StreakCalculator.BEST_STREAK_WINDOW_DAYS))
     }
     val todayDate = usage?.day ?: insights?.today ?: today
     val yesterday = todayDate.minusDays(1)
@@ -189,18 +191,16 @@ fun TodayScreen(
     val yesterdayLine = when {
         insights == null -> null
         yesterdayStatus == dev.greednim.daycap.domain.DayStatus.SKIPPED && (yesterdayUsageMs ?: 0L) <= 0L -> null
-        else -> buildString {
-            append("Yesterday · ")
-            if (yesterdayStatus == dev.greednim.daycap.domain.DayStatus.SKIPPED) {
-                append(DaycapFormat.formatDuration(yesterdayUsageMs ?: 0L))
-                append(" · no active limits")
-            } else {
-                append(DaycapFormat.formatDuration(yesterdayUsageMs ?: 0L))
-                when (yesterdayStatus) {
-                    dev.greednim.daycap.domain.DayStatus.KEPT -> append(" · limits kept")
-                    dev.greednim.daycap.domain.DayStatus.BROKEN -> append(" · over limit")
-                    else -> Unit
-                }
+        else -> {
+            val duration = DaycapFormat.formatDuration(yesterdayUsageMs ?: 0L)
+            when (yesterdayStatus) {
+                dev.greednim.daycap.domain.DayStatus.SKIPPED ->
+                    stringResource(R.string.yesterday_no_active_limits, duration)
+                dev.greednim.daycap.domain.DayStatus.KEPT ->
+                    stringResource(R.string.yesterday_limits_kept, duration)
+                dev.greednim.daycap.domain.DayStatus.BROKEN ->
+                    stringResource(R.string.yesterday_over_limit, duration)
+                else -> stringResource(R.string.yesterday_only, duration)
             }
         }
     }
@@ -218,7 +218,7 @@ fun TodayScreen(
 
         Spacer(Modifier.height(Space.xl))
         Text(
-            text = "Today",
+            text = stringResource(R.string.today),
             style = MaterialTheme.typography.displayMedium,
             color = MaterialTheme.colorScheme.onBackground,
         )
@@ -270,16 +270,16 @@ fun TodayScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = "FINISH SETUP",
+                    text = stringResource(R.string.finish_setup),
                     style = DaycapType.MonoLabel,
                     color = if (needsAttention) DaycapTheme.extended.signal else MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.weight(1f),
                 )
-                StatusPill("Needed", StatusTone.WARNING)
+                StatusPill(stringResource(R.string.needed), StatusTone.WARNING)
             }
             Spacer(Modifier.height(Space.sm))
             Text(
-                text = "Tap a permission to open its settings page, then come back.",
+                text = stringResource(R.string.tap_a_permission_to_open_its_2),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -297,7 +297,7 @@ fun TodayScreen(
         HorizontalDivider(thickness = 1.dp, color = DaycapTheme.extended.hairline)
         Spacer(Modifier.height(Space.md))
         Text(
-            text = "TIME TRACKED TODAY",
+            text = stringResource(R.string.time_tracked_today),
             style = DaycapType.MonoCaption,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -310,7 +310,7 @@ fun TodayScreen(
         )
         Spacer(Modifier.height(Space.xs))
         Text(
-            text = "Apps Daycap can block",
+            text = stringResource(R.string.apps_daycap_can_block),
             style = DaycapType.MonoCaption,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -325,13 +325,13 @@ fun TodayScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = "DAY PROGRESS",
+                text = stringResource(R.string.day_progress),
                 style = DaycapType.MonoCaption,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f),
             )
             Text(
-                text = "${(dayProgress * 100).toInt()}% of day elapsed",
+                text = stringResource(R.string.percent_day_elapsed, (dayProgress * 100).toInt()),
                 style = DaycapType.MonoCaption,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -346,12 +346,12 @@ fun TodayScreen(
             horizontalArrangement = Arrangement.spacedBy(Space.lg),
         ) {
             StatCard(
-                label = "In limited apps",
+                label = stringResource(R.string.in_limited_apps),
                 value = if (usageLoaded) DaycapFormat.formatDuration(limitedMs) else "—",
                 modifier = Modifier.weight(1f),
             )
             StatCard(
-                label = "Streak",
+                label = stringResource(R.string.streak),
                 value = streakValue,
                 caption = streakCaption,
                 modifier = Modifier.weight(1f),
@@ -381,8 +381,8 @@ fun TodayScreen(
         // Today stays a status dashboard; the full rule list and editing live in Limits.
         Spacer(Modifier.height(Space.xl))
         SectionHeader(
-            title = "Limits",
-            actionLabel = if (rulesLoaded && rules.isNotEmpty()) "Manage" else null,
+            title = stringResource(R.string.limits),
+            actionLabel = if (rulesLoaded && rules.isNotEmpty()) stringResource(R.string.manage) else null,
             onAction = if (rulesLoaded && rules.isNotEmpty()) onOpenLimits else null,
         )
         Spacer(Modifier.height(Space.xs))
@@ -390,7 +390,7 @@ fun TodayScreen(
         if (!rulesLoaded) {
             Spacer(Modifier.height(Space.sm))
             Text(
-                text = "Loading limits…",
+                text = stringResource(R.string.loading_limits),
                 style = DaycapType.MonoCaption,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -398,18 +398,18 @@ fun TodayScreen(
             Spacer(Modifier.height(Space.sm))
             DaycapCard {
                 Text(
-                    text = "No limits yet",
+                    text = stringResource(R.string.no_limits_yet),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    text = "Pick an app and set a daily limit or quiet hours. Daycap blocks it as soon as a limit is reached.",
+                    text = stringResource(R.string.pick_an_app_and_set_a_2),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(Space.lg))
-                DaycapPrimaryButton(text = "Choose an app", onClick = onAddLimit)
+                DaycapPrimaryButton(text = stringResource(R.string.choose_an_app), onClick = onAddLimit)
             }
         } else {
             Spacer(Modifier.height(Space.sm))
@@ -418,7 +418,7 @@ fun TodayScreen(
                     .fillMaxWidth()
                     .clickable(
                         role = Role.Button,
-                        onClickLabel = "Open Limits",
+                        onClickLabel = stringResource(R.string.open_limits),
                         onClick = onOpenLimits,
                     )
                     .padding(vertical = Space.sm),
@@ -427,9 +427,9 @@ fun TodayScreen(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = when (activeCount) {
-                            0 -> "No active rules"
-                            1 -> "1 active rule"
-                            else -> "$activeCount active rules"
+                            0 -> stringResource(R.string.no_active_rules)
+                            1 -> stringResource(R.string.s_1_active_rule)
+                            else -> stringResource(R.string.active_rules, activeCount)
                         },
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface,
@@ -437,9 +437,9 @@ fun TodayScreen(
                     Spacer(Modifier.height(2.dp))
                     Text(
                         text = when {
-                            activeCount == 0 -> "All rules are paused. Turn one back on in Limits."
-                            pausedCount > 0 -> "$pausedCount paused. View and edit in Limits."
-                            else -> "View and edit in Limits."
+                            activeCount == 0 -> stringResource(R.string.all_rules_are_paused_turn_one)
+                            pausedCount > 0 -> stringResource(R.string.paused_view_and_edit_in_limits, pausedCount)
+                            else -> stringResource(R.string.view_and_edit_in_limits)
                         },
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,

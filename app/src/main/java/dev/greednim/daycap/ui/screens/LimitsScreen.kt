@@ -1,5 +1,7 @@
 package dev.greednim.daycap.ui.screens
 
+import dev.greednim.daycap.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -70,12 +72,12 @@ fun LimitsScreen(
         DaycapHeader(status = protection)
         Spacer(Modifier.height(Space.xl))
         Text(
-            text = "Limits",
+            text = stringResource(R.string.limits),
             style = MaterialTheme.typography.displayMedium,
             color = MaterialTheme.colorScheme.onBackground,
         )
         Text(
-            text = "Daily limits and quiet hours for each app. Tap a rule to edit it.",
+            text = stringResource(R.string.daily_limits_and_quiet_hours_for),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -84,25 +86,25 @@ fun LimitsScreen(
 
         if (!rulesLoaded) {
             Text(
-                text = "Loading limits…",
+                text = stringResource(R.string.loading_limits),
                 style = DaycapType.MonoCaption,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         } else if (sortedRules.isEmpty()) {
             Text(
-                text = "No app limits yet",
+                text = stringResource(R.string.no_app_limits_yet),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Spacer(Modifier.height(Space.xs))
             Text(
-                text = "Pick an app and set a daily limit, quiet hours, or both. " +
-                    "Daycap blocks it as soon as a limit is reached.",
+                text = stringResource(R.string.pick_an_app_and_set_a) +
+                    stringResource(R.string.daycap_blocks_it_as_soon_as),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(Space.lg))
-            DaycapPrimaryButton(text = "Choose an app", onClick = onAddApp)
+            DaycapPrimaryButton(text = stringResource(R.string.choose_an_app), onClick = onAddApp)
         } else {
             sortedRules.forEach { rule ->
                 RuleCard(
@@ -113,10 +115,10 @@ fun LimitsScreen(
                 )
             }
             Spacer(Modifier.height(Space.lg))
-            DaycapPrimaryButton(text = "Add app", onClick = onAddApp)
+            DaycapPrimaryButton(text = stringResource(R.string.add_app), onClick = onAddApp)
             Spacer(Modifier.height(Space.md))
             Text(
-                text = "Paused rules stay here until you turn them back on or delete them.",
+                text = stringResource(R.string.paused_rules_stay_here_until_you),
                 style = DaycapType.MonoCaption,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.fillMaxWidth(),

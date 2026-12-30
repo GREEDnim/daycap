@@ -1,10 +1,10 @@
 # Daycap — Design System: Signal Dot
 
 **Chosen direction:** Signal Dot (chosen by the user on 2026-12-29 from three device-proportioned comps).
-**Mode:** Operate. **Platform:** Android / Jetpack Compose + shared XML block UI. **Baseline:** Compose BOM `2025.06.01` (`material3 1.3.2`).
+**Mode:** Operate. **Platform:** Android / Jetpack Compose + shared XML block UI. **Baseline:** Compose BOM `2026.06.01` (`material3 1.4.0`).
 
 ## Concept
-A technical, monochrome instrument built for a Nothing Phone (2a). Near-black and paper-white surfaces separated by hairlines; typography and a 24-cell dot matrix carry the hierarchy instead of stacked rounded cards. One signal colour (red) is reserved exclusively for over-limit, danger, and broken protection — never decoration. The wordmark, status dot, and time matrix form the one memorable move.
+A technical, monochrome instrument built for Android devices. Near-black and paper-white surfaces separated by hairlines; typography and a 24-cell dot matrix carry the hierarchy instead of stacked rounded cards. One signal colour (red) is reserved exclusively for over-limit, danger, and broken protection — never decoration. The wordmark, status dot, and time matrix form the one memorable move.
 
 ## Colour tokens (`res/values/colors.xml`)
 
@@ -54,7 +54,7 @@ Today's hero shows tracked time in large light mono numerals above a 24-cell dot
 ## Content & states
 - Plain, concrete copy. No manifesto footers or slogans ("no account · no network · no polling loop", "local only"), no implementation jargon (event-driven, polling loop, overlay internals) in user-facing text. Say what the app does and what the user can do next; keep privacy facts as a simple sentence in Settings → About. Use "daily limit" rather than "cap", "Usage access" / "Display over other apps" as the setting names, and keep strict mode's friction-not-security truth in docs.
 - Every interactive element has default / pressed / disabled / selected / error states and 48dp targets.
-- Verify light + dark, font scale 1.3, long labels, empty state (no rules), and degraded protection state on the Nothing Phone (2a) via `adb exec-out screencap`.
+- Verify light + dark, font scale 1.3, long labels, empty state (no rules), and degraded protection state on a connected device via `adb exec-out screencap`.
 
 ## Font licences
 SIL Open Font License 1.1 — copies in `docs/font-licenses/`.

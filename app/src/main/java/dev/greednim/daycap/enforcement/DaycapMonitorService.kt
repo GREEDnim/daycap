@@ -256,7 +256,7 @@ class DaycapMonitorService : Service() {
             addAction(Intent.ACTION_USER_PRESENT)
         }
         // USER_PRESENT is sent by SystemUI's app process on some OEM builds
-        // (including Nothing OS), so a NOT_EXPORTED receiver never sees it.
+        // (including some OEM skins), so a NOT_EXPORTED receiver never sees it.
         ContextCompat.registerReceiver(
             this,
             screenReceiver,
@@ -385,7 +385,6 @@ class DaycapMonitorService : Service() {
     }
 
     private fun createNotificationChannel() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val manager = getSystemService(NotificationManager::class.java) ?: return
         val channel = NotificationChannel(
             CHANNEL_ID,

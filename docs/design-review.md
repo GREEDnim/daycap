@@ -1,8 +1,7 @@
 # Signal Dot — design review
 
-Reviewed 2026-12-29 against `DESIGN.md` on a Nothing Phone (2a) (`00070346M002654`),
-Compose BOM 2025.06.01 / material3 1.3.2. Evidence: `adb exec-out screencap`
-captures (light, dark, font scale 1.3, animator scale 0).
+Reviewed 2026-12-29 against `DESIGN.md` on a connected Android device (`00070346M002654`).
+Evidence: `adb exec-out screencap` captures (light, dark, font scale 1.3, animator scale 0).
 
 ## Pass 1 — screens re-composed
 - Today, Limits, Insights, Settings, AppPicker, RuleEditor, Onboarding, AppInsights,
@@ -101,4 +100,4 @@ captures (light, dark, font scale 1.3, animator scale 0).
   and labels audited; gesture-by-gesture pass pending).
 - Physical tablet/foldable hardware (rail checked on a resized emulator and phone
   landscape).
-- M3 Expressive (`material3 1.5.0`) upgrades — deferred; current build stays on 1.3.2.
+- M3 Expressive (`material3 1.5.0`) upgrades — deferred; `1.5.0` requires AGP 9.1+ / compileSdk 37, so the build stays on `material3 1.4.0` for now.

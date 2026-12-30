@@ -1,5 +1,8 @@
 package dev.greednim.daycap.ui
 
+import androidx.annotation.StringRes
+import dev.greednim.daycap.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
@@ -97,13 +100,13 @@ private object Routes {
 
 private enum class TopLevelDestination(
     val route: String,
-    val label: String,
+    @param:StringRes val labelRes: Int,
     val icon: ImageVector,
 ) {
-    TODAY(Routes.TODAY, "Today", Icons.Filled.Home),
-    LIMITS(Routes.LIMITS, "Limits", Icons.AutoMirrored.Filled.List),
-    INSIGHTS(Routes.INSIGHTS, "Insights", Icons.Filled.DateRange),
-    SETTINGS(Routes.SETTINGS, "Settings", Icons.Filled.Settings),
+    TODAY(Routes.TODAY, R.string.today, Icons.Filled.Home),
+    LIMITS(Routes.LIMITS, R.string.limits, Icons.AutoMirrored.Filled.List),
+    INSIGHTS(Routes.INSIGHTS, R.string.insights, Icons.Filled.DateRange),
+    SETTINGS(Routes.SETTINGS, R.string.settings, Icons.Filled.Settings),
 }
 
 private val TOP_LEVEL_ROUTES = TopLevelDestination.entries.map { it.route }.toSet()
@@ -210,7 +213,7 @@ private fun MainShell(viewModel: AppViewModel) {
                             label = {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                     Text(
-                                        destination.label.uppercase(),
+                                        stringResource(destination.labelRes).uppercase(),
                                         style = DaycapType.MonoCaption,
                                         maxLines = 1,
                                     )
@@ -422,7 +425,7 @@ private fun SignalNavRail(
                 }
                 Spacer(Modifier.height(Space.xs))
                 Text(
-                    text = destination.label.uppercase(),
+                    text = stringResource(destination.labelRes).uppercase(),
                     style = DaycapType.MonoCaption,
                     color = if (selected) {
                         MaterialTheme.colorScheme.onSurface

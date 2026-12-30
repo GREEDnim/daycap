@@ -1,5 +1,7 @@
 package dev.greednim.daycap.ui.components
 
+import dev.greednim.daycap.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
@@ -35,17 +37,17 @@ fun UsageAccessOffCard(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = "Usage access is off",
+                text = stringResource(R.string.usage_access_is_off),
                 style = MaterialTheme.typography.titleMedium,
                 color = DaycapTheme.extended.signal,
                 modifier = Modifier.weight(1f),
             )
-            StatusPill("Saved data", StatusTone.WARNING)
+            StatusPill(stringResource(R.string.saved_data), StatusTone.WARNING)
         }
         Spacer(Modifier.height(Space.xs))
         Text(
-            text = "Showing saved history only. Today's usage may be missing until " +
-                "Usage access is turned back on.",
+            text = stringResource(R.string.showing_saved_history_only_today_s) +
+                stringResource(R.string.usage_access_is_turned_back_on),
             style = MaterialTheme.typography.bodyMedium,
             color = DaycapTheme.extended.signal,
         )
@@ -54,7 +56,7 @@ fun UsageAccessOffCard(
             onClick = onOpenUsageAccess,
             contentPadding = PaddingValues(horizontal = 0.dp, vertical = 4.dp),
         ) {
-            Text("OPEN USAGE ACCESS", style = DaycapType.MonoLabel, color = DaycapTheme.extended.signal)
+            Text(stringResource(R.string.open_usage_access), style = DaycapType.MonoLabel, color = DaycapTheme.extended.signal)
         }
     }
 }

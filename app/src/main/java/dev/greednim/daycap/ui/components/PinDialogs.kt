@@ -1,5 +1,7 @@
 package dev.greednim.daycap.ui.components
 
+import dev.greednim.daycap.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -40,7 +42,7 @@ import androidx.compose.ui.unit.dp
 fun PinVerifyDialog(
     title: String,
     message: String,
-    confirmLabel: String = "Confirm",
+    confirmLabel: String? = null,
     destructive: Boolean = false,
     onDismiss: () -> Unit,
     onVerified: () -> Unit,
@@ -50,6 +52,8 @@ fun PinVerifyDialog(
     var error by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(false) }
     val focusRequester = remember { FocusRequester() }
+    val incorrectPinMessage = stringResource(R.string.incorrect_pin_try_again)
+    val resolvedConfirmLabel = confirmLabel ?: stringResource(R.string.confirm)
 
     LaunchedEffect(Unit) {
         focusRequester.requestFocus()
@@ -64,7 +68,7 @@ fun PinVerifyDialog(
             if (ok) {
                 onVerified()
             } else {
-                error = "Incorrect PIN. Try again."
+                error = incorrectPinMessage
                 pin = ""
             }
         }
@@ -85,7 +89,7 @@ fun PinVerifyDialog(
                 )
                 PinField(
                     value = pin,
-                    label = "PIN",
+                    label = stringResource(R.string.pin),
                     enabled = !loading,
                     isError = error != null,
                     onValueChange = {
@@ -111,11 +115,11 @@ fun PinVerifyDialog(
                     ButtonDefaults.buttonColors()
                 },
             ) {
-                Text(if (loading) "Checking…" else confirmLabel)
+                Text(if (loading) stringResource(R.string.checking) else resolvedConfirmLabel)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !loading) { Text("Cancel") }
+            TextButton(onClick = onDismiss, enabled = !loading) { Text(stringResource(R.string.cancel)) }
         },
     )
 }
@@ -139,6 +143,11 @@ fun PinSetDialog(
     var error by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(false) }
     val focusRequester = remember { FocusRequester() }
+    val enterCurrentPinError = stringResource(R.string.enter_your_current_pin)
+    val pinLengthError = stringResource(R.string.pin_must_be_4_6_digits)
+    val pinMismatchError = stringResource(R.string.pins_do_not_match)
+    val incorrectCurrentPinError = stringResource(R.string.current_pin_is_incorrect)
+    val couldNotSavePinError = stringResource(R.string.could_not_save_pin)
 
     LaunchedEffect(Unit) {
         focusRequester.requestFocus()
@@ -148,15 +157,15 @@ fun PinSetDialog(
         if (loading) return
         when {
             requireCurrent && current.length !in 4..6 -> {
-                error = "Enter your current PIN."
+                error = enterCurrentPinError
                 return
             }
             newPin.length !in 4..6 -> {
-                error = "PIN must be 4–6 digits."
+                error = pinLengthError
                 return
             }
             newPin != confirmPin -> {
-                error = "PINs do not match."
+                error = pinMismatchError
                 return
             }
         }
@@ -167,7 +176,7 @@ fun PinSetDialog(
             if (ok) {
                 onDismiss()
             } else {
-                error = if (requireCurrent) "Current PIN is incorrect." else "Could not save PIN."
+                error = if (requireCurrent) incorrectCurrentPinError else couldNotSavePinError
                 if (requireCurrent) current = ""
             }
         }
@@ -189,7 +198,7 @@ fun PinSetDialog(
                 if (requireCurrent) {
                     PinField(
                         value = current,
-                        label = "Current PIN",
+                        label = stringResource(R.string.current_pin),
                         enabled = !loading,
                         isError = error != null,
                         onValueChange = {
@@ -201,7 +210,7 @@ fun PinSetDialog(
                 }
                 PinField(
                     value = newPin,
-                    label = "New PIN (4–6 digits)",
+                    label = stringResource(R.string.new_pin_4_6_digits),
                     enabled = !loading,
                     isError = error != null,
                     onValueChange = {
@@ -216,7 +225,7 @@ fun PinSetDialog(
                 )
                 PinField(
                     value = confirmPin,
-                    label = "Confirm new PIN",
+                    label = stringResource(R.string.confirm_new_pin),
                     enabled = !loading,
                     isError = error != null,
                     onValueChange = {
@@ -243,11 +252,11 @@ fun PinSetDialog(
                     newPin.length in 4..6 &&
                     confirmPin.length in 4..6,
             ) {
-                Text(if (loading) "Saving…" else confirmLabel)
+                Text(if (loading) stringResource(R.string.saving) else confirmLabel)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !loading) { Text("Cancel") }
+            TextButton(onClick = onDismiss, enabled = !loading) { Text(stringResource(R.string.cancel)) }
         },
     )
 }
@@ -259,9 +268,9 @@ private fun PinField(
     enabled: Boolean,
     isError: Boolean,
     onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
     onDone: (() -> Unit)? = null,
     supportingError: String? = null,
-    modifier: Modifier = Modifier,
 ) {
     OutlinedTextField(
         value = value,

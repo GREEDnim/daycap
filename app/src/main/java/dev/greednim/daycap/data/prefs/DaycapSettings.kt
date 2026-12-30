@@ -10,6 +10,7 @@ data class DaycapSettings(
     val pinIterations: Int = PinHasher.DEFAULT_ITERATIONS,
     val onboardingComplete: Boolean = false,
     val lastKnownDay: String? = null,
+    val lastUpdateCheckEpochMs: Long? = null,
 ) {
     val hasPin: Boolean get() = !pinHash.isNullOrBlank() && !pinSalt.isNullOrBlank()
 

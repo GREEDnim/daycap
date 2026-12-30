@@ -1,5 +1,7 @@
 package dev.greednim.daycap.ui.components
 
+import dev.greednim.daycap.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -185,7 +187,7 @@ fun DaycapHeader(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = "DAYCAP",
+            text = stringResource(R.string.daycap),
             style = DaycapType.MonoLabel,
             color = MaterialTheme.colorScheme.onBackground,
         )
@@ -230,8 +232,8 @@ fun StatusDot(
 @Composable
 fun TimeMatrix(
     progress: Float,
-    signalCell: Int? = null,
     modifier: Modifier = Modifier,
+    signalCell: Int? = null,
 ) {
     val context = LocalContext.current
     val reducedMotion = android.provider.Settings.Global.getFloat(
@@ -249,15 +251,16 @@ fun TimeMatrix(
         label = "timeMatrix",
     )
     val filled = (target * 24f).toInt().coerceIn(0, 24)
+    val dayProgressDescription = if (signalCell != null) {
+        stringResource(R.string.day_progress_of_24_hours_elapsed, filled)
+    } else {
+        stringResource(R.string.day_progress_of_24_hours_elapsed_2, filled)
+    }
     Row(
         modifier = modifier
             .fillMaxWidth()
             .clearAndSetSemantics {
-                contentDescription = if (signalCell != null) {
-                    "Day progress: $filled of 24 hours elapsed. Current hour marked over limit."
-                } else {
-                    "Day progress: $filled of 24 hours elapsed"
-                }
+                contentDescription = dayProgressDescription
             },
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -347,7 +350,7 @@ fun DaycapTopBar(
             IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Back",
+                    contentDescription = stringResource(R.string.back),
                 )
             }
         }

@@ -6,6 +6,7 @@ import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import dev.greednim.daycap.DaycapApplication
+import dev.greednim.daycap.BuildConfig
 import dev.greednim.daycap.data.prefs.DaycapSettings
 import dev.greednim.daycap.data.usage.DayUsage
 import dev.greednim.daycap.data.usage.RangeUsage
@@ -21,6 +22,7 @@ import dev.greednim.daycap.domain.model.EmergencyPass
 import dev.greednim.daycap.domain.model.Rule
 import dev.greednim.daycap.domain.model.ScheduleDraft
 import dev.greednim.daycap.platform.InstalledApp
+import dev.greednim.daycap.update.UpdateState
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.CancellationException
@@ -108,6 +110,18 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         _messages.tryEmit(message)
     }
 
+    val updateState: StateFlow<UpdateState> = container.updateManager.state
+
+    fun checkForUpdates() = container.updateManager.checkForUpdate()
+
+    fun downloadUpdate() = container.updateManager.downloadLatest()
+
+    fun updateInstallIntent(): Intent? = container.updateManager.installIntent()
+
+    fun canRequestInstall(): Boolean = container.updateManager.canRequestInstall()
+
+    fun unknownSourcesIntent(): Intent = container.updateManager.unknownSourcesIntent()
+
     private val _shortcutAction = MutableStateFlow<String?>(null)
     val shortcutAction: StateFlow<String?> = _shortcutAction.asStateFlow()
 
@@ -136,6 +150,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         syncMonitor(status)
         refreshToday()
         refreshInsights()
+        container.updateManager.maybeCheckForUpdates()
     }
 
     private fun syncMonitor(status: PermissionStatus = container.permissionChecker.status()) {
@@ -384,7 +399,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 val json = withContext(Dispatchers.Default) {
                     JSONObject().apply {
                         put("app", "Daycap")
-                        put("version", "0.2.1")
+                        put("version", BuildConfig.VERSION_NAME)
                         put("exportedAtEpochMs", now)
                         put(
                             "rules",

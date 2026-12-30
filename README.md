@@ -1,6 +1,6 @@
 # Daycap
 
-A calm, native Android app that enforces per-app daily limits and quiet-hour schedules with an immediate full-screen block. Built for personal use on a Nothing Phone (2a), with no account, no network permission, no Accessibility permission, and no root or Device Owner requirements.
+A calm, native Android app that enforces per-app daily limits and quiet-hour schedules with an immediate full-screen block. Built for personal use on any Android device, with no account, no Accessibility permission, and no root or Device Owner requirements. Network is used only to check GitHub for updates — no analytics, no ads.
 
 **Download:** [Daycap v0.2.1 APK](https://github.com/GREEDnim/daycap/releases/tag/v0.2.1) · [All releases](https://github.com/GREEDnim/daycap/releases)
 
@@ -26,8 +26,9 @@ More captures: [`docs/screenshots/`](docs/screenshots) — including [Settings: 
 - **Onboarding wizard** — Welcome → Usage access → Display over other apps → Optional permissions → Start, with live permission status and required steps gating Continue.
 - **App picker** — searchable list of every launchable, blockable app (system UI, Settings, dialer, launcher and Daycap itself are excluded).
 - **Signal Dot design** — dark/light themes, custom fonts, rectilinear shapes, a 24-cell time matrix signature, a Matrix Lock adaptive icon with monochrome layer, and an animated system splash screen.
-- **Zero network** — no `INTERNET` permission, no analytics, no ads; everything is stored on-device.
+- **Private** — the only network use is the optional update check (below); no analytics, no ads, no account, and everything else is stored on-device.
 - **Shortcuts & export** — long-press Daycap for **Today** / **Add rule**; Settings can export rules, schedules, snapshots, and 60 days of cached usage as local JSON via the system file picker.
+- **Updates** — Settings → Updates checks GitHub Releases for a newer APK; download it on tap, then install it from the same screen (Android still asks you to confirm the install). No silent downloads.
 
 ## Permissions
 
@@ -36,7 +37,9 @@ More captures: [`docs/screenshots/`](docs/screenshots) — including [Settings: 
 | **Usage access** (`PACKAGE_USAGE_STATS`) | Yes | Counts screen time and history, and lets the monitor see which app is in front (about once a second while the screen is on and unlocked). | Settings → Special app access → Usage access → Daycap |
 | **Display over other apps** (`SYSTEM_ALERT_WINDOW`) | Yes | Shows the block screen over the app that hit a limit or quiet hours, and lets the service launch the strict block screen and Home. | Settings → Special app access → Display over other apps → Daycap |
 | **Notifications** | Optional | Shows the ongoing protection notification while the blocking service runs. | Settings → Apps → Daycap → Notifications |
-| **Battery unrestricted** | Optional | Keeps Nothing OS from pausing the foreground polling service. | Settings → Battery → Battery optimization → Daycap |
+| **Battery unrestricted** | Optional | Keeps the system from pausing the foreground polling service. | Settings → Battery → Battery optimization → Daycap |
+| **Network** (`INTERNET`) | Updates only | Queries the public GitHub Releases API to see whether a newer APK exists. No telemetry. | — |
+| **Install unknown apps** (`REQUEST_INSTALL_PACKAGES`) | To apply updates | Launched only when you tap "Install update" in Settings → Updates. | Settings → Apps → Daycap → Install unknown apps |
 
 The in-app setup wizard walks through these on first launch; after that, Settings lists every permission and opens its system settings page when tapped. Daycap does **not** request Accessibility, so UPI/banking apps that reject accessibility services do not flag it.
 
@@ -52,7 +55,7 @@ sdk.dir=/path/to/Android/sdk
 # Debug APK
 ./gradlew assembleDebug
 
-# Install on a connected device / Nothing Phone (2a)
+# Install on a connected Android device
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 # Release APK (unsigned by default; sign before distributing)
@@ -81,23 +84,23 @@ Foreground monitor service (UsageStats poll ~1s while screen on/unlocked)
       remaining allowance, schedule start/end, midnight, or pass expiry
 ```
 
-- **One foreground service, no Accessibility.** A `specialUse` foreground service polls `UsageStatsManager` once per second only while the screen is interactive and unlocked; it stops on screen off/Doze and pauses entirely when no rule has an active daily limit or enabled quiet-hours schedule. One silent ongoing notification stays while the service is connected. Exact one-shot timers still handle limits, schedules, midnight, and pass expiry. No wake locks, no network.
+- **One foreground service, no Accessibility.** A `specialUse` foreground service polls `UsageStatsManager` once per second only while the screen is interactive and unlocked; it stops on screen off/Doze and pauses entirely when no rule has an active daily limit or enabled quiet-hours schedule. One silent ongoing notification stays while the service is connected. Exact one-shot timers still handle limits, schedules, midnight, and pass expiry. No wake locks.
 - **Live usage** — `UsageStatsManager` provides the baseline; locally tracked foreground sessions from the poller make limit enforcement accurate despite UsageStats write lag. Only overlay time that actually overlaps the blocked app's foreground is subtracted from usage; with auto-Home the overlay sits above the launcher, so it no longer erodes the blocked app's counted usage.
 - **Normal mode block** — a full-screen `BlockActivity` (inflated once from `view_block_overlay.xml`) is shown over the blocked app. **Go home** returns Home; **Use 5-min pass** grants the pass and relaunches the app. Pressing Home/Recents just hides the block screen (Recents stays usable); reopening the app blocks again. A pass never bypasses quiet hours.
 - **Strict mode block** — `BlockActivity` is a native XML full-screen activity in its own excluded task; Back and **Go home** return Home. Enabling strict mode clears active passes; changing rules requires the PIN. Optional **Auto-return Home** calls Home immediately instead of showing the block screen.
-- **Persistence** — Room over SQLite (`profiles`, `rules`, `schedules`, `usage_daily`, `overlay_intervals`, `daily_limit_snapshots`, `emergency_passes`) and DataStore Preferences (settings + PBKDF2 PIN hash). No network code.
+- **Persistence** — Room over SQLite (`profiles`, `rules`, `schedules`, `usage_daily`, `overlay_intervals`, `daily_limit_snapshots`, `emergency_passes`) and DataStore Preferences (settings + PBKDF2 PIN hash). The only network use is the update check against GitHub Releases.
 - **Design** — Signal Dot system: near-black / off-white surfaces with one signal red reserved for over-limit, danger, and broken protection; Space Grotesk for UI, IBM Plex Mono with tabular figures for data; the 24-cell time matrix is the signature move; rectilinear 2–10dp shapes; navigation bar on compact widths, navigation rail at ≥600dp. Details in [`DESIGN.md`](DESIGN.md), product truth in [`PRODUCT.md`](PRODUCT.md), review notes in [`docs/design-review.md`](docs/design-review.md), and comps in [`docs/design/`](docs/design/).
 
 Daycap is not tamper-proof: the user can force-stop it, revoke permissions, clear app data, or uninstall it. Strict mode adds friction, not security. Notification shade, Quick Settings, Home/Recents, Settings, and uninstall remain reachable.
 
 ## Tech stack
 
-- Kotlin 2.1.20 · AGP 8.12.0 · Gradle KSP
-- Jetpack Compose (BOM 2025.06.01, Material 3 1.3.2) for app UI; native XML Views for the overlay and strict block screen
-- Navigation Compose 2.9.1 · `androidx.core:core-splashscreen` 1.0.1
-- Room 2.7.2 · DataStore Preferences 1.1.7 · kotlinx-coroutines 1.10.2
+- Kotlin 2.5.0 · AGP 8.13.2 · KSP 2.3.16 · Gradle 8.14.9
+- Jetpack Compose (BOM 2026.06.01, Material 3 1.4.0) for app UI; native XML Views for the block screen
+- Navigation Compose 2.9.6 · `androidx.core:core-splashscreen` 1.2.0
+- Room 2.8.5 · DataStore Preferences 1.3.0 · kotlinx-coroutines 1.11.0
 - minSdk 29 · target/compile SDK 36
-- No third-party runtime services, no network permission
+- No third-party runtime services; network is used only for the GitHub update check
 
 ## Project layout
 
@@ -118,13 +121,12 @@ app/src/main/
     animator/                  # splash animation targets
     font/                      # Space Grotesk (variable), IBM Plex Mono (4 weights)
 docs/                          # PLAN.md, design-review.md, design comps, font licenses, screenshots
-.agents/skills/                # Compose + Material 3 design skills used during the redesign
 PRODUCT.md · DESIGN.md         # product context and visual system
 ```
 
 ## Status
 
-**v0.2.1** is the current release (see [GitHub Releases](https://github.com/GREEDnim/daycap/releases)). It replaces the v0.1.0 Accessibility foreground detection with a Usage access polling foreground service (with required Display over other apps) so payment/UPI apps do not flag Daycap, adds cold-start catch-up, pauses polling when no active daily limit or quiet-hours rule exists, and fixes the Home/Recents reopen bypass plus block-screen churn (v0.2.0). Milestone 4 hardening and physical Nothing Phone (2a) QA, the Signal Dot redesign, Matrix Lock icon, animated splash, stepped onboarding, enforcement/insights fixes, and UI audit batches 1–4 are implemented and verified on the device (Android 16 / Nothing OS). See [`docs/PLAN.md`](docs/PLAN.md) for the architecture and implementation log, [`docs/design-review.md`](docs/design-review.md) for the design review, and [`docs/qa-enforcement.md`](docs/qa-enforcement.md) for live enforcement checks.
+**v0.2.1** is the current release (see [GitHub Releases](https://github.com/GREEDnim/daycap/releases)). It replaces the v0.1.0 Accessibility foreground detection with a Usage access polling foreground service (with required Display over other apps) so payment/UPI apps do not flag Daycap, adds cold-start catch-up, pauses polling when no active daily limit or quiet-hours rule exists, and fixes the Home/Recents reopen bypass plus block-screen churn (v0.2.0). Milestone 4 hardening and physical-device QA (Android 15/16), the Signal Dot redesign, Matrix Lock icon, animated splash, stepped onboarding, enforcement/insights fixes, and UI audit batches 1–4 are implemented and verified on device. See [`docs/PLAN.md`](docs/PLAN.md) for the architecture and implementation log, [`docs/design-review.md`](docs/design-review.md) for the design review, and [`docs/qa-enforcement.md`](docs/qa-enforcement.md) for live enforcement checks.
 
 ## License
 

@@ -1,28 +1,21 @@
 # Enforcement QA checklist
 
-> **Polling migration (post-v0.1.0):** Daycap 0.2.0 replaces the Accessibility service with a `specialUse` foreground monitor that polls `UsageStatsManager` about once per second only while the screen is on and unlocked. Display over other apps is now required; the block overlay is `TYPE_APPLICATION_OVERLAY`; Notifications and battery exemption are optional. The Accessibility-specific QA notes below describe the earlier v0.1.0 build. Current emulator QA: updated onboarding, 1-minute Chrome block overlay + Home, Go home, strict `BlockActivity` launch from the background service, 5-minute pass relaunch, boot receiver start, cold-start catch-up lookback fix, polling paused when no active enforcement rules, 104 JVM tests, lint clean. Physical-device QA pending reinstall.
+> **Current build:** Daycap uses a `specialUse` foreground service that polls
+> `UsageStatsManager` about once per second only while the screen is on, unlocked,
+> and a rule is active. Blocks are a full-screen `BlockActivity` (normal + strict);
+> there is no Accessibility service. The checklists below are a running QA record
+> from 2026-12-29; a few pre-migration notes are marked `[~]`.
 
-Device: Nothing Phone (2a) `00070346M002654`, Android 16 / Nothing OS, 1084×2412 @ 420dpi.
-Build: latest debug APK (`./gradlew testDebugUnitTest lintDebug` — 73 JVM tests, lint clean).
-Date: 2026-12-29.
-
-> **Do not use `uiautomator dump` during live block checks.** Starting UiAutomation
-> destroys the accessibility overlay window on this device and makes the app briefly
-> report "Accessibility service not connected". Use `screencap`, `dumpsys window`
-> and `dumpsys activity` instead. After any UiAutomation use, re-assert
-> `enabled_accessibility_services` or check `Bound services` again.
+Device: Android (tested on a Nothing Phone (2a) `00070346M002654`, 1084×2412 @ 420dpi).
+Build: latest debug APK (`./gradlew testDebugUnitTest lintDebug`).
 
 ## Setup
 
-- Usage access, Accessibility, Display over other apps and unrestricted battery all
+- Usage access, Display over other apps, notifications, and unrestricted battery
   granted (appops `allow`).
-- Enable Accessibility after every `adb install -r`:
-  `settings put secure enabled_accessibility_services
-  dev.greednim.daycap/dev.greednim.daycap.enforcement.DaycapAccessibilityService`
-  and `settings put secure accessibility_enabled 1`, or toggle Daycap in Settings.
-- Test rules: Instagram daily limit **1 minute** (today's usage already far over cap),
-  then a fresh Chrome **1 minute** rule to exercise the live boundary timer, and an
-  Instagram quiet-hours window **20:00–07:00 every day**.
+- Test rules: Instagram daily limit **1 minute** (today's usage already far over
+  cap), then a fresh Chrome **1 minute** rule to exercise the live boundary timer,
+  and an Instagram quiet-hours window **20:00–07:00 every day**.
 
 ## 1. Daily limit block — normal mode
 

@@ -1,5 +1,7 @@
 package dev.greednim.daycap.ui.components
 
+import dev.greednim.daycap.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
@@ -74,22 +76,22 @@ fun RuleCard(
     )
     val details = buildList {
         if (rule.dailyLimitMinutes > 0) add(DaycapFormat.formatLimit(rule.dailyLimitMinutes))
-        if (freshToday && rule.dailyLimitMinutes > 0) add("Fresh start today")
+        if (freshToday && rule.dailyLimitMinutes > 0) add(stringResource(R.string.fresh_start_today))
         rule.schedules.filter { it.enabled }.forEach { schedule ->
             add(
-                "Quiet hours " + DaycapFormat.formatSchedule(
+                stringResource(R.string.quiet_hours) + DaycapFormat.formatSchedule(
                     schedule.startMinute,
                     schedule.endMinute,
                     schedule.daysMask,
                 ),
             )
         }
-        if (isEmpty()) add("No limit set")
+        if (isEmpty()) add(stringResource(R.string.no_limit_set))
     }.joinToString(" · ")
     val usageLabel = if (rule.dailyLimitMinutes > 0) {
         DaycapFormat.formatRemaining(rule.dailyLimitMinutes, countedUsageMs)
     } else {
-        "Used ${DaycapFormat.formatDuration(countedUsageMs)} today"
+        stringResource(R.string.used_x_today, DaycapFormat.formatDuration(countedUsageMs))
     }
 
     Column(
@@ -97,7 +99,7 @@ fun RuleCard(
             .fillMaxWidth()
             .clickable(
                 role = Role.Button,
-                onClickLabel = "Edit rule",
+                onClickLabel = stringResource(R.string.edit_rule),
                 onClick = onClick,
             )
             .heightIn(min = 72.dp)
@@ -126,17 +128,17 @@ fun RuleCard(
                     )
                     if (passActive) {
                         StatusPill(
-                            "Pass ${DaycapFormat.formatCountdown(pass!!.expiresAtEpochMs - nowMs)}",
+                            stringResource(R.string.pass_countdown, DaycapFormat.formatCountdown(pass!!.expiresAtEpochMs - nowMs)),
                             StatusTone.POSITIVE,
                         )
                     } else if (pass != null) {
-                        StatusPill("Pass used", StatusTone.NEUTRAL)
+                        StatusPill(stringResource(R.string.pass_used), StatusTone.NEUTRAL)
                     }
                     if (!rule.enabled) {
-                        StatusPill("Paused", StatusTone.NEUTRAL)
+                        StatusPill(stringResource(R.string.paused), StatusTone.NEUTRAL)
                     }
                     if (overLimit && !passActive) {
-                        StatusPill("Over limit", StatusTone.WARNING)
+                        StatusPill(stringResource(R.string.over_limit_3), StatusTone.WARNING)
                     }
                 }
                 Spacer(Modifier.height(Space.xs))

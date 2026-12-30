@@ -13,6 +13,7 @@ import dev.greednim.daycap.domain.RuleEngine
 import dev.greednim.daycap.enforcement.Diagnostics
 import dev.greednim.daycap.enforcement.PermissionChecker
 import dev.greednim.daycap.platform.InstalledAppsCatalog
+import dev.greednim.daycap.update.UpdateManager
 
 /** Hand-rolled dependency container; single module, no DI framework overhead. */
 class AppContainer(context: Context) {
@@ -33,6 +34,7 @@ class AppContainer(context: Context) {
     val sessionTracker = SessionTracker(usageStatsRepository)
     val installedAppsCatalog = InstalledAppsCatalog(appContext)
     val diagnostics = Diagnostics(permissionChecker)
+    val updateManager = UpdateManager(appContext, settingsStore)
     val ruleEngine: RuleEngine by lazy {
         RuleEngine(installedAppsCatalog.nonBlockablePackages())
     }

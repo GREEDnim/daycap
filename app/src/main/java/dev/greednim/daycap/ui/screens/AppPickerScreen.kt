@@ -1,5 +1,7 @@
 package dev.greednim.daycap.ui.screens
 
+import dev.greednim.daycap.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -92,13 +94,13 @@ fun AppPickerScreen(
     ) {
         DaycapTopBar(onBack = onBack)
         Text(
-            text = "Choose an app",
+            text = stringResource(R.string.choose_an_app),
             style = MaterialTheme.typography.displayMedium,
             color = MaterialTheme.colorScheme.onBackground,
         )
         Spacer(Modifier.height(Space.xs))
         Text(
-            text = "Apps Daycap can block. Daycap, Settings, launchers, dialers, and System UI are left out.",
+            text = stringResource(R.string.apps_daycap_can_block_daycap_settings),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -106,7 +108,7 @@ fun AppPickerScreen(
         OutlinedTextField(
             value = query,
             onValueChange = { query = it },
-            placeholder = { Text("Search apps", style = DaycapType.MonoLabel) },
+            placeholder = { Text(stringResource(R.string.search_apps), style = DaycapType.MonoLabel) },
             singleLine = true,
             leadingIcon = {
                 Icon(imageVector = Icons.Filled.Search, contentDescription = null)
@@ -114,7 +116,7 @@ fun AppPickerScreen(
             trailingIcon = if (query.isNotEmpty()) {
                 {
                     IconButton(onClick = { query = "" }) {
-                        Icon(imageVector = Icons.Filled.Close, contentDescription = "Clear search")
+                        Icon(imageVector = Icons.Filled.Close, contentDescription = stringResource(R.string.clear_search))
                     }
                 }
             } else {
@@ -135,19 +137,19 @@ fun AppPickerScreen(
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
-                            text = "Couldn't load apps.",
+                            text = stringResource(R.string.couldn_t_load_apps),
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurface,
                         )
                         Spacer(Modifier.height(Space.xs))
                         Text(
-                            text = "Something went wrong while reading installed apps.",
+                            text = stringResource(R.string.something_went_wrong_while_reading_installed),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Spacer(Modifier.height(Space.sm))
                         TextButton(onClick = { viewModel.loadInstalledApps(force = true) }) {
-                            Text("TRY AGAIN", style = DaycapType.MonoLabel)
+                            Text(stringResource(R.string.try_again_2), style = DaycapType.MonoLabel)
                         }
                     }
                 }
@@ -168,7 +170,7 @@ fun AppPickerScreen(
                         )
                         Spacer(Modifier.height(Space.md))
                         Text(
-                            text = "LOADING APPS",
+                            text = stringResource(R.string.loading_apps),
                             style = DaycapType.MonoCaption,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -185,9 +187,9 @@ fun AppPickerScreen(
                 ) {
                     Text(
                         text = if (query.isBlank()) {
-                            "No apps found."
+                            stringResource(R.string.no_apps_found)
                         } else {
-                            "No apps match “${query.trim()}”."
+                            stringResource(R.string.no_apps_match_query, query.trim())
                         },
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -223,10 +225,10 @@ private fun PickerRow(
 ) {
     val summary = when {
         rule == null -> null
-        !rule.enabled -> "Paused"
+        !rule.enabled -> stringResource(R.string.paused)
         rule.dailyLimitMinutes > 0 -> DaycapFormat.formatLimit(rule.dailyLimitMinutes)
-        rule.schedules.any { it.enabled } -> "Quiet hours"
-        else -> "Rule set"
+        rule.schedules.any { it.enabled } -> stringResource(R.string.quiet_hours_2)
+        else -> stringResource(R.string.rule_set)
     }
     Column(modifier = Modifier.fillMaxWidth()) {
         HorizontalDivider(thickness = 1.dp, color = DaycapTheme.extended.hairline)
@@ -235,7 +237,7 @@ private fun PickerRow(
                 .fillMaxWidth()
                 .clickable(
                     role = Role.Button,
-                    onClickLabel = if (rule == null) "Set up rule" else "Edit rule",
+                    onClickLabel = if (rule == null) stringResource(R.string.set_up_rule) else stringResource(R.string.edit_rule),
                     onClick = onClick,
                 )
                 .padding(vertical = Space.md),

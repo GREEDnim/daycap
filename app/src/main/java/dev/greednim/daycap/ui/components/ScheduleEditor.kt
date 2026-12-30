@@ -1,5 +1,7 @@
 package dev.greednim.daycap.ui.components
 
+import dev.greednim.daycap.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -88,18 +90,19 @@ fun ScheduleEditor(
 ) {
     var pickingStart by remember { mutableStateOf(false) }
     var pickingEnd by remember { mutableStateOf(false) }
+    val quietHoursLabel = stringResource(R.string.quiet_hours_2)
 
     Column(modifier = modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Quiet hours",
+                    text = stringResource(R.string.quiet_hours_2),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Spacer(Modifier.height(2.dp))
                 Text(
-                    text = "Block during a window, even when daily time remains.",
+                    text = stringResource(R.string.block_during_a_window_even_when),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -107,7 +110,7 @@ fun ScheduleEditor(
             Switch(
                 checked = state.enabled,
                 enabled = enabled,
-                modifier = Modifier.semantics { contentDescription = "Quiet hours" },
+                modifier = Modifier.semantics { contentDescription = quietHoursLabel },
                 onCheckedChange = { checked ->
                     onStateChange(state.copy(enabled = checked, exists = state.exists || checked))
                 },
@@ -137,26 +140,26 @@ fun ScheduleEditor(
             if (!state.daysValid) {
                 Spacer(Modifier.height(Space.xs))
                 Text(
-                    text = "Pick at least one day.",
+                    text = stringResource(R.string.pick_at_least_one_day),
                     style = MaterialTheme.typography.bodyMedium,
                     color = DaycapTheme.extended.signal,
                 )
             }
             Spacer(Modifier.height(Space.md))
             TimeRow(
-                label = "Starts",
+                label = stringResource(R.string.starts),
                 minute = state.startMinute,
                 enabled = enabled,
             ) { pickingStart = true }
             TimeRow(
-                label = "Ends",
+                label = stringResource(R.string.ends),
                 minute = state.endMinute,
                 enabled = enabled,
             ) { pickingEnd = true }
             Spacer(Modifier.height(Space.md))
             if (!state.timesValid) {
                 Text(
-                    text = "Start and end must differ.",
+                    text = stringResource(R.string.start_and_end_must_differ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = DaycapTheme.extended.signal,
                 )
@@ -172,7 +175,7 @@ fun ScheduleEditor(
                 )
                 if (state.isOvernight) {
                     Text(
-                        text = "Overnight window — ends the next morning.",
+                        text = stringResource(R.string.overnight_window_ends_the_next_morning),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -183,7 +186,7 @@ fun ScheduleEditor(
 
     if (pickingStart) {
         TimePickerDialog(
-            title = "Start time",
+            title = stringResource(R.string.start_time),
             currentMinute = state.startMinute,
             endContextStartMinute = null,
             onDismiss = { pickingStart = false },
@@ -194,7 +197,7 @@ fun ScheduleEditor(
     }
     if (pickingEnd) {
         TimePickerDialog(
-            title = "End time",
+            title = stringResource(R.string.end_time),
             currentMinute = state.endMinute,
             endContextStartMinute = state.startMinute,
             onDismiss = { pickingEnd = false },
@@ -206,7 +209,10 @@ fun ScheduleEditor(
 }
 
 private val DAY_LETTERS = listOf("M", "T", "W", "T", "F", "S", "S")
-private val DAY_NAMES = listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+private val DAY_NAME_RES = listOf(
+    R.string.monday, R.string.tuesday, R.string.wednesday, R.string.thursday,
+    R.string.friday, R.string.saturday, R.string.sunday,
+)
 
 @Composable
 private fun DayPresets(
@@ -215,13 +221,14 @@ private fun DayPresets(
     onSelect: (Int) -> Unit,
 ) {
     val presets = listOf(
-        "Every day" to DaycapFormat.ALL_DAYS_MASK,
-        "Weekdays" to DaycapFormat.WEEKDAYS_MASK,
-        "Weekends" to DaycapFormat.WEEKENDS_MASK,
+        stringResource(R.string.every_day) to DaycapFormat.ALL_DAYS_MASK,
+        stringResource(R.string.weekdays) to DaycapFormat.WEEKDAYS_MASK,
+        stringResource(R.string.weekends) to DaycapFormat.WEEKENDS_MASK,
     )
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         presets.forEach { (label, mask) ->
             val isSelected = daysMask == mask
+            val selectDescription = stringResource(R.string.select, label)
             Box(
                 modifier = Modifier
                     .heightIn(min = 48.dp)
@@ -238,7 +245,7 @@ private fun DayPresets(
                     .semantics {
                         role = Role.Button
                         selected = isSelected
-                        contentDescription = "Select $label"
+                        contentDescription = selectDescription
                     }
                     .padding(horizontal = Space.md),
                 contentAlignment = Alignment.Center,
@@ -269,6 +276,7 @@ private fun DaySelector(
     ) {
         for (index in 0..6) {
             val selected = (daysMask shr index) and 1 == 1
+            val dayName = stringResource(DAY_NAME_RES[index])
             Box(
                 modifier = Modifier
                     .weight(1f)
@@ -287,7 +295,7 @@ private fun DaySelector(
                     .semantics {
                         role = Role.Checkbox
                         this.selected = selected
-                        contentDescription = DAY_NAMES[index]
+                        contentDescription = dayName
                     },
                 contentAlignment = Alignment.Center,
             ) {
@@ -359,8 +367,8 @@ private fun TimePickerDialog(
             Column {
                 Text(
                     text = buildString {
-                        append("Selected ${DaycapFormat.formatMinuteOfDay(selectedMinute)}")
-                        if (crossesMidnight) append(" · next day")
+                        append(stringResource(R.string.selected_time, DaycapFormat.formatMinuteOfDay(selectedMinute)))
+                        if (crossesMidnight) append(stringResource(R.string.next_day))
                     },
                     style = DaycapType.MonoLabel,
                     color = MaterialTheme.colorScheme.onSurface,
@@ -403,7 +411,7 @@ private fun TimePickerDialog(
                             )
                             if (nextDay) {
                                 Text(
-                                    text = "NEXT DAY",
+                                    text = stringResource(R.string.next_day_2),
                                     style = DaycapType.MonoCaption,
                                     color = if (selected) {
                                         MaterialTheme.colorScheme.onPrimary
@@ -419,11 +427,11 @@ private fun TimePickerDialog(
         },
         confirmButton = {
             Button(onClick = { onPick(selectedMinute) }) {
-                Text("Set")
+                Text(stringResource(R.string.set))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
         },
     )
 }

@@ -1,5 +1,7 @@
 package dev.greednim.daycap.ui.components
 
+import dev.greednim.daycap.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -73,23 +75,27 @@ data class ChartDay(
 
 private val AXIS_WIDTH = 36.dp
 
+@Composable
 private fun ChartDay.description(): String {
     val usage = DaycapFormat.formatDuration(usageMs)
     val limit = limitThresholdMs
     return when {
         limit != null -> {
-            val state = if (isOverLimit) "over limit" else "within limit"
+            val state = if (isOverLimit) stringResource(R.string.over_limit) else stringResource(R.string.within_limit)
             val baselineNote = if (baselineMs > 0L) {
-                ", counting from when the rule started (${DaycapFormat.formatDuration(baselineMs)} ignored)"
+                stringResource(R.string.chart_baseline_note, DaycapFormat.formatDuration(baselineMs))
             } else {
                 ""
             }
-            "${DaycapFormat.formatDay(day)}: $usage screen time, $limitMinutes minute limit$baselineNote, $state"
+            stringResource(
+                R.string.chart_day_limit,
+                DaycapFormat.formatDay(day), usage, limitMinutes ?: 0, baselineNote, state,
+            )
         }
-        status == DayStatus.KEPT -> "${DaycapFormat.formatDay(day)}: $usage screen time, all limits kept"
-        status == DayStatus.BROKEN -> "${DaycapFormat.formatDay(day)}: $usage screen time, over limit"
-        status == DayStatus.SKIPPED -> "${DaycapFormat.formatDay(day)}: $usage screen time, no active daily limit"
-        else -> "${DaycapFormat.formatDay(day)}: $usage screen time"
+        status == DayStatus.KEPT -> stringResource(R.string.chart_day_kept, DaycapFormat.formatDay(day), usage)
+        status == DayStatus.BROKEN -> stringResource(R.string.chart_day_broken, DaycapFormat.formatDay(day), usage)
+        status == DayStatus.SKIPPED -> stringResource(R.string.chart_day_skipped, DaycapFormat.formatDay(day), usage)
+        else -> stringResource(R.string.chart_day_plain, DaycapFormat.formatDay(day), usage)
     }
 }
 
@@ -270,27 +276,28 @@ fun UsageBarChart(
                 ) {
                     days.forEachIndexed { index, item ->
                         val isSelected = selectedIndex == index
+                        val descriptionText = item.description()
                         Box(
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxHeight()
                                 .clickable(
                                     role = Role.Button,
-                                    onClickLabel = "Show day details",
+                                    onClickLabel = stringResource(R.string.show_day_details),
                                 ) {
                                     selectedIndex = if (selectedIndex == index) null else index
                                 }
                                 .semantics {
                                     role = Role.Button
                                     this.selected = isSelected
-                                    contentDescription = item.description()
+                                    contentDescription = descriptionText
                                 },
                         )
                     }
                 }
                 if (!hasUsage) {
                     Text(
-                        text = "No usage recorded yet",
+                        text = stringResource(R.string.no_usage_recorded_yet),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.align(Alignment.Center),
@@ -322,17 +329,22 @@ fun UsageBarChart(
             Spacer(Modifier.height(2.dp))
             val detail = when {
                 selectedDay.limitMinutes != null -> buildString {
-                    append("${selectedDay.limitMinutes} min limit")
+                    append(stringResource(R.string.n_min_limit, selectedDay.limitMinutes ?: 0))
                     if (selectedDay.baselineMs > 0L) {
-                        append(" from when the rule started")
-                        append(" · ${DaycapFormat.formatDuration(selectedDay.baselineMs)} earlier ignored")
+                        append(stringResource(R.string.from_when_the_rule_started))
+                        append(
+                            stringResource(
+                                R.string.duration_earlier_ignored,
+                                DaycapFormat.formatDuration(selectedDay.baselineMs),
+                            ),
+                        )
                     }
-                    append(if (selectedDay.isOverLimit) " · over limit" else " · within limit")
+                    append(if (selectedDay.isOverLimit) stringResource(R.string.over_limit_2) else stringResource(R.string.within_limit_2))
                 }
-                selectedDay.status == DayStatus.KEPT -> "All limits kept"
-                selectedDay.status == DayStatus.BROKEN -> "Over limit"
-                selectedDay.status == DayStatus.SKIPPED -> "No active daily limit"
-                else -> "Screen time"
+                selectedDay.status == DayStatus.KEPT -> stringResource(R.string.all_limits_kept)
+                selectedDay.status == DayStatus.BROKEN -> stringResource(R.string.over_limit_3)
+                selectedDay.status == DayStatus.SKIPPED -> stringResource(R.string.no_active_daily_limit)
+                else -> stringResource(R.string.screen_time)
             }
             Text(
                 text = detail,
@@ -346,7 +358,7 @@ fun UsageBarChart(
         } else {
             Spacer(Modifier.height(8.dp))
             Text(
-                text = "Tap a bar for day details",
+                text = stringResource(R.string.tap_a_bar_for_day_details),
                 style = DaycapType.MonoCaption,
                 color = onSurfaceVariant,
             )
@@ -429,10 +441,11 @@ fun StreakDots(
             ) {
                 row.forEach { item ->
                     val statusLabel = when (item.status) {
-                        DayStatus.KEPT -> "kept"
-                        DayStatus.BROKEN -> "over limit"
-                        DayStatus.SKIPPED -> "no limit yet"
+                        DayStatus.KEPT -> stringResource(R.string.kept_lower)
+                        DayStatus.BROKEN -> stringResource(R.string.over_limit)
+                        DayStatus.SKIPPED -> stringResource(R.string.no_limit_yet)
                     }
+                    val dotDescription = stringResource(R.string.day_colon_status, DaycapFormat.formatDay(item.day), statusLabel)
                     val dotColor = when (item.status) {
                         DayStatus.KEPT -> keptColor
                         DayStatus.BROKEN -> brokenColor
@@ -443,7 +456,7 @@ fun StreakDots(
                         .clip(dotShape)
                         .background(dotColor)
                         .semantics {
-                            contentDescription = "${DaycapFormat.formatDay(item.day)}: $statusLabel"
+                            contentDescription = dotDescription
                         }
                     if (item.status == DayStatus.SKIPPED) {
                         dotModifier = dotModifier.border(1.5.dp, skippedBorder, dotShape)
@@ -477,9 +490,9 @@ fun StreakDots(
 @Composable
 fun StreakLegend(modifier: Modifier = Modifier) {
     val items = listOf(
-        "Kept" to DaycapTheme.extended.dotOn,
-        "Over limit" to DaycapTheme.extended.signal,
-        "No limit yet" to DaycapTheme.extended.dotOff,
+        stringResource(R.string.kept_title) to DaycapTheme.extended.dotOn,
+        stringResource(R.string.over_limit_3) to DaycapTheme.extended.signal,
+        stringResource(R.string.no_limit_yet_2) to DaycapTheme.extended.dotOff,
     )
     Row(
         modifier = modifier,
@@ -497,8 +510,8 @@ fun StreakLegend(modifier: Modifier = Modifier) {
                         .clip(RoundedCornerShape(2.dp))
                         .background(color)
                         .border(
-                            width = if (label == "No limit yet") 1.5.dp else 0.dp,
-                            color = if (label == "No limit yet") {
+                            width = if (label == stringResource(R.string.no_limit_yet_2)) 1.5.dp else 0.dp,
+                            color = if (label == stringResource(R.string.no_limit_yet_2)) {
                                 MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
                             } else {
                                 MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)

@@ -1,5 +1,7 @@
 package dev.greednim.daycap.ui.components
 
+import dev.greednim.daycap.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -27,33 +29,33 @@ fun PermissionChecklist(
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
         PermissionRow(
-            title = "Usage access",
-            detail = "Measures screen time and sees which app is open.",
-            statusText = if (permissions.usageAccessGranted) "Ready" else "Needed",
+            title = stringResource(R.string.usage_access),
+            detail = stringResource(R.string.measures_screen_time_and_sees_which),
+            statusText = if (permissions.usageAccessGranted) stringResource(R.string.ready) else stringResource(R.string.needed),
             tone = if (permissions.usageAccessGranted) StatusTone.POSITIVE else StatusTone.WARNING,
             onClick = { onPermissionClick(PermissionTarget.USAGE_ACCESS) },
         )
         ChecklistDivider()
         PermissionRow(
-            title = "Display over other apps",
-            detail = "Required — shows the block screen over the app that hit a limit or quiet hours.",
-            statusText = if (permissions.overlayGranted) "Ready" else "Needed",
+            title = stringResource(R.string.display_over_other_apps),
+            detail = stringResource(R.string.required_shows_the_block_screen_over),
+            statusText = if (permissions.overlayGranted) stringResource(R.string.ready) else stringResource(R.string.needed),
             tone = if (permissions.overlayGranted) StatusTone.POSITIVE else StatusTone.WARNING,
             onClick = { onPermissionClick(PermissionTarget.OVERLAY) },
         )
         ChecklistDivider()
         PermissionRow(
-            title = "Notifications",
-            detail = "Shows the ongoing protection notification while the blocking service runs.",
-            statusText = if (permissions.notificationsGranted) "Ready" else "Optional",
+            title = stringResource(R.string.notifications_title),
+            detail = stringResource(R.string.shows_the_ongoing_protection_notification_while),
+            statusText = if (permissions.notificationsGranted) stringResource(R.string.ready) else stringResource(R.string.optional_title),
             tone = if (permissions.notificationsGranted) StatusTone.POSITIVE else StatusTone.NEUTRAL,
             onClick = { onPermissionClick(PermissionTarget.NOTIFICATIONS) },
         )
         ChecklistDivider()
         PermissionRow(
-            title = "Battery unrestricted",
-            detail = "Optional — keeps Nothing OS from pausing the blocking service in the background.",
-            statusText = if (permissions.ignoringBatteryOptimizations) "Ready" else "Optional",
+            title = stringResource(R.string.battery_unrestricted),
+            detail = stringResource(R.string.optional_keeps_the_system_from_pausing),
+            statusText = if (permissions.ignoringBatteryOptimizations) stringResource(R.string.ready) else stringResource(R.string.optional_title),
             tone = if (permissions.ignoringBatteryOptimizations) StatusTone.POSITIVE else StatusTone.NEUTRAL,
             onClick = { onPermissionClick(PermissionTarget.BATTERY) },
         )
@@ -78,7 +80,7 @@ private fun PermissionRow(
             .fillMaxWidth()
             .clickable(
                 role = Role.Button,
-                onClickLabel = "Open settings",
+                onClickLabel = stringResource(R.string.open_settings),
                 onClick = onClick,
             )
             .padding(vertical = 12.dp),
@@ -93,7 +95,7 @@ private fun PermissionRow(
                 modifier = Modifier.weight(1f),
             )
             Text(
-                text = "OPEN",
+                text = stringResource(R.string.open_uppercase),
                 style = DaycapType.MonoCaption,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

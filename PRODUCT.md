@@ -1,10 +1,10 @@
 # Product — Daycap
 
 ## One-sentence definition
-A calm, native Android app that enforces per-app daily limits and quiet-hour schedules with an immediate full-screen block, for personal use on a Nothing Phone (2a).
+A calm, native Android app that enforces per-app daily limits and quiet-hour schedules with an immediate full-screen block, for personal use on any Android device.
 
 ## Audience
-One person: the author, on a Nothing Phone (2a) running Nothing OS / Android 16. No account, no network, no ads, no analytics, no root, no Device Owner. The user installs via sideload / `adb`.
+One person: the author, on Android 15+ (tested on Android 16). No account, no ads, no analytics, no root, no Device Owner. The user installs via sideload / `adb`.
 
 ## User mental state
 Opens Daycap to check whether protection is working, see how much of a limit is left, or change a rule. Opens the block screen at the moment of being stopped — a deliberately unwelcome interruption that must be clear, calm, and not manipulative.
@@ -15,15 +15,15 @@ Opens Daycap to check whether protection is working, see how much of a limit is 
 3. **Understand screen time** — Today snapshot, 7/30-day history, streaks, per-app breakdown.
 
 ## Differentiator
-One `specialUse` foreground service polls `UsageStatsManager` about once per second only while the screen is on and unlocked, plus exact one-shot timers for boundaries. No Accessibility permission, no wake locks, no network permission; one silent ongoing notification.
+One `specialUse` foreground service polls `UsageStatsManager` about once per second only while the screen is on and unlocked, plus exact one-shot timers for boundaries. No Accessibility permission, no wake locks; the only network use is an on-tap update check against GitHub Releases. One silent ongoing notification.
 
 ## Constraints (locked)
 - Native Kotlin + Jetpack Compose app UI; XML Views for the full-screen `BlockActivity` (normal and strict).
-- Compose BOM `2025.06.01` → `material3 1.3.2` at time of redesign; dependency upgrades are separate, explicit work.
+- Compose BOM `2026.06.01` → `material3 1.4.0` (last versions compatible with AGP 8.x / compileSdk 36; newer AndroidX requires AGP 9.1+). Dependency upgrades are explicit work.
 - Both Compose and XML block UI share `res/values/colors.xml` via `ui/theme/Theme.kt` — any palette change must update both.
 - Material 3 governs navigation, components, insets, touch targets (48dp), and system Back; brand expresses through color roles, type scale, shape, and motion.
 - Dark and light schemes are both first-class; honor system font scale and Remove Animations.
-- Screenshots for review come from the Nothing Phone (2a) or emulator via `adb exec-out screencap`, never a browser.
+- Screenshots for review come from a connected device or emulator via `adb exec-out screencap`, never a browser.
 - Daycap is not tamper-proof; strict mode adds friction, not security. Copy must not claim otherwise.
 
 ## Surface mode
@@ -38,6 +38,5 @@ One `specialUse` foreground service polls `UsageStatsManager` about once per sec
 - Onboarding, AppPicker, RuleEditor, AppInsights, Rule/Schedule editor
 
 ## Design sources in this project
-- `.agents/skills/android-compose-design/` — Compose taste, theming, composition, motion
-- `.agents/skills/material-design-3/` — M3 + M3 Expressive correctness reference
+- `DESIGN.md` — visual system and design rules
 - `docs/PLAN.md` — architecture and locked product decisions

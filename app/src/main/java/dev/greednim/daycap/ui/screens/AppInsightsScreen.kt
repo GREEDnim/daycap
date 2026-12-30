@@ -1,5 +1,7 @@
 package dev.greednim.daycap.ui.screens
 
+import dev.greednim.daycap.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -62,8 +64,8 @@ fun AppInsightsScreen(
     packageName: String,
     onBack: () -> Unit,
     onEditRule: () -> Unit,
-    initialRangeDays: Int = 7,
     modifier: Modifier = Modifier,
+    initialRangeDays: Int = 7,
 ) {
     val insights by viewModel.insights.collectAsStateWithLifecycle()
     val insightsFailed by viewModel.insightsFailed.collectAsStateWithLifecycle()
@@ -123,9 +125,9 @@ fun AppInsightsScreen(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = if (insightsFailed) {
-                        "Couldn't refresh — showing saved data"
+                        stringResource(R.string.couldn_t_refresh_showing_saved_data)
                     } else {
-                        "Updated ${DaycapFormat.formatClockTime(data.refreshedAtMs)}"
+                        stringResource(R.string.updated_at, DaycapFormat.formatClockTime(data.refreshedAtMs))
                     },
                     style = DaycapType.MonoCaption,
                     color = if (insightsFailed) {
@@ -139,7 +141,7 @@ fun AppInsightsScreen(
                     onClick = { viewModel.refreshInsights(force = true) },
                     contentPadding = PaddingValues(horizontal = Space.sm, vertical = 0.dp),
                 ) {
-                    Text("REFRESH", style = DaycapType.MonoLabel)
+                    Text(stringResource(R.string.refresh), style = DaycapType.MonoLabel)
                 }
             }
         }
@@ -154,19 +156,19 @@ fun AppInsightsScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(
-                        text = "Couldn't load history",
+                        text = stringResource(R.string.couldn_t_load_history),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
                     Spacer(Modifier.height(Space.xs))
                     Text(
-                        text = "Check Usage access and try again.",
+                        text = stringResource(R.string.check_usage_access_and_try_again),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Spacer(Modifier.height(Space.md))
                     DaycapOutlinedButton(
-                        text = "Try again",
+                        text = stringResource(R.string.try_again),
                         onClick = { viewModel.refreshInsights(force = true) },
                     )
                 }
@@ -185,7 +187,7 @@ fun AppInsightsScreen(
                         )
                         Spacer(Modifier.height(Space.md))
                         Text(
-                            text = "LOADING HISTORY",
+                            text = stringResource(R.string.loading_history),
                             style = DaycapType.MonoCaption,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -213,32 +215,32 @@ private fun RuleSummary(rule: Rule?, onEditRule: () -> Unit) {
     if (rule == null) {
         Spacer(Modifier.height(Space.md))
         Text(
-            text = "NO RULE FOR THIS APP",
+            text = stringResource(R.string.no_rule_for_this_app),
             style = DaycapType.MonoLabel,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.height(Space.xs))
         Text(
-            text = "Usage is shown for reference. Add a daily limit to include this app " +
-                "in your streak.",
+            text = stringResource(R.string.usage_is_shown_for_reference_add) +
+                stringResource(R.string.in_your_streak),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.height(Space.md))
-        DaycapPrimaryButton(text = "Add daily limit", onClick = onEditRule)
+        DaycapPrimaryButton(text = stringResource(R.string.add_daily_limit), onClick = onEditRule)
         Spacer(Modifier.height(Space.md))
         return
     }
     Spacer(Modifier.height(Space.md))
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
-            text = "DAILY LIMIT",
+            text = stringResource(R.string.daily_limit),
             style = DaycapType.MonoLabel,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f),
         )
         StatusPill(
-            text = if (rule.enabled) "Active" else "Paused",
+            text = if (rule.enabled) stringResource(R.string.active) else stringResource(R.string.paused),
             tone = if (rule.enabled) StatusTone.POSITIVE else StatusTone.NEUTRAL,
         )
     }
@@ -247,7 +249,7 @@ private fun RuleSummary(rule: Rule?, onEditRule: () -> Unit) {
         text = if (rule.dailyLimitMinutes > 0) {
             DaycapFormat.formatLimit(rule.dailyLimitMinutes)
         } else {
-            "No daily limit"
+            stringResource(R.string.no_daily_limit)
         },
         style = MaterialTheme.typography.titleLarge,
         color = MaterialTheme.colorScheme.onSurface,
@@ -256,7 +258,7 @@ private fun RuleSummary(rule: Rule?, onEditRule: () -> Unit) {
     if (schedules.isNotEmpty()) {
         Spacer(Modifier.height(Space.md))
         Text(
-            text = "QUIET HOURS",
+            text = stringResource(R.string.quiet_hours_3),
             style = DaycapType.MonoCaption,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -276,20 +278,20 @@ private fun RuleSummary(rule: Rule?, onEditRule: () -> Unit) {
     if (!rule.enabled) {
         Spacer(Modifier.height(Space.sm))
         Text(
-            text = "This rule is paused and not enforced.",
+            text = stringResource(R.string.this_rule_is_paused_and_not),
             style = DaycapType.MonoCaption,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     } else if (rule.dailyLimitMinutes == 0) {
         Spacer(Modifier.height(Space.sm))
         Text(
-            text = "No daily limit — only quiet hours apply, so this app doesn't affect your streak.",
+            text = stringResource(R.string.no_daily_limit_only_quiet_hours),
             style = DaycapType.MonoCaption,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
     Spacer(Modifier.height(Space.md))
-    DaycapOutlinedButton(text = "Edit rule", onClick = onEditRule)
+    DaycapOutlinedButton(text = stringResource(R.string.edit_rule), onClick = onEditRule)
     Spacer(Modifier.height(Space.md))
 }
 
@@ -344,37 +346,37 @@ private fun AppInsightsContent(
         horizontalArrangement = Arrangement.spacedBy(Space.lg),
     ) {
         StatCard(
-            label = if (rangeDays == 1) "Today" else "Average / day",
+            label = if (rangeDays == 1) stringResource(R.string.today) else stringResource(R.string.average_day),
             value = DaycapFormat.formatDuration(insight.averageMs),
             modifier = Modifier.weight(1f),
         )
         StatCard(
-            label = "Days under limit",
+            label = stringResource(R.string.days_under_limit),
             value = if (insight.cappedDays == 0) {
                 "—"
             } else {
-                "${insight.daysUnderLimit} of ${insight.cappedDays}"
+                stringResource(R.string.x_of_y, insight.daysUnderLimit, insight.cappedDays)
             },
             modifier = Modifier.weight(1f),
         )
     }
 
     Spacer(Modifier.height(Space.xl))
-    SectionHeader(title = "Daily usage")
+    SectionHeader(title = stringResource(R.string.daily_usage))
     Spacer(Modifier.height(Space.lg))
     UsageBarChart(days = chartDays, chartHeight = 200.dp)
     Spacer(Modifier.height(Space.md))
     val freshStartNote = if (insight.dailyBaselineUsageMs.isNotEmpty()) {
-        " On fresh-start days the dashed limit starts from when the rule started."
+        stringResource(R.string.on_fresh_start_days_the_dashed)
     } else {
         ""
     }
     Text(
         text = if (insight.dailyLimitMinutes.isNotEmpty()) {
-            "Dashed line is that day's limit. Red bars are days over it.$freshStartNote " +
-                "Time inside a Daycap block is excluded."
+            stringResource(R.string.dashed_line_is_that_day_s, freshStartNote) +
+                stringResource(R.string.time_inside_a_daycap_block_is)
         } else {
-            "No daily limit applied to this app in this range."
+            stringResource(R.string.no_daily_limit_applied_to_this)
         },
         style = DaycapType.MonoCaption,
         color = MaterialTheme.colorScheme.onSurfaceVariant,

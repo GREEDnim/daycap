@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import java.io.IOException
@@ -33,6 +34,7 @@ class DaycapSettingsStore(private val context: Context) {
         val PIN_ITERATIONS = intPreferencesKey("pin_iterations")
         val ONBOARDING_COMPLETE = booleanPreferencesKey("onboarding_complete")
         val LAST_KNOWN_DAY = stringPreferencesKey("last_known_day")
+        val LAST_UPDATE_CHECK_EPOCH_MS = longPreferencesKey("last_update_check_epoch_ms")
     }
 
     val settings: Flow<DaycapSettings> = dataStore.data
@@ -50,6 +52,7 @@ class DaycapSettingsStore(private val context: Context) {
                 pinIterations = prefs[Keys.PIN_ITERATIONS] ?: PinHasher.DEFAULT_ITERATIONS,
                 onboardingComplete = prefs[Keys.ONBOARDING_COMPLETE] ?: false,
                 lastKnownDay = prefs[Keys.LAST_KNOWN_DAY],
+                lastUpdateCheckEpochMs = prefs[Keys.LAST_UPDATE_CHECK_EPOCH_MS],
             )
         }
 
@@ -73,6 +76,10 @@ class DaycapSettingsStore(private val context: Context) {
     suspend fun setLastKnownDay(day: String) {
         require(day.isNotBlank()) { "Day key must not be blank" }
         dataStore.edit { it[Keys.LAST_KNOWN_DAY] = day }
+    }
+
+    suspend fun setLastUpdateCheckEpochMs(epochMs: Long) {
+        dataStore.edit { it[Keys.LAST_UPDATE_CHECK_EPOCH_MS] = epochMs }
     }
 
     suspend fun setPin(pin: String, iterations: Int = PinHasher.DEFAULT_ITERATIONS) {

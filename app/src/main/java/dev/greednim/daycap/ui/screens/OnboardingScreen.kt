@@ -1,5 +1,7 @@
 package dev.greednim.daycap.ui.screens
 
+import dev.greednim.daycap.R
+import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
@@ -50,14 +52,12 @@ import dev.greednim.daycap.ui.theme.DaycapTheme
 import dev.greednim.daycap.ui.theme.DaycapType
 import dev.greednim.daycap.ui.theme.Space
 
-private val howItWorks = listOf(
-    "Daycap notices which app is open and blocks it when a daily limit or quiet hours start.",
-    "Daily limits reset at midnight. Quiet hours can run overnight.",
-    "One 5-minute pass extends a daily limit once a day — quiet hours are never bypassed.",
-    "Strict mode uses a full-screen block and protects rule changes with a PIN.",
+private val STEP_LABEL_RES = listOf(
+    R.string.welcome,
+    R.string.usage_access_2,
+    R.string.display_over_other_apps_2,
+    R.string.optional,
 )
-
-private val STEP_LABELS = listOf("WELCOME", "USAGE ACCESS", "DISPLAY OVER OTHER APPS", "OPTIONAL")
 private const val LAST_STEP = 3
 
 @Composable
@@ -79,10 +79,10 @@ fun OnboardingScreen(
         else -> permissions.blockingReady
     }
     val ctaLabel = when (step) {
-        0 -> "Get started"
-        1 -> if (permissions.usageAccessGranted) "Continue" else "Grant usage access to continue"
-        2 -> if (permissions.overlayGranted) "Continue" else "Allow display over other apps to continue"
-        else -> if (permissions.blockingReady) "Start using Daycap" else "Grant required access to continue"
+        0 -> stringResource(R.string.get_started)
+        1 -> if (permissions.usageAccessGranted) stringResource(R.string.continue_label) else stringResource(R.string.grant_usage_access_to_continue)
+        2 -> if (permissions.overlayGranted) stringResource(R.string.continue_label) else stringResource(R.string.allow_display_over_other_apps_to)
+        else -> if (permissions.blockingReady) stringResource(R.string.start_using_daycap) else stringResource(R.string.grant_required_access_to_continue)
     }
 
     Column(
@@ -103,18 +103,18 @@ fun OnboardingScreen(
                 IconButton(onClick = { step -= 1 }, modifier = Modifier.size(48.dp)) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Back",
+                        contentDescription = stringResource(R.string.back),
                     )
                 }
                 Spacer(Modifier.size(Space.xs))
             }
             Text(
-                text = "DAYCAP",
+                text = stringResource(R.string.daycap),
                 style = DaycapType.MonoLabel,
                 color = MaterialTheme.colorScheme.onBackground,
             )
             Spacer(Modifier.weight(1f))
-            StatusDot(label = "SETUP", active = true)
+            StatusDot(label = stringResource(R.string.setup), active = true)
         }
 
         Row(
@@ -140,7 +140,12 @@ fun OnboardingScreen(
         }
         Spacer(Modifier.height(Space.sm))
         Text(
-            text = "STEP 0${step + 1} / 0${LAST_STEP + 1} · ${STEP_LABELS[step]}",
+            text = stringResource(
+                R.string.onboarding_step_progress,
+                step + 1,
+                LAST_STEP + 1,
+                stringResource(STEP_LABEL_RES[step]),
+            ),
             style = DaycapType.MonoCaption,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -209,22 +214,28 @@ fun OnboardingScreen(
 
 @Composable
 private fun WelcomeStep() {
+    val howItWorks = listOf(
+        stringResource(R.string.daycap_notices_which_app_is_open),
+        stringResource(R.string.daily_limits_reset_at_midnight_quiet),
+        stringResource(R.string.one_5_minute_pass_extends_a),
+        stringResource(R.string.strict_mode_uses_a_full_screen),
+    )
     Column(modifier = Modifier.fillMaxWidth()) {
         Spacer(Modifier.height(Space.xxl))
         Text(
-            text = "Quiet the noise.\nKeep your day.",
+            text = stringResource(R.string.quiet_the_noise_nkeep_your_day),
             style = MaterialTheme.typography.displaySmall,
             color = MaterialTheme.colorScheme.onBackground,
         )
         Spacer(Modifier.height(Space.md))
         Text(
-            text = "Daycap blocks apps at their daily limit or during quiet hours, " +
-                "and stays out of the way the rest of the time.",
+            text = stringResource(R.string.daycap_blocks_apps_at_their_daily) +
+                stringResource(R.string.and_stays_out_of_the_way),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.height(Space.xxl))
-        SectionHeader(title = "How it works")
+        SectionHeader(title = stringResource(R.string.how_it_works))
         Spacer(Modifier.height(Space.md))
         howItWorks.forEachIndexed { index, line ->
             Row(horizontalArrangement = Arrangement.spacedBy(Space.md)) {
@@ -251,20 +262,20 @@ private fun UsageAccessStep(
     onOpen: () -> Unit,
 ) {
     StepIntro(
-        title = "Measure your screen time",
-        description = "Daycap needs Usage access to measure how long each app is open. " +
-            "That powers daily limits, quiet hours, and streaks. The data stays on this phone.",
+        title = stringResource(R.string.measure_your_screen_time),
+        description = stringResource(R.string.daycap_needs_usage_access_to_measure) +
+            stringResource(R.string.that_powers_daily_limits_quiet_hours),
     )
     PermissionGateCard(
-        title = "Usage access",
-        description = "Required — measures how long each app is open.",
+        title = stringResource(R.string.usage_access),
+        description = stringResource(R.string.required_measures_how_long_each_app),
         granted = granted,
-        actionLabel = "Open usage access",
+        actionLabel = stringResource(R.string.open_usage_access_2),
         onAction = onOpen,
     )
     Spacer(Modifier.height(Space.md))
     Text(
-        text = "Come back after granting access — this step updates automatically.",
+        text = stringResource(R.string.come_back_after_granting_access_this),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
@@ -276,15 +287,15 @@ private fun OverlayStep(
     onOpen: () -> Unit,
 ) {
     StepIntro(
-        title = "Show blocks over other apps",
-        description = "Daycap draws a full-screen block over an app when its limit is reached or quiet hours start. " +
-            "It checks which app is open using Usage access, with no Accessibility permission.",
+        title = stringResource(R.string.show_blocks_over_other_apps),
+        description = stringResource(R.string.daycap_draws_a_full_screen_block) +
+            stringResource(R.string.it_checks_which_app_is_open),
     )
     PermissionGateCard(
-        title = "Display over other apps",
-        description = "Required — lets Daycap show the block screen over the app that hit a limit.",
+        title = stringResource(R.string.display_over_other_apps),
+        description = stringResource(R.string.required_lets_daycap_show_the_block),
         granted = granted,
-        actionLabel = "Open display settings",
+        actionLabel = stringResource(R.string.open_display_settings),
         onAction = onOpen,
     )
 }
@@ -298,37 +309,37 @@ private fun OptionalStep(
     onOpenBattery: () -> Unit,
 ) {
     StepIntro(
-        title = "Keep the service reliable",
-        description = "These permissions are optional. The notification shows when protection is running, " +
-            "and unrestricted battery helps Nothing OS keep the blocking service alive.",
+        title = stringResource(R.string.keep_the_service_reliable),
+        description = stringResource(R.string.these_permissions_are_optional_the_notification) +
+            stringResource(R.string.and_unrestricted_battery_helps_keep_the),
     )
     PermissionGateCard(
-        title = "Notifications",
-        description = "Shows the ongoing protection notification while the blocking service runs.",
+        title = stringResource(R.string.notifications_title),
+        description = stringResource(R.string.shows_the_ongoing_protection_notification_while),
         granted = notificationsGranted,
-        actionLabel = "Open notification settings",
+        actionLabel = stringResource(R.string.open_notification_settings),
         onAction = onOpenNotifications,
-        grantedLabel = "READY",
-        ungrantedLabel = "OPTIONAL",
+        grantedLabel = stringResource(R.string.ready_uppercase),
+        ungrantedLabel = stringResource(R.string.optional),
         ungrantedTone = StatusTone.NEUTRAL,
     )
     Spacer(Modifier.height(Space.md))
     PermissionGateCard(
-        title = "Battery unrestricted",
-        description = "Keeps Nothing OS from pausing the blocking service in the background.",
+        title = stringResource(R.string.battery_unrestricted),
+        description = stringResource(R.string.keeps_the_system_from_pausing_the),
         granted = batteryGranted,
-        actionLabel = "Open battery settings",
+        actionLabel = stringResource(R.string.open_battery_settings),
         onAction = onOpenBattery,
-        grantedLabel = "READY",
-        ungrantedLabel = "OPTIONAL",
+        grantedLabel = stringResource(R.string.ready_uppercase),
+        ungrantedLabel = stringResource(R.string.optional),
         ungrantedTone = StatusTone.NEUTRAL,
     )
     Spacer(Modifier.height(Space.lg))
     if (blockingReady) {
-        StatusDot(label = "REQUIRED ACCESS READY", active = true)
+        StatusDot(label = stringResource(R.string.required_access_ready), active = true)
     } else {
         Text(
-            text = "Grant Usage access and Display over other apps to start blocking.",
+            text = stringResource(R.string.grant_usage_access_and_display_over),
             modifier = Modifier
                 .fillMaxWidth()
                 .border(1.dp, DaycapTheme.extended.signal, MaterialTheme.shapes.extraSmall)
@@ -364,10 +375,12 @@ private fun PermissionGateCard(
     granted: Boolean,
     actionLabel: String,
     onAction: () -> Unit,
-    grantedLabel: String = "READY",
-    ungrantedLabel: String = "NEEDED",
+    grantedLabel: String? = null,
+    ungrantedLabel: String? = null,
     ungrantedTone: StatusTone = StatusTone.WARNING,
 ) {
+    val resolvedGrantedLabel = grantedLabel ?: stringResource(R.string.ready_uppercase)
+    val resolvedUngrantedLabel = ungrantedLabel ?: stringResource(R.string.needed_uppercase)
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -376,7 +389,7 @@ private fun PermissionGateCard(
             .padding(Space.lg),
     ) {
         StatusPill(
-            text = if (granted) grantedLabel else ungrantedLabel,
+            text = if (granted) resolvedGrantedLabel else resolvedUngrantedLabel,
             tone = if (granted) StatusTone.POSITIVE else ungrantedTone,
         )
         Spacer(Modifier.height(Space.md))
